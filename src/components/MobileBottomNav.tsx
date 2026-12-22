@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   BookOpen,
+  ChevronRight,
   FileText,
   GraduationCap,
   Home,
@@ -55,6 +56,35 @@ export function MobileBottomNav({ lang, activeTab, onSelectTab }: MobileBottomNa
     onSelectTab(tab);
   };
 
+  const gridItems = [
+    {
+      id: 'guides' as const,
+      Icon: BookOpen,
+      title: isKn ? '16 ಮಾರ್ಗದರ್ಶಿಗಳು' : '16 Citizen Guides',
+      desc: isKn ? 'FIR, ಸೈಬರ್, ಆಸ್ತಿ & BNS' : 'FIR, Cyber, Rent & BNS'
+    },
+    {
+      id: 'study' as const,
+      Icon: GraduationCap,
+      title: isKn ? 'ಅಧ್ಯಯನ & 50 AIBE' : 'Study & 50 AIBE',
+      desc: isKn ? 'ಬೇರ್ ಆಕ್ಟ್ & ಅಭ್ಯಾಸ' : 'Bare Acts & MCQ Drills'
+    },
+    {
+      id: 'glossary' as const,
+      Icon: BookOpen,
+      title: isKn ? 'ಶಬ್ದಕೋಶ & ಕೋರ್ಟ್' : 'Glossary & Court',
+      desc: isKn
+        ? `${GLOSSARY_TOTAL_COUNT}+ ಪದ & 60 ವಾಕ್ಯ`
+        : `${GLOSSARY_TOTAL_COUNT}+ terms & 60 phrases`
+    },
+    {
+      id: 'legal' as const,
+      Icon: Scale,
+      title: isKn ? 'ಗೌಪ್ಯತೆ & ಶುಲ್ಕ' : 'Privacy & Plans',
+      desc: isKn ? 'DPDP, ₹0/₹99 & Pass Key' : 'DPDP, ₹0/₹99 & Pass Key'
+    }
+  ];
+
   return (
     <>
       {moreOpen && (
@@ -67,141 +97,94 @@ export function MobileBottomNav({ lang, activeTab, onSelectTab }: MobileBottomNa
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-h-[85vh] overflow-y-auto rounded-t-3xl bg-navy-900 border-t border-gold-500/40 p-4 sm:p-5 pb-8 safe-bottom-pad space-y-2.5 shadow-2xl page-unfold"
+            className="w-full max-h-[85vh] overflow-y-auto rounded-t-3xl bg-navy-900 border-t border-gold-500/40 px-4 pt-3 pb-5 safe-bottom-pad space-y-3 shadow-2xl page-unfold"
           >
             {/* Grab Handle */}
-            <div className="flex justify-center -mt-1 mb-1" aria-hidden="true">
+            <div className="flex justify-center" aria-hidden="true">
               <span className="w-10 h-1 rounded-full bg-gold-500/40" />
             </div>
 
-            <div className="flex items-center justify-between border-b border-gold-500/20 pb-3">
+            <div className="flex items-center justify-between border-b border-gold-500/20 pb-2.5">
               <div>
                 <span className="text-sm font-bold text-gold-300 block">
                   {isKn ? 'ಹೆಚ್ಚುವರಿ ವಿಭಾಗಗಳು' : 'More Legal Resources'}
                 </span>
                 <span className="text-[11px] text-slateMuted">
-                  {isKn ? 'ಮಾರ್ಗದರ್ಶಿಗಳು, AIBE, ಶಬ್ದಕೋಶ, ವಾಲ್ಟ್ & ನಿಯಮಗಳು' : 'Guides, AIBE Study, Glossary, Vault & Legal'}
+                  {isKn ? 'ವಾಲ್ಟ್, ಮಾರ್ಗದರ್ಶಿ, AIBE, ಶಬ್ದಕೋಶ & ನಿಯಮಗಳು' : 'Vault, Guides, AIBE, Glossary & Legal'}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close menu'}
-                className="touch-target w-11 h-11 rounded-xl bg-navy-800 border border-gold-500/25 text-ivory flex items-center justify-center tactile-press"
+                className="w-9 h-9 rounded-xl bg-navy-800 border border-gold-500/25 text-ivory flex items-center justify-center tactile-press"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => handleNav('guides')}
-              className={`w-full min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl border text-left tactile-press ${
-                activeTab === 'guides'
-                  ? 'bg-gold-500/20 border-gold-400 text-gold-200'
-                  : 'bg-navy-800/80 border-gold-500/15 text-ivory'
-              }`}
-            >
-              <BookOpen className="w-5 h-5 text-gold-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[14px] font-bold leading-snug">
-                  {isKn ? '16 ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿಗಳು & ಫೋರಂ ಟ್ರಯೇಜ್' : '16 Citizen Guides & Forum Triage'}
-                </div>
-                <div className="text-xs text-slateMuted mt-0.5">
-                  {isKn
-                    ? 'FIR, ಸೈಬರ್, ಗ್ರಾಹಕ, RTI, ಆಸ್ತಿ, ಬಾಡಿಗೆ, ಚೆಕ್ & BNS'
-                    : 'FIR, Cyber, Consumer, RTI, Property, Rent & BNS'}
-                </div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleNav('study')}
-              className={`w-full min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl border text-left tactile-press ${
-                activeTab === 'study'
-                  ? 'bg-gold-500/20 border-gold-400 text-gold-200'
-                  : 'bg-navy-800/80 border-gold-500/15 text-ivory'
-              }`}
-            >
-              <GraduationCap className="w-5 h-5 text-gold-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[14px] font-bold leading-snug">
-                  {isKn ? 'ಕಾನೂನು ಅಧ್ಯಯನ ಕೇಂದ್ರ & 50 AIBE ಪ್ರಶ್ನೆಗಳು' : 'Law Study Hub & 50 AIBE Practice MCQs'}
-                </div>
-                <div className="text-xs text-slateMuted mt-0.5">
-                  {isKn
-                    ? 'ಬೇರ್ ಆಕ್ಟ್ ತುಲನೆ, ಕೇಸ್ ಬ್ರೀಫ್ & ಫ್ಲ್ಯಾಶ್‌ಕಾರ್ಡ್ ಅಭ್ಯಾಸ'
-                    : 'Bare Act Comparator, Case Briefs & Timed AIBE Drills'}
-                </div>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleNav('glossary')}
-              className={`w-full min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl border text-left tactile-press ${
-                activeTab === 'glossary'
-                  ? 'bg-gold-500/20 border-gold-400 text-gold-200'
-                  : 'bg-navy-800/80 border-gold-500/15 text-ivory'
-              }`}
-            >
-              <BookOpen className="w-5 h-5 text-gold-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[14px] font-bold leading-snug">
-                  {isKn ? 'ಶಬ್ದಕೋಶ & 60 ನ್ಯಾಯಾಲಯ ಕನ್ನಡ ವಾಕ್ಯಗಳು' : 'Legal Glossary & 60 Courtroom Phrases'}
-                </div>
-                <div className="text-xs text-slateMuted mt-0.5">
-                  {isKn
-                    ? `${GLOSSARY_TOTAL_COUNT}+ ಕಾನೂನು ಪದಗಳು & ಕೋರ್ಟ್ ಪದಕೋಶ`
-                    : `${GLOSSARY_TOTAL_COUNT}+ bilingual legal terms & courtroom phrasebook`}
-                </div>
-              </div>
-            </button>
-
+            {/* Featured Private Vault Banner */}
             <button
               type="button"
               onClick={() => handleNav('vault')}
-              className={`w-full min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl border text-left tactile-press ${
+              className={`w-full flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-2xl border text-left tactile-press ${
                 activeTab === 'vault'
-                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-200'
-                  : 'bg-emerald-950/30 border-emerald-500/30 text-ivory'
+                  ? 'bg-emerald-500/20 border-emerald-400 text-emerald-100'
+                  : 'bg-emerald-950/45 border-emerald-500/40 text-ivory'
               }`}
             >
-              <Lock className="w-5 h-5 text-emerald-300 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[14px] font-bold text-emerald-200 leading-snug">
-                  {isKn ? '.nyayavault — 100% ಖಾಸಗಿ ಕೇಸ್ ವಾಲ್ಟ್' : '.nyayavault — 100% Private Local Vault'}
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0">
+                  <Lock className="w-4 h-4 text-emerald-300" />
                 </div>
-                <div className="text-xs text-slateMuted mt-0.5">
-                  {isKn
-                    ? 'AES-256-GCM ಬ್ರೌಸರ್-ಲೋಕಲ್ ಬ್ಯಾಕಪ್ (Zero-Upload)'
-                    : 'AES-256-GCM encrypted browser-local case backup'}
+                <div className="min-w-0">
+                  <div className="text-[13.5px] font-bold text-emerald-200 leading-snug truncate">
+                    {isKn ? '.nyayavault — ಖಾಸಗಿ ಕೇಸ್ ವಾಲ್ಟ್' : '.nyayavault — Private Case Vault'}
+                  </div>
+                  <div className="text-[11px] text-emerald-100/70 truncate">
+                    {isKn ? 'AES-256-GCM • 100% ಲೋಕಲ್ (Zero-Upload)' : 'AES-256-GCM • 100% Local Zero-Upload'}
+                  </div>
                 </div>
               </div>
+              <ChevronRight className="w-4 h-4 text-emerald-300 shrink-0" />
             </button>
 
-            <button
-              type="button"
-              onClick={() => handleNav('legal')}
-              className={`w-full min-h-[56px] flex items-center gap-3 px-4 py-3 rounded-xl border text-left tactile-press ${
-                activeTab === 'legal'
-                  ? 'bg-gold-500/20 border-gold-400 text-gold-200'
-                  : 'bg-navy-800/80 border-gold-500/15 text-ivory'
-              }`}
-            >
-              <Scale className="w-5 h-5 text-gold-400 shrink-0" />
-              <div className="min-w-0">
-                <div className="text-[14px] font-bold leading-snug">
-                  {isKn ? 'ಗೌಪ್ಯತೆ (DPDP), ಶುಲ್ಕ & Pass Key' : 'Privacy (DPDP), Pricing & Pass Key'}
-                </div>
-                <div className="text-xs text-slateMuted mt-0.5">
-                  {isKn
-                    ? 'BCI Rule 36, ₹0/₹99 ಯೋಜನೆಗಳು & ಡಿಜಿಟಲ್ ರಸೀದಿ'
-                    : 'BCI Rule 36 boundary, ₹0/₹99 plans & receipt check'}
-                </div>
-              </div>
-            </button>
+            {/* Compact 2x2 Tile Grid — No Scrolling */}
+            <div className="grid grid-cols-2 gap-2.5">
+              {gridItems.map(({ id, Icon, title, desc }) => {
+                const active = activeTab === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => handleNav(id)}
+                    className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left tactile-press ${
+                      active
+                        ? 'bg-gold-500/20 border-gold-400 text-gold-200'
+                        : 'bg-navy-800/75 border-gold-500/20 text-ivory'
+                    }`}
+                  >
+                    <div
+                      className={`w-8 h-8 rounded-lg flex items-center justify-center border ${
+                        active
+                          ? 'bg-gold-500/25 border-gold-400/50 text-gold-200'
+                          : 'bg-gold-500/10 border-gold-500/25 text-gold-400'
+                      }`}
+                    >
+                      <Icon className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0 w-full">
+                      <div className="text-[13px] font-bold leading-snug text-ivory">
+                        {title}
+                      </div>
+                      <div className="text-[11px] text-slateMuted mt-0.5 leading-snug">
+                        {desc}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

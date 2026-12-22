@@ -43,9 +43,9 @@ export function CollapsibleSection({
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="w-full min-h-[56px] text-left p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 hover:bg-navy-800/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400 tactile-press"
+        className="w-full min-h-[56px] text-left p-4 sm:p-5 flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3 hover:bg-navy-800/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gold-400 tactile-press"
       >
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+        <div className="flex items-start gap-3 min-w-0 w-full sm:w-auto sm:flex-1">
           <div className="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-400/40 flex items-center justify-center shrink-0 mt-0.5">
             {icon}
           </div>
@@ -61,7 +61,7 @@ export function CollapsibleSection({
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0 ml-auto sm:ml-0">
+        <div className="flex flex-wrap items-center justify-end gap-2 shrink-0 w-full sm:w-auto sm:ml-0 pt-2 border-t border-ivory/10 sm:pt-0 sm:border-t-0">
           {badge && (
             <span
               className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border ${badgeClassName}`}

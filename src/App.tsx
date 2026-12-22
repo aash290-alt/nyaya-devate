@@ -648,10 +648,9 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => navigateTo('vault')}
-                        className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-emerald-300 hover:bg-emerald-950/35 text-[13px] sm:text-sm font-semibold tactile-press"
+                        className="w-full md:w-auto min-h-[46px] md:min-h-[44px] inline-flex items-center justify-center gap-2 md:gap-1.5 px-4 py-2.5 md:px-3 md:py-2 rounded-xl bg-emerald-950/65 border border-emerald-400/45 shadow-sm md:bg-transparent md:border-transparent md:shadow-none text-emerald-200 md:text-emerald-300 hover:bg-emerald-900/60 md:hover:bg-emerald-950/35 text-[13px] md:text-sm font-bold md:font-semibold tactile-press"
                       >
-                        <Lock className="w-3.5 h-3.5 shrink-0" />
-                        .nyayavault
+                        <Lock className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0 text-emerald-300" /><span>.nyayavault<span className="md:hidden">{lang === 'kn' ? ' — ಖಾಸಗಿ ಕೇಸ್ ವಾಲ್ಟ್' : ' — Private Case Vault'}</span></span>
                         <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                       </button>
                     </div>
