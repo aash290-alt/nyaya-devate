@@ -1,0 +1,601 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-navy-950: 5 10 20;
+  --color-navy-900: 11 20 38;
+  --color-navy-800: 16 28 48;
+  --color-navy-700: 24 40 68;
+  --color-gold-200: 242 226 184;
+  --color-gold-300: 229 201 135;
+  --color-gold-400: 217 185 114;
+  --color-gold-500: 200 164 93;
+  --color-gold-600: 166 131 62;
+  --color-ivory: 245 242 234;
+  --color-slate-muted: 170 180 196;
+  --shadow-institutional: rgba(0, 0, 0, 0.72);
+}
+
+html.theme-light {
+  --color-navy-950: 247 243 234;
+  --color-navy-900: 255 255 255;
+  --color-navy-800: 241 235 221;
+  --color-navy-700: 228 219 199;
+  --color-gold-200: 92 61 10;
+  --color-gold-300: 120 82 16;
+  --color-gold-400: 146 101 22;
+  --color-gold-500: 138 93 16;
+  --color-gold-600: 102 68 10;
+  --color-ivory: 15 27 46;
+  --color-slate-muted: 63 77 97;
+  --shadow-institutional: rgba(15, 27, 46, 0.12);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: rgb(var(--color-navy-950));
+    color: rgb(var(--color-ivory));
+    overflow-x: clip;
+    font-size: 16px;
+    -webkit-tap-highlight-color: transparent;
+    transition: font-size 0.25s ease, background-color 0.35s ease, color 0.35s ease;
+  }
+
+  html.text-scale-lg {
+    font-size: 17px;
+  }
+
+  body {
+    overflow-x: clip;
+    line-height: 1.72;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    background-color: rgb(var(--color-navy-950));
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(200, 164, 93, 0.15), transparent 65%),
+      radial-gradient(circle at 80% 24%, rgba(200, 164, 93, 0.10), transparent 45%);
+    background-attachment: fixed;
+  }
+
+  /* Kannada-first optical rhythm: protect taller ascenders & subscript conjuncts (ಒತ್ತಕ್ಷರ) */
+  h1, h2, h3, h4 {
+    line-height: 1.38;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+
+  p, li, dd, td {
+    overflow-wrap: break-word;
+  }
+
+  pre, code {
+    overflow-wrap: anywhere;
+  }
+
+  html.theme-light body {
+    background-image:
+      radial-gradient(ellipse 85% 45% at 50% -8%, rgba(186, 138, 42, 0.16), transparent 65%),
+      radial-gradient(circle at 80% 22%, rgba(186, 138, 42, 0.11), transparent 48%);
+  }
+
+  :focus-visible {
+    outline: 2px solid rgb(var(--color-gold-400));
+    outline-offset: 2px;
+  }
+}
+
+@keyframes pageUnfold {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes softFadeIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes collapsibleReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes radiantBreath {
+  0%, 100% { opacity: 0.78; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+@layer components {
+  .institutional-grid {
+    background-image:
+      linear-gradient(to right, rgba(200, 164, 93, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(200, 164, 93, 0.06) 1px, transparent 1px);
+    background-size: 52px 52px;
+    mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 25%, transparent 80%);
+    -webkit-mask-image: radial-gradient(ellipse 75% 65% at 50% 25%, #000 25%, transparent 80%);
+  }
+
+  html.theme-light .institutional-grid {
+    background-image:
+      linear-gradient(to right, rgba(138, 93, 16, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(138, 93, 16, 0.07) 1px, transparent 1px);
+  }
+
+  .page-unfold {
+    animation: pageUnfold 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .soft-fade {
+    animation: softFadeIn 0.3s ease-out both;
+  }
+
+  .collapsible-reveal {
+    animation: collapsibleReveal 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /* Tactile press feedback & WCAG 2.5.5 44x44px touch-target utility */
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .tactile-press {
+    transition: transform 0.16s ease, border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .tactile-press:active {
+    transform: scale(0.985);
+  }
+
+  .kannada-prose {
+    line-height: 1.74;
+    overflow-wrap: break-word;
+  }
+
+  /* Mobile horizontal snap-scroll rail (used for Triage chips & wizard selector) */
+  .snap-rail {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+  }
+
+  .snap-rail-item {
+    scroll-snap-align: start;
+    flex-shrink: 0;
+  }
+
+  /* Rich Luminous Gold Prabhe (Halo) & Spreading Rays Behind Emblem */
+  @keyframes prabheSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .emblem-prabhe-outer {
+    background: radial-gradient(
+      circle,
+      rgba(247, 221, 146, 0.58) 0%,
+      rgba(217, 173, 74, 0.34) 38%,
+      rgba(200, 164, 93, 0.14) 62%,
+      transparent 78%
+    );
+    filter: blur(20px);
+    animation: radiantBreath 5.5s ease-in-out infinite;
+  }
+
+  html.theme-light .emblem-prabhe-outer {
+    background: radial-gradient(
+      circle,
+      rgba(218, 165, 52, 0.54) 0%,
+      rgba(200, 150, 48, 0.3) 42%,
+      rgba(200, 164, 93, 0.1) 64%,
+      transparent 78%
+    );
+    filter: blur(18px);
+  }
+
+  .emblem-prabhe-rays {
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(242, 208, 122, 0.34) 0deg 6deg,
+      transparent 6deg 22.5deg
+    );
+    -webkit-mask-image: radial-gradient(circle, transparent 42%, #000 54%, transparent 78%);
+    mask-image: radial-gradient(circle, transparent 42%, #000 54%, transparent 78%);
+    filter: blur(3px);
+    animation: prabheSpin 42s linear infinite;
+  }
+
+  html.theme-light .emblem-prabhe-rays {
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(196, 142, 34, 0.36) 0deg 6deg,
+      transparent 6deg 22.5deg
+    );
+  }
+
+  .emblem-prabhavali-svg {
+    filter: drop-shadow(0 0 10px rgba(229, 191, 102, 0.5));
+  }
+
+  html.theme-light .emblem-prabhavali-svg {
+    filter: drop-shadow(0 0 8px rgba(176, 124, 24, 0.42));
+  }
+
+  /* Circular Sovereign Medallion — Dissolves Square Edges 100% */
+  .emblem-medallion {
+    background: radial-gradient(circle at 50% 45%, #0e1526 0%, #050811 72%, #020409 100%);
+    box-shadow:
+      0 0 36px -2px rgba(235, 198, 108, 0.52),
+      0 14px 32px -12px rgba(0, 0, 0, 0.72),
+      inset 0 0 22px rgba(217, 173, 74, 0.28);
+  }
+
+  .emblem-img-dissolve {
+    -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 84%, transparent 100%);
+    mask-image: radial-gradient(closest-side at 50% 50%, #000 84%, transparent 100%);
+  }
+
+  .gold-text-gradient {
+    background: linear-gradient(120deg, #f7e9c4 0%, #e5c987 48%, #c8a45d 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  html.theme-light .gold-text-gradient {
+    background: linear-gradient(120deg, #8c5f0f 0%, #734b09 55%, #523405 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .btn-gold-luxury {
+    background: linear-gradient(135deg, #ebd296 0%, #c8a45d 55%, #b18b42 100%);
+    color: #050a14;
+    box-shadow:
+      0 10px 24px -10px rgba(200, 164, 93, 0.55),
+      inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    @apply font-bold min-h-[44px] transition-all duration-200 hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.985];
+  }
+
+  html.theme-light .btn-gold-luxury {
+    background: linear-gradient(135deg, #9c6e18 0%, #7a530d 100%);
+    color: #ffffff;
+    box-shadow: 0 10px 22px -10px rgba(122, 83, 13, 0.45);
+  }
+
+  .petal-card {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--color-navy-800) / 0.72) 0%,
+      rgb(var(--color-navy-900) / 0.92) 100%
+    );
+    box-shadow: 0 10px 28px -16px var(--shadow-institutional);
+    @apply relative overflow-hidden rounded-2xl border border-gold-500/25 backdrop-blur-md transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-gold-400/60 active:scale-[0.99];
+  }
+
+  html.theme-light .petal-card {
+    background: #ffffff;
+    box-shadow: 0 8px 22px -12px rgba(15, 27, 46, 0.11);
+  }
+
+  .petal-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(200, 164, 93, 0.6), transparent);
+    opacity: 0.5;
+    transition: opacity 0.3s ease;
+  }
+
+  .petal-card:hover::before {
+    opacity: 1;
+  }
+
+  .surface-panel {
+    background: rgb(var(--color-navy-900) / 0.92);
+    @apply rounded-2xl border border-gold-500/25 shadow-institutional backdrop-blur-md;
+  }
+
+  .surface-card {
+    @apply rounded-xl bg-navy-800/80 border border-gold-500/15 transition-all duration-200 ease-out;
+  }
+
+  .surface-input {
+    @apply w-full min-h-[44px] rounded-xl bg-navy-950/90 border border-gold-500/30 px-3.5 py-2.5 text-sm text-ivory placeholder:text-slateMuted/70 focus:border-gold-400 focus:outline-none focus:ring-2 focus:ring-gold-400/25 transition;
+  }
+
+  .gold-divider {
+    background: linear-gradient(90deg, transparent, rgba(200, 164, 93, 0.45), transparent);
+    height: 1px;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .safe-bottom-pad {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* =====================================================================
+   COURTROOM DAYLIGHT LIGHT MODE — SEMANTIC WCAG AAA CONTRAST GUARDS
+   ===================================================================== */
+html.theme-light [class*="text-emerald-300"],
+html.theme-light [class*="text-emerald-200"],
+html.theme-light [class*="text-emerald-100"] {
+  color: #065f46 !important;
+}
+html.theme-light [class*="bg-emerald-950"],
+html.theme-light [class*="bg-emerald-900"],
+html.theme-light [class*="bg-emerald-500/15"],
+html.theme-light [class*="bg-emerald-500/20"] {
+  background-color: #ecfdf5 !important;
+  border-color: rgba(5, 150, 105, 0.36) !important;
+}
+
+html.theme-light [class*="text-amber-300"],
+html.theme-light [class*="text-amber-200"],
+html.theme-light [class*="text-amber-100"] {
+  color: #92400e !important;
+}
+html.theme-light [class*="bg-amber-950"],
+html.theme-light [class*="bg-amber-500/15"],
+html.theme-light [class*="bg-amber-500/20"] {
+  background-color: #fffbeb !important;
+  border-color: rgba(217, 119, 6, 0.38) !important;
+}
+
+html.theme-light [class*="text-red-300"],
+html.theme-light [class*="text-red-200"],
+html.theme-light [class*="text-red-100"] {
+  color: #991b1b !important;
+}
+html.theme-light [class*="bg-red-950"],
+html.theme-light [class*="bg-red-900"],
+html.theme-light [class*="bg-red-500/15"] {
+  background-color: #fef2f2 !important;
+  border-color: rgba(220, 38, 38, 0.36) !important;
+}
+
+/* Rose semantic guard (Anti-Scam, Critical Property Blockers, Urgent Badges) */
+html.theme-light [class*="text-rose-400"],
+html.theme-light [class*="text-rose-300"],
+html.theme-light [class*="text-rose-200"],
+html.theme-light [class*="text-rose-100"] {
+  color: #9f1239 !important;
+}
+html.theme-light [class*="bg-rose-950"],
+html.theme-light [class*="bg-rose-900"],
+html.theme-light [class*="bg-rose-500/15"],
+html.theme-light [class*="bg-rose-500/20"] {
+  background-color: #fff1f2 !important;
+  border-color: rgba(225, 29, 72, 0.36) !important;
+}
+
+html.theme-light [class*="text-sky-300"] {
+  color: #0369a1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  html, body {
+    background: #ffffff !important;
+    background-image: none !important;
+    color: #000000 !important;
+    font-family: "Noto Sans Kannada", "Noto Serif", serif !important;
+    line-height: 1.5 !important;
+    overflow: visible !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-doc-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    font-size: 11.5pt !important;
+    line-height: 1.5 !important;
+    color: #000000 !important;
+  }
+  .print-doc-sheet h3,
+  .print-doc-sheet h4 {
+    break-after: avoid;
+    page-break-after: avoid;
+    color: #000000 !important;
+  }
+  .print-para {
+    orphans: 3;
+    widows: 3;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+/* =====================================================================
+   BULLETPROOF COURTROOM DAYLIGHT LIGHT MODE FAIL-SAFE (LAYERED PAPER)
+   ===================================================================== */
+html.theme-light,
+html.theme-light body {
+  background-color: #f7f3ea !important;
+  color: #0f1b2e !important;
+}
+
+/* Header, Footer & Mobile Bottom Nav */
+html.theme-light header {
+  background-color: rgba(247, 243, 234, 0.96) !important;
+  border-bottom-color: rgba(122, 83, 13, 0.24) !important;
+}
+html.theme-light footer {
+  background-color: #efe8d8 !important;
+  border-top-color: rgba(122, 83, 13, 0.24) !important;
+}
+html.theme-light nav[aria-label*="ಮೊಬೈಲ್"],
+html.theme-light nav[aria-label*="Mobile"] {
+  background-color: rgba(255, 255, 255, 0.97) !important;
+  border-top-color: rgba(122, 83, 13, 0.26) !important;
+  box-shadow: 0 -8px 24px -10px rgba(15, 27, 46, 0.12) !important;
+}
+
+/* All Invisible White/Ivory Text -> Deep Judicial Ink Navy (WCAG AAA >= 12:1) */
+html.theme-light [class*="text-ivory"] {
+  color: #0f1b2e !important;
+}
+html.theme-light [class*="text-ivory/70"],
+html.theme-light [class*="text-ivory/75"],
+html.theme-light [class*="text-ivory/80"] {
+  color: #1e293b !important;
+}
+
+/* Muted Slate Text -> Crisp Dark Slate (>= 7:1 on white) */
+html.theme-light [class*="text-slateMuted"] {
+  color: #3f4d61 !important;
+}
+
+/* Pale Gold Text -> Rich Royal Bronze Gold (High Contrast on Alabaster/White) */
+html.theme-light [class*="text-gold-200"],
+html.theme-light [class*="text-gold-300"],
+html.theme-light [class*="text-gold-400"],
+html.theme-light [class*="text-gold-500"],
+html.theme-light [class*="text-gold-600"] {
+  color: #734b09 !important;
+}
+
+/* Layered Elevation: Inset Navy-950 -> Warm Alabaster, Surface Navy-900 -> Crisp White */
+html.theme-light [class*="bg-navy-950"]:not([role="dialog"]) {
+  background-color: #f7f3ea !important;
+}
+html.theme-light [class*="bg-navy-900"]:not(.emblem-medallion) {
+  background-color: #ffffff !important;
+}
+html.theme-light [class*="bg-navy-800"],
+html.theme-light [class*="bg-navy-700"] {
+  background-color: #efe9dc !important;
+}
+html.theme-light [role="dialog"] {
+  background-color: rgba(15, 23, 42, 0.72) !important;
+}
+
+/* Crisp subtle borders for ivory/10 dividers in Light Mode */
+html.theme-light [class*="border-ivory/10"],
+html.theme-light [class*="border-ivory/15"],
+html.theme-light [class*="border-ivory/20"] {
+  border-color: rgba(122, 83, 13, 0.2) !important;
+}
+
+/* Solid Gold Action Buttons & Active Tabs -> Rich Bronze with Crisp White Text */
+html.theme-light [class~="bg-gold-500"],
+html.theme-light [class~="hover:bg-gold-400"]:hover {
+  background-color: #7a530d !important;
+  color: #ffffff !important;
+}
+html.theme-light [class~="bg-gold-500"] * {
+  color: #ffffff !important;
+}
+
+/* Cards, Panels & Inputs */
+html.theme-light .petal-card {
+  background: #ffffff !important;
+  border-color: rgba(122, 83, 13, 0.26) !important;
+  color: #0f1b2e !important;
+}
+html.theme-light .petal-card h4 {
+  color: #0f1b2e !important;
+}
+html.theme-light .petal-card p {
+  color: #3f4d61 !important;
+}
+html.theme-light .surface-panel {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border-color: rgba(122, 83, 13, 0.24) !important;
+  box-shadow: 0 10px 28px -16px rgba(15, 27, 46, 0.14), 0 0 0 1px rgba(122, 83, 13, 0.08) !important;
+}
+html.theme-light .surface-card {
+  background: #f4eee1 !important;
+  border-color: rgba(122, 83, 13, 0.22) !important;
+}
+html.theme-light .surface-input,
+html.theme-light input[type="text"],
+html.theme-light input[type="email"],
+html.theme-light input[type="date"],
+html.theme-light input[type="number"],
+html.theme-light select,
+html.theme-light textarea {
+  background-color: #ffffff !important;
+  color: #0f1b2e !important;
+  border-color: rgba(122, 83, 13, 0.34) !important;
+}
+
+/* Keep Circular Emblem Medallion Rich Dark So Gold Goddess Shines */
+html.theme-light .emblem-medallion {
+  background: radial-gradient(circle at 50% 45%, #0d1322 0%, #050811 72%, #020409 100%) !important;
+}
+
+/* Inner-page Frosted Glass Finish: Box-free Seal Watermark + Clean Glass Panels Only */
+.seal-watermark-img {
+  -webkit-mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 52%, rgba(0, 0, 0, 0) 74%);
+  mask-image: radial-gradient(circle, rgba(0, 0, 0, 1) 52%, rgba(0, 0, 0, 0) 74%);
+}
+
+html:not(.theme-light) .seal-watermark-img {
+  mix-blend-mode: screen;
+  filter: contrast(1.12) brightness(1.08);
+}
+
+html.theme-light .seal-watermark-img {
+  mix-blend-mode: multiply;
+  filter: contrast(1.18) saturate(1.15);
+}
+
+html:not(.theme-light) main[data-inner-glass="true"] .surface-panel,
+html:not(.theme-light) main[data-inner-glass="true"] .petal-card,
+html:not(.theme-light) main[data-inner-glass="true"] .surface-card {
+  background-color: rgba(11, 21, 40, 0.58) !important;
+  backdrop-filter: blur(14px) saturate(145%);
+  -webkit-backdrop-filter: blur(14px) saturate(145%);
+  border-color: rgba(223, 180, 88, 0.24);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+html.theme-light main[data-inner-glass="true"] .surface-panel,
+html.theme-light main[data-inner-glass="true"] .petal-card,
+html.theme-light main[data-inner-glass="true"] .surface-card {
+  background-color: rgba(255, 255, 255, 0.52) !important;
+  backdrop-filter: blur(16px) saturate(160%);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  border-color: rgba(255, 255, 255, 0.78);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 8px 24px rgba(15, 23, 42, 0.07);
+}

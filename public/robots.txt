@@ -1,0 +1,7 @@
+# NYAYA DEVATE (ನ್ಯಾಯ ದೇವತೆ) — Privacy-First Robots Policy
+User-agent: *
+Allow: /
+Allow: /cards/
+Disallow: /vault/
+
+Sitemap: https://nyayadevate.in/sitemap.xml

@@ -1,0 +1,20 @@
+{
+  "name": "ನ್ಯಾಯ ದೇವತೆ — Nyaya Devate",
+  "short_name": "ನ್ಯಾಯ ದೇವತೆ",
+  "description": "ಕರ್ನಾಟಕದ ನಾಗರಿಕರಿಗಾಗಿ 100% ಖಾಸಗಿ, ಆಫ್‌ಲೈನ್-ಸಾಮರ್ಥ್ಯದ ಕನ್ನಡ-ಇಂಗ್ಲಿಷ್ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿ ಮತ್ತು ದಾಖಲೆ ವೇದಿಕೆ.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b132b",
+  "theme_color": "#0b132b",
+  "lang": "kn-IN",
+  "icons": [
+    {
+      "src": "/pwa-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
