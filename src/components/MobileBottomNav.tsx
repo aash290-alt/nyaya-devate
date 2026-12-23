@@ -56,34 +56,19 @@ export function MobileBottomNav({ lang, activeTab, onSelectTab }: MobileBottomNa
     onSelectTab(tab);
   };
 
-  const gridItems = [
-    {
-      id: 'guides' as const,
-      Icon: BookOpen,
-      title: isKn ? '16 ಮಾರ್ಗದರ್ಶಿಗಳು' : '16 Citizen Guides',
-      desc: isKn ? 'FIR, ಸೈಬರ್, ಆಸ್ತಿ & BNS' : 'FIR, Cyber, Rent & BNS'
-    },
-    {
-      id: 'study' as const,
-      Icon: GraduationCap,
-      title: isKn ? 'ಅಧ್ಯಯನ & 50 AIBE' : 'Study & 50 AIBE',
-      desc: isKn ? 'ಬೇರ್ ಆಕ್ಟ್ & ಅಭ್ಯಾಸ' : 'Bare Acts & MCQ Drills'
-    },
-    {
-      id: 'glossary' as const,
-      Icon: BookOpen,
-      title: isKn ? 'ಶಬ್ದಕೋಶ & ಕೋರ್ಟ್' : 'Glossary & Court',
-      desc: isKn
-        ? `${GLOSSARY_TOTAL_COUNT}+ ಪದ & 60 ವಾಕ್ಯ`
-        : `${GLOSSARY_TOTAL_COUNT}+ terms & 60 phrases`
-    },
-    {
-      id: 'legal' as const,
-      Icon: Scale,
-      title: isKn ? 'ಗೌಪ್ಯತೆ & ಶುಲ್ಕ' : 'Privacy & Plans',
-      desc: isKn ? 'DPDP, ₹0/₹99 & Pass Key' : 'DPDP, ₹0/₹99 & Pass Key'
-    }
-  ];
+  const tileCls = (id: NavTab) =>
+    `flex flex-col items-start gap-2 p-3 rounded-2xl border text-left tactile-press ${
+      activeTab === id
+        ? 'bg-gold-500/20 border-gold-400 text-gold-200'
+        : 'bg-navy-800/75 border-gold-500/20 text-ivory'
+    }`;
+
+  const iconBoxCls = (id: NavTab) =>
+    `w-8 h-8 rounded-lg flex items-center justify-center border ${
+      activeTab === id
+        ? 'bg-gold-500/25 border-gold-400/50 text-gold-200'
+        : 'bg-gold-500/10 border-gold-500/25 text-gold-400'
+    }`;
 
   return (
     <>
@@ -151,39 +136,79 @@ export function MobileBottomNav({ lang, activeTab, onSelectTab }: MobileBottomNa
 
             {/* Compact 2x2 Tile Grid — No Scrolling */}
             <div className="grid grid-cols-2 gap-2.5">
-              {gridItems.map(({ id, Icon, title, desc }) => {
-                const active = activeTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => handleNav(id)}
-                    className={`flex flex-col items-start gap-2 p-3 rounded-2xl border text-left tactile-press ${
-                      active
-                        ? 'bg-gold-500/20 border-gold-400 text-gold-200'
-                        : 'bg-navy-800/75 border-gold-500/20 text-ivory'
-                    }`}
-                  >
-                    <div
-                      className={`w-8 h-8 rounded-lg flex items-center justify-center border ${
-                        active
-                          ? 'bg-gold-500/25 border-gold-400/50 text-gold-200'
-                          : 'bg-gold-500/10 border-gold-500/25 text-gold-400'
-                      }`}
-                    >
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0 w-full">
-                      <div className="text-[13px] font-bold leading-snug text-ivory">
-                        {title}
-                      </div>
-                      <div className="text-[11px] text-slateMuted mt-0.5 leading-snug">
-                        {desc}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                onClick={() => handleNav('guides')}
+                className={tileCls('guides')}
+              >
+                <div className={iconBoxCls('guides')}>
+                  <BookOpen className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 w-full">
+                  <div className="text-[13px] font-bold leading-snug text-ivory">
+                    {isKn ? '16 ಮಾರ್ಗದರ್ಶಿಗಳು' : '16 Citizen Guides'}
+                  </div>
+                  <div className="text-[11px] text-slateMuted mt-0.5 leading-snug">
+                    {isKn ? 'FIR, ಸೈಬರ್, ಆಸ್ತಿ & BNS' : 'FIR, Cyber, Rent & BNS'}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNav('study')}
+                className={tileCls('study')}
+              >
+                <div className={iconBoxCls('study')}>
+                  <GraduationCap className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 w-full">
+                  <div className="text-[13px] font-bold leading-snug text-ivory">
+                    {isKn ? 'ಅಧ್ಯಯನ & 50 AIBE' : 'Study & 50 AIBE'}
+                  </div>
+                  <div className="text-[11px] text-slateMuted mt-0.5 leading-snug">
+                    {isKn ? 'ಬೇರ್ ಆಕ್ಟ್ & ಅಭ್ಯಾಸ' : 'Bare Acts & MCQ Drills'}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNav('glossary')}
+                className={tileCls('glossary')}
+              >
+                <div className={iconBoxCls('glossary')}>
+                  <BookOpen className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 w-full">
+                  <div className="text-[13px] font-bold leading-snug text-ivory">
+                    {isKn ? 'ಶಬ್ದಕೋಶ & ಕೋರ್ಟ್' : 'Glossary & Court'}
+                  </div>
+                  <div className="text-[11px] text-slateMuted mt-0.5 leading-snug">
+                    {isKn
+                      ? `${GLOSSARY_TOTAL_COUNT}+ ಪದ & 60 ವಾಕ್ಯ`
+                      : `${GLOSSARY_TOTAL_COUNT}+ terms & 60 phrases`}
+                  </div>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleNav('legal')}
+                className={tileCls('legal')}
+              >
+                <div className={iconBoxCls('legal')}>
+                  <Scale className="w-4 h-4" />
+                </div>
+                <div className="min-w-0 w-full">
+                  <div className="text-[13px] font-bold leading-snug text-ivory">
+                    {isKn ? 'ಗೌಪ್ಯತೆ & ಶುಲ್ಕ' : 'Privacy & Plans'}
+                  </div>
+                  <div className="text-[11px] text-slateMuted mt-0.5 leading-snug">
+                    {isKn ? 'DPDP, ₹0/₹99 & Pass Key' : 'DPDP, ₹0/₹99 & Pass Key'}
+                  </div>
+                </div>
+              </button>
             </div>
           </div>
         </div>
