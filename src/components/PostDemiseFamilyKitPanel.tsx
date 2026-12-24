@@ -53,12 +53,12 @@ export function PostDemiseFamilyKitPanel({ lang }: { lang: Lang }) {
 
   return (
     <section className="surface-panel p-4 sm:p-6 space-y-5 overflow-hidden min-w-0">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gold-500/20 pb-4">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-gold-500/20 pb-4">
+        <div className="w-full flex-1 min-w-0 flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-500/35 flex items-center justify-center shrink-0">
             <HeartHandshake className="w-5 h-5 text-gold-300" />
           </div>
-          <div className="min-w-0 flex-1">
+          <div className="w-full flex-1 min-w-0">
             <h2 className="text-base sm:text-lg font-bold text-gold-300 leading-snug break-words">
               {isKn
                 ? 'ಮರಣಾನಂತರದ ಕುಟುಂಬ ದಾಖಲೆ & ಕಾನೂನು ಕಿಟ್ (ಕರ್ನಾಟಕ ಮಾರ್ಗದರ್ಶಿ)'
@@ -71,7 +71,7 @@ export function PostDemiseFamilyKitPanel({ lang }: { lang: Lang }) {
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="self-start shrink-0 flex flex-wrap items-center gap-2">
           <ReadAloudButton
             lang={lang}
             text={formatNarrationScript(lang, {
@@ -202,8 +202,8 @@ export function PostDemiseFamilyKitPanel({ lang }: { lang: Lang }) {
               key={phase.id}
               className="rounded-2xl bg-navy-950/75 border border-gold-500/20 p-3.5 sm:p-4 space-y-3"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ivory/10 pb-2">
-                <div>
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-ivory/10 pb-2">
+                <div className="w-full flex-1 min-w-0">
                   <span className="text-[11px] font-mono text-gold-300 font-bold">
                     {isKn ? phase.windowKn : phase.windowEn}
                   </span>
@@ -211,7 +211,7 @@ export function PostDemiseFamilyKitPanel({ lang }: { lang: Lang }) {
                     {isKn ? phase.titleKn : phase.titleEn}
                   </h3>
                 </div>
-                <span className="text-xs font-mono text-emerald-300 font-semibold">
+                <span className="self-start shrink-0 text-xs font-mono text-emerald-300 font-semibold">
                   {stats.completed}/{stats.total} {isKn ? 'ಮುಗಿದಿದೆ' : 'done'}
                 </span>
               </div>

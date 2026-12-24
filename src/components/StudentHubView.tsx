@@ -32,8 +32,8 @@ import { GLOSSARY_TOTAL_COUNT } from '../data/glossary';
 import { AIBE_MCQ_QUESTIONS } from '../data/studyPracticeData';
 import { AibeTimedQuizPanel, GlossaryFlashcardsPanel } from './StudyPracticePanels';
 import { KjsPracticeHubPanel, MythBusterGamePanel } from './KjsAndMythBusterPanels';
-import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
 import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
+import { FullScreenSpokeView } from './FullScreenSpokeView';
 
 type StudentSubTab = 'bare-act' | 'case-briefs' | 'ratio-drills' | 'flashcards' | 'aibe-quiz' | 'kjs-hub' | 'myth-buster';
 const STUDENT_SUBTABS: readonly StudentSubTab[] = [
@@ -53,10 +53,8 @@ interface StudentHubViewProps {
 export function StudentHubView({ lang }: StudentHubViewProps) {
   const isKn = lang === 'kn';
   const [subTab, setSubTab, returnToHub] = useNyayaHistoryValue('studyModule', STUDENT_SUBTABS);
-  const [lastVisited, rememberVisited] = useLastVisitedHubItem('nyaya-last-study', STUDENT_SUBTABS);
 
   const openModule = (module: StudentSubTab) => {
-    rememberVisited(module);
     setSubTab(module);
   };
 
@@ -87,17 +85,18 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
   };
 
   return (
+    <>
     <section className="space-y-6">
       {!subTab && (
       <>
       {/* Header Banner */}
       <div className="rounded-2xl border border-gold-500/25 bg-navy-900/80 p-4 sm:p-5 space-y-2.5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-medium text-gold-300">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 inline-flex items-center gap-2 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-medium text-gold-300">
             <GraduationCap className="w-4 h-4" />
             <span>{isKn ? 'ಕಾನೂನು ಅಧ್ಯಯನ & ವಿದ್ಯಾರ್ಥಿ ಕೇಂದ್ರ' : 'Law Student & Knowledge Hub'}</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 text-xs text-slateMuted">
+          <div className="self-start shrink-0 inline-flex items-center gap-1.5 text-xs text-slateMuted">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
             <span>
               {isKn
@@ -154,7 +153,6 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `ಬೇರ್ ಆಕ್ಟ್ ತುಲನೆ (${BARE_ACT_COMPARISONS.length})`
                 : `Bare Act Comparator (${BARE_ACT_COMPARISONS.length})`}
             </span>
-            {lastVisited === 'bare-act' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
 
           <button
@@ -168,7 +166,6 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `ಕೇಸ್ ಬ್ರೀಫ್‌ಗಳು (${GUIDED_CASE_BRIEFS.length})`
                 : `Guided Case Briefs (${GUIDED_CASE_BRIEFS.length})`}
             </span>
-            {lastVisited === 'case-briefs' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
 
           <button
@@ -182,7 +179,6 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `Ratio vs. Obiter ಅಭ್ಯಾಸ (${RATIO_OBITER_DRILLS.length})`
                 : `Ratio vs. Obiter Drills (${RATIO_OBITER_DRILLS.length})`}
             </span>
-            {lastVisited === 'ratio-drills' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
 
           <button
@@ -196,7 +192,6 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `Flashcards (${GLOSSARY_TOTAL_COUNT})`
                 : `Flashcards (${GLOSSARY_TOTAL_COUNT})`}
             </span>
-            {lastVisited === 'flashcards' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
 
           <button
@@ -210,7 +205,6 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `AIBE MCQ ಕ್ವಿಜ್ (${AIBE_MCQ_QUESTIONS.length})`
                 : `AIBE MCQ Quiz (${AIBE_MCQ_QUESTIONS.length})`}
             </span>
-            {lastVisited === 'aibe-quiz' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
         <button
           type="button"
@@ -219,7 +213,6 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
         >
           <Gavel className="w-4 h-4" />
           <span>{isKn ? 'KJS ಕನ್ನಡ ಹಬ್' : 'KJS Kannada Hub'}</span>
-          {lastVisited === 'kjs-hub' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
 
         <button
@@ -231,23 +224,29 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
           <span>
             50+ <span className="whitespace-nowrap">Myth-Buster</span>{isKn ? ' ಆಟ' : ' Game'}
           </span>
-          {lastVisited === 'myth-buster' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
         </div>
       </div>
       </>
       )}
+    </section>
 
-      {subTab && subTab !== 'myth-buster' && (
-        <button
-          type="button"
-          onClick={returnToHub}
-          className="student-hub-back tactile-press min-h-[52px] w-full sm:w-auto inline-flex items-center justify-center rounded-2xl px-5 py-3 text-sm sm:text-base font-bold"
-        >
-          {isKn ? '← ಅಧ್ಯಯನ ಕೇಂದ್ರಕ್ಕೆ ಹಿಂತಿರುಗಿ' : '← Back to Study Hub'}
-        </button>
-      )}
-
+    {subTab && (
+      <FullScreenSpokeView
+        title={{
+          'bare-act': isKn ? 'ಬೇರ್ ಆಕ್ಟ್ ತುಲನೆ' : 'Bare Act Comparator',
+          'case-briefs': isKn ? 'ಮಾರ್ಗದರ್ಶಿತ ಕೇಸ್ ಬ್ರೀಫ್‌ಗಳು' : 'Guided Case Briefs',
+          'ratio-drills': isKn ? 'Ratio vs. Obiter ಅಭ್ಯಾಸ' : 'Ratio vs. Obiter Drills',
+          flashcards: 'Flashcards',
+          'aibe-quiz': isKn ? 'AIBE MCQ ಕ್ವಿಜ್' : 'AIBE MCQ Quiz',
+          'kjs-hub': isKn ? 'KJS ಕನ್ನಡ ಹಬ್' : 'KJS Kannada Hub',
+          'myth-buster': 'Myth-Buster'
+        }[subTab]}
+        backLabel={isKn ? 'ಅಧ್ಯಯನ ಕೇಂದ್ರಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to Study Hub'}
+        onBack={returnToHub}
+        showBack={subTab !== 'myth-buster'}
+      >
+      <section className="space-y-6">
       {/* TAB 1: BARE ACT COMPARATOR */}
       {subTab === 'bare-act' && (
         <div className="space-y-4">
@@ -300,9 +299,9 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                   data-script={isKn ? 'kn' : 'en'}
                   className="student-hub-comparison-card rounded-2xl border p-5 sm:p-6 space-y-5"
                 >
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <h2 className="student-hub-comparison-title text-lg sm:text-xl font-bold">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                    <div className="w-full flex-1 min-w-0">
+                      <h2 className="student-hub-comparison-title text-lg sm:text-xl font-bold leading-[1.65] break-words">
                         {isKn ? item.topicKn : item.topicEn}
                       </h2>
                       <p className="student-hub-comparison-subtitle text-xs sm:text-sm mt-1">
@@ -313,7 +312,7 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                       href={item.officialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-gold-500/30 bg-gold-500/10 px-3 py-1.5 text-xs font-medium text-gold-300 hover:bg-gold-500/20"
+                      className="self-start shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-gold-500/30 bg-gold-500/10 px-3 py-1.5 text-xs font-medium text-gold-300 hover:bg-gold-500/20"
                     >
                       <span>{isKn ? `India Code — ${item.newAct}` : `India Code — ${item.newAct}`}</span>
                       <ExternalLink className="w-3.5 h-3.5" />
@@ -427,9 +426,9 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                     <button
                       type="button"
                       onClick={() => setExpandedBriefId(isOpen ? null : brief.id)}
-                      className="w-full text-left p-5 flex flex-wrap items-start justify-between gap-3 hover:bg-navy-900"
+                      className="w-full text-left p-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 hover:bg-navy-900"
                     >
-                      <div className="space-y-1">
+                      <div className="w-full flex-1 min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           <span className="rounded-md bg-gold-500/15 border border-gold-500/30 px-2 py-0.5 font-mono text-gold-300">
                             {brief.citation}
@@ -439,7 +438,7 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                         <h2 className="text-lg font-semibold text-ivory">{brief.caseName}</h2>
                         <p className="text-sm text-gold-300/90">{brief.titleKn}</p>
                       </div>
-                      <span className="text-xs font-medium text-gold-300 border border-gold-500/30 rounded-lg px-3 py-1.5">
+                      <span className="self-start shrink-0 text-xs font-medium text-gold-300 border border-gold-500/30 rounded-lg px-3 py-1.5">
                         {isOpen
                           ? isKn
                             ? 'ಮುಚ್ಚಿ'
@@ -687,6 +686,9 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
           : 'Educational Notice: This study hub is designed for legal literacy and academic revision. Always verify primary bare acts on India Code and full reported judgments for court or exam citations.'}
       </div>
       )}
-    </section>
+      </section>
+      </FullScreenSpokeView>
+    )}
+    </>
   );
 }

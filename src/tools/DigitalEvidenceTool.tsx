@@ -83,14 +83,14 @@ export function DigitalEvidenceTool({ lang }: { lang: Lang }) {
 
       {/* Checklist */}
       <div className="rounded-2xl bg-navy-900 border border-gold-500/30 p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold text-gold-400 flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <h3 className="w-full flex-1 min-w-0 text-base font-bold text-gold-400 flex items-center gap-2 leading-[1.65] break-words">
             <FileCheck2 className="w-5 h-5" />
             {lang === 'kn'
               ? 'BSA Section 63 ಡಿಜಿಟಲ್ ಸಾಕ್ಷ್ಯ ಸಿದ್ಧತಾ ಚೆಕ್‌ಲಿಸ್ಟ್'
               : 'BSA Section 63 Digital Evidence Readiness Checklist'}
           </h3>
-          <span className="px-3 py-1 rounded-full bg-gold-500/15 text-gold-300 text-xs font-bold">
+          <span className="self-start shrink-0 px-3 py-1 rounded-full bg-gold-500/15 text-gold-300 text-xs font-bold">
             {readinessPct}% {lang === 'kn' ? 'ಸಿದ್ಧತೆ' : 'Ready'}
           </span>
         </div>

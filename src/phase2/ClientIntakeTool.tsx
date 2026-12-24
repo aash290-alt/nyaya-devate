@@ -151,9 +151,9 @@ export function ClientIntakeTool({ lang }: { lang: Lang }) {
       <div className="grid lg:grid-cols-12 gap-5 items-start print:hidden">
         {/* Left Column: Smart Intake Form */}
         <div className="lg:col-span-7 surface-panel p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="space-y-1">
-              <h3 className="flex items-center gap-2 text-base font-bold text-gold-300">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="w-full flex-1 min-w-0 space-y-1">
+              <h3 className="flex items-center gap-2 text-base font-bold text-gold-300 leading-[1.65] break-words">
                 <ClipboardList className="w-4 h-4 text-gold-400 shrink-0" />
                 {isKn
                   ? 'ವಕೀಲರ ಕ್ಲೈಂಟ್ ಇಂಟೇಕ್ ಫಾರ್ಮ್ (Client Intake)'
@@ -166,7 +166,7 @@ export function ClientIntakeTool({ lang }: { lang: Lang }) {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="self-start shrink-0 flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setLocalLang((prev) => (prev === 'kn' ? 'en' : 'kn'))}

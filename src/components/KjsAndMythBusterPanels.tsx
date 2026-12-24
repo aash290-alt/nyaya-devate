@@ -10,7 +10,6 @@ import {
   Shuffle,
 } from 'lucide-react';
 import type { Lang } from '../i18n/config';
-import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
 import {
   KJS_PRELIMS_MCQS,
   KJS_TRANSLATION_DRILLS,
@@ -26,7 +25,6 @@ const MYTH_VIEWS = ['game', 'library'] as const;
 export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
   const isKn = lang === 'kn';
   const [mode, setMode, backToKjsHub] = useNyayaHistoryValue('kjsMode', KJS_MODES);
-  const [lastVisitedMode, rememberMode] = useLastVisitedHubItem('nyaya-last-kjs-mode', KJS_MODES);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
 
@@ -53,35 +51,23 @@ export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
           <div className="hub-spoke-grid grid grid-cols-2 gap-3">
             <button
               type="button"
-              onClick={() => {
-                rememberMode('prelims');
-                setMode('prelims');
-              }}
+              onClick={() => setMode('prelims')}
               className="hub-spoke-card min-h-[104px] flex flex-col justify-center gap-2 p-4 text-left font-bold"
             >
               <span>{isKn ? `ಪ್ರಿಲಿಮ್ಸ್ MCQ (${KJS_PRELIMS_MCQS.length})` : `Prelims MCQs (${KJS_PRELIMS_MCQS.length})`}</span>
               <span className="text-xs font-medium opacity-75">
                 {isKn ? 'ಬಹು ಆಯ್ಕೆ ಪ್ರಶ್ನೆಗಳ ಅಭ್ಯಾಸ' : 'Practice multiple-choice questions'}
               </span>
-              {lastVisitedMode === 'prelims' && (
-                <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>
-              )}
             </button>
             <button
               type="button"
-              onClick={() => {
-                rememberMode('mains');
-                setMode('mains');
-              }}
+              onClick={() => setMode('mains')}
               className="hub-spoke-card min-h-[104px] flex flex-col justify-center gap-2 p-4 text-left font-bold"
             >
               {isKn ? 'ಮೇನ್ಸ್ ಕನ್ನಡ ಭಾಷಾಂತರ' : 'Mains Translation'}
               <span className="text-xs font-medium opacity-75">
                 {isKn ? 'ಕನ್ನಡ ಕಾನೂನು ಪದಗಳ ಭಾಷಾಂತರ ಡ್ರಿಲ್‌ಗಳು' : 'Legal Kannada translation drills'}
               </span>
-              {lastVisitedMode === 'mains' && (
-                <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>
-              )}
             </button>
           </div>
         </div>

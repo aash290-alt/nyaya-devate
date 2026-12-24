@@ -44,7 +44,7 @@ import { Phase4cWizardForms } from './Phase4cWizardForms';
 import { WEEK2_WIZARDS, buildMoneyRecoveryNoticeDoc, buildPauthiKhataDoc } from './week2Templates';
 import { Week2WizardForms } from './Week2WizardForms';
 import { buildPrintPageCss, DOCUMENT_LAYOUT_SPECS, inferDefaultLayout, type DocumentLayoutMode, downloadDocumentAsDocx } from './docxExporter';
-import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
+import { FullScreenSpokeView } from '../components/FullScreenSpokeView';
 
 interface WizardsHubProps {
   lang: Lang;
@@ -63,7 +63,14 @@ const DEFAULT_RTI_FEE = {
   en: '₹10 Indian Postal Order No. ____'
 } as const;
 
-export function WizardsHub({ lang, activeWizard, moduleOpen, onSelectWizard, onBackToHub, children }: WizardsHubProps) {
+export function WizardsHub({
+  lang,
+  activeWizard,
+  moduleOpen,
+  onSelectWizard,
+  onBackToHub,
+  children
+}: WizardsHubProps) {
   const [exporting, setExporting] = useState(false);
   const [layoutMode, setLayoutMode] = useState<DocumentLayoutMode>('standard');
   const [mobilePane, setMobilePane] = useState<'form' | 'preview'>('form');
@@ -293,10 +300,6 @@ export function WizardsHub({ lang, activeWizard, moduleOpen, onSelectWizard, onB
     ...PHASE4C_WIZARDS,
     ...WEEK2_WIZARDS
   ];
-  const [lastVisited, rememberVisited] = useLastVisitedHubItem(
-    'nyaya-last-wizards',
-    allWizardTabs.map((wizard) => wizard.id)
-  );
 
   const generated =
     activeWizard === 'police-bnss'
@@ -343,8 +346,8 @@ export function WizardsHub({ lang, activeWizard, moduleOpen, onSelectWizard, onB
       {!moduleOpen && (
       /* Wizard Selector Bar (11 Bilingual Wizards — Snap-Rail on Mobile, 3-Col Grid on Desktop) */
       <div className="no-print surface-panel p-4 sm:p-5 space-y-3.5 overflow-hidden min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 text-gold-300 font-bold text-[15px] sm:text-lg min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 flex items-center gap-2.5 text-gold-300 font-bold text-[15px] sm:text-lg">
             <div className="w-9 h-9 rounded-xl bg-gold-500/15 border border-gold-500/35 flex items-center justify-center shrink-0">
               <FileText className="w-4 h-4 text-gold-400" />
             </div>
@@ -352,7 +355,7 @@ export function WizardsHub({ lang, activeWizard, moduleOpen, onSelectWizard, onB
               {lang === 'kn' ? '11 ಬ್ರೌಸರ್-ಲೋಕಲ್ ಕನ್ನಡ & ಇಂಗ್ಲಿಷ್ DOCX Wizards' : '11 Browser-Local Bilingual Document Wizards'}
             </h2>
           </div>
-          <span className="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold shrink-0">
+          <span className="self-start shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold">
             {lang === 'kn' ? 'ಸರ್ವರ್ ಅಪ್‌ಲೋಡ್ ಇಲ್ಲ • PDF / DOCX' : 'Zero Upload • PDF / DOCX'}
           </span>
         </div>
@@ -369,7 +372,6 @@ export function WizardsHub({ lang, activeWizard, moduleOpen, onSelectWizard, onB
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
-                    rememberVisited(w.id);
                     onSelectWizard(w.id);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
@@ -391,9 +393,6 @@ export function WizardsHub({ lang, activeWizard, moduleOpen, onSelectWizard, onB
                   <span className="text-[13px] md:text-xs font-semibold leading-snug break-words">
                     {lang === 'kn' ? w.kn : w.en}
                   </span>
-                  {lastVisited === w.id && (
-                    <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>
-                  )}
                 </button>
               );
             })}
@@ -407,10 +406,13 @@ export function WizardsHub({ lang, activeWizard, moduleOpen, onSelectWizard, onB
       )}
 
       {moduleOpen && (
-      <>
-        <button type="button" onClick={onBackToHub} className="hub-spoke-back tactile-press">
-          {lang === 'kn' ? '← ಹಿಂದಕ್ಕೆ' : '← Back to Document Wizards'}
-        </button>
+      <FullScreenSpokeView
+        title={lang === 'kn'
+          ? allWizardTabs.find((item) => item.id === activeWizard)?.kn ?? 'ದಾಖಲೆ ವಿಸರ್ಡ್'
+          : allWizardTabs.find((item) => item.id === activeWizard)?.en ?? 'Document Wizard'}
+        backLabel={lang === 'kn' ? 'ವಿಸರ್ಡ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Wizards'}
+        onBack={onBackToHub}
+      >
         {children}
         {/* Mobile Segmented Switcher: Form <-> Live Preview */}
         <div
@@ -1064,7 +1066,7 @@ export function WizardsHub({ lang, activeWizard, moduleOpen, onSelectWizard, onB
           {BRAND.knName} ({BRAND.enName}) — {generated.disclaimer}
         </p>
       </div>
-      </>
+      </FullScreenSpokeView>
       )}
     </div>
   );

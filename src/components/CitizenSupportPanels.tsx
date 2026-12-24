@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import type { Lang } from '../i18n/config';
 import type { GuideActionTarget } from '../data/weeklyLegalGuides';
+import { FullScreenSpokeView } from './FullScreenSpokeView';
+import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
 import {
   CITIZEN_HELPLINES,
   KA_DIVISIONS,
@@ -34,19 +36,27 @@ export function ForumTriageCard({
 }) {
   const isKn = lang === 'kn';
   const [domain, setDomain] = useState<TriageDomainId>('cyber-digital-arrest');
+  const [selectedDomain, setSelectedDomain, backToForumOptions] = useNyayaHistoryValue(
+    'forumTriageDomain',
+    TRIAGE_DOMAINS.map((item) => item.id)
+  );
   const [isUrgentThreat, setIsUrgentThreat] = useState(false);
   const [isLowIncomeOrPriority, setIsLowIncomeOrPriority] = useState(false);
 
-  const result = evaluateForumTriage({ domain, isUrgentThreat, isLowIncomeOrPriority });
+  const result = evaluateForumTriage({
+    domain: selectedDomain ?? domain,
+    isUrgentThreat,
+    isLowIncomeOrPriority
+  });
 
   return (
     <section className="surface-panel p-5 sm:p-6 space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gold-500/20 pb-4">
-        <div className="flex items-start gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-gold-500/20 pb-4">
+        <div className="w-full flex-1 min-w-0 flex items-start gap-3">
           <div className="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-500/35 flex items-center justify-center shrink-0">
             <Compass className="w-5 h-5 text-gold-300" />
           </div>
-          <div>
+          <div className="w-full flex-1 min-w-0">
             <h3 className="text-base sm:text-lg font-bold text-gold-300">
               {isKn
                 ? 'ಯಾವ ಕಾನೂನು ವೇದಿಕೆ & ವಕೀಲರ ಅಗತ್ಯ? (Legal Forum Triage)'
@@ -59,7 +69,7 @@ export function ForumTriageCard({
             </p>
           </div>
         </div>
-        <span className="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 font-semibold">
+        <span className="self-start shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 font-semibold">
           {isKn ? '100% ಆಫ್‌ಲೈನ್' : '100% Offline'}
         </span>
       </div>
@@ -110,9 +120,24 @@ export function ForumTriageCard({
                 : 'Woman / Child / SC-ST / Disability / Industrial Worker / Income < ₹3L'}
             </span>
           </label>
+
+          <button
+            type="button"
+            onClick={() => setSelectedDomain(domain)}
+            className="btn-gold-luxury w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold"
+          >
+            {isKn ? 'ಆಯ್ದ ವೇದಿಕೆ ಮಾರ್ಗದರ್ಶನ ತೆರೆಯಿರಿ' : 'Open Selected Forum Guidance'}
+            <ArrowRight className="w-4 h-4 shrink-0" />
+          </button>
         </div>
 
-        <div className="md:col-span-7 surface-card p-4 sm:p-5 space-y-4">
+        {selectedDomain && (
+        <FullScreenSpokeView
+          title={isKn ? result.primaryForumKn : result.primaryForumEn}
+          backLabel={isKn ? 'ವೇದಿಕೆ ಆಯ್ಕೆಗಳಿಗೆ' : 'Back to Forum Options'}
+          onBack={backToForumOptions}
+        >
+        <div className="w-full max-w-full min-w-0 surface-card p-4 sm:p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs px-2.5 py-1 rounded-full bg-gold-500/15 border border-gold-400/40 text-gold-200 font-bold">
               {isKn ? result.complexityKn : result.complexityEn}
@@ -176,12 +201,20 @@ export function ForumTriageCard({
             </a>
           </div>
         </div>
+        </FullScreenSpokeView>
+        )}
       </div>
     </section>
   );
 }
 
-export function KarnatakaDlsaDirectoryPanel({ lang }: { lang: Lang }) {
+export function KarnatakaDlsaDirectoryPanel({
+  lang,
+  showHighCourtLinks = false
+}: {
+  lang: Lang;
+  showHighCourtLinks?: boolean;
+}) {
   const isKn = lang === 'kn';
   const [division, setDivision] = useState<KaRevenueDivision | 'ALL'>('ALL');
   const [query, setQuery] = useState('');
@@ -230,8 +263,8 @@ export function KarnatakaDlsaDirectoryPanel({ lang }: { lang: Lang }) {
       </section>
 
       <section className="rounded-2xl bg-navy-900 border border-gold-500/30 p-5 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0">
             <h3 className="text-sm sm:text-base font-bold text-gold-400 flex items-center gap-2">
               <Building2 className="w-4 h-4" />
               {isKn
@@ -244,11 +277,50 @@ export function KarnatakaDlsaDirectoryPanel({ lang }: { lang: Lang }) {
                 : 'Apply via Form-I at the DLSA Front Office in your District Court Complex or any Taluka Legal Services Committee (TLSC).'}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300">
+          <span className="self-start shrink-0 inline-flex items-center gap-1 text-[11px] text-emerald-300">
             <ShieldCheck className="w-3.5 h-3.5" />
             {filteredDistricts.length}/31 • {PHASE4D_VERIFIED_DATE}
           </span>
         </div>
+
+        {showHighCourtLinks && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <a
+              href="https://judiciary.karnataka.gov.in"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-w-0 rounded-xl bg-navy-950/80 border border-gold-500/25 hover:border-gold-400/55 p-3.5 flex items-start justify-between gap-3 transition"
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-bold text-gold-300 break-words">
+                  {isKn
+                    ? 'ಕರ್ನಾಟಕ ಉಚ್ಚ ನ್ಯಾಯಾಲಯ'
+                    : 'High Court of Karnataka — Bengaluru, Dharwad & Kalaburagi'}
+                </span>
+                <span className="mt-1 block text-[11px] text-slateMuted break-all">
+                  judiciary.karnataka.gov.in
+                </span>
+              </span>
+              <ExternalLink className="w-3.5 h-3.5 text-gold-400 shrink-0 mt-0.5" />
+            </a>
+            <a
+              href="https://hcservices.ecourts.gov.in/ecourtindiaHC/index_highcourt.php?state_cd=3&dist_cd=1&stateNm=Karnataka"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-w-0 rounded-xl bg-navy-950/80 border border-gold-500/25 hover:border-gold-400/55 p-3.5 flex items-start justify-between gap-3 transition"
+            >
+              <span className="min-w-0">
+                <span className="block text-xs font-bold text-gold-300 break-words">
+                  {isKn ? 'ಹೈಕೋರ್ಟ್ ಪ್ರಕರಣ ಸ್ಥಿತಿ' : 'High Court Case Status'}
+                </span>
+                <span className="mt-1 block text-[11px] text-slateMuted break-all">
+                  hcservices.ecourts.gov.in
+                </span>
+              </span>
+              <ExternalLink className="w-3.5 h-3.5 text-gold-400 shrink-0 mt-0.5" />
+            </a>
+          </div>
+        )}
 
         <div className="space-y-2.5">
           <div className="relative">

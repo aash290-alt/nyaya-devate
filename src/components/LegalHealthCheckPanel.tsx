@@ -169,8 +169,8 @@ export function LegalHealthCheckPanel({
     >
       {/* Live Score Summary Bar */}
       <div className={`rounded-2xl border p-4 space-y-3 ${bandMeta.tone}`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0">
             <div className="text-xs font-semibold opacity-90">
               {isKn ? 'ನಿಮ್ಮ ಕುಟುಂಬದ ಕಾನೂನು ಸುರಕ್ಷತಾ ಸ್ಕೋರ್' : 'Your Family Legal Readiness Score'}
             </div>
@@ -179,7 +179,7 @@ export function LegalHealthCheckPanel({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="self-start shrink-0 flex items-center gap-2">
             <div className="text-right">
               <span className="text-2xl sm:text-3xl font-extrabold font-mono leading-none">
                 {evaluation.score !== null ? evaluation.score : '--'}
@@ -260,11 +260,11 @@ export function LegalHealthCheckPanel({
               key={pillar.id}
               className="rounded-2xl bg-navy-950/75 border border-gold-500/20 p-3.5 sm:p-4 space-y-3"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ivory/10 pb-2">
-                <h4 className="text-[14px] sm:text-sm font-bold text-gold-300">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-ivory/10 pb-2">
+                <h4 className="w-full flex-1 min-w-0 text-[14px] sm:text-sm font-bold text-gold-300 leading-[1.65] break-words">
                   0{pIdx + 1}. {isKn ? pillar.titleKn : pillar.titleEn}
                 </h4>
-                <span className="text-[11px] font-mono text-slateMuted">
+                <span className="self-start shrink-0 text-[11px] font-mono text-slateMuted">
                   {pillar.maxPoints} {isKn ? 'ಅಂಕಗಳು' : 'pts'}
                 </span>
               </div>

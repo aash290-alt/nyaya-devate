@@ -41,13 +41,13 @@ export function BlrRentalGuideTool({ lang }: { lang: Lang }) {
     <div className="space-y-6">
       {/* Interactive Agreement & Deposit Analyzer */}
       <section className="surface-panel p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-500/35 flex items-center justify-center shrink-0">
               <Home className="w-5 h-5 text-gold-300" />
             </div>
-            <div>
-              <h3 className="text-base sm:text-lg font-bold text-gold-300">
+            <div className="w-full flex-1 min-w-0">
+              <h3 className="text-base sm:text-lg font-bold text-gold-300 leading-[1.65] break-words">
                 {lang === 'kn'
                   ? 'ಬೆಂಗಳೂರು ಬಾಡಿಗೆ ಒಪ್ಪಂದ Red-Flag & ಠೇವಣಿ ಪರಿಶೀಲಕ'
                   : 'Bengaluru Rental Agreement Red-Flag & Deposit Analyzer'}
@@ -59,7 +59,7 @@ export function BlrRentalGuideTool({ lang }: { lang: Lang }) {
               </p>
             </div>
           </div>
-          <span className="text-[11px] px-2.5 py-1 rounded-full bg-navy-950/80 border border-gold-500/25 text-slateMuted">
+          <span className="self-start shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-navy-950/80 border border-gold-500/25 text-slateMuted">
             {lang === 'kn' ? 'ಪರಿಶೀಲನೆ:' : 'Verified:'} {BLR_RENTAL_META.lastVerifiedDate}
           </span>
         </div>

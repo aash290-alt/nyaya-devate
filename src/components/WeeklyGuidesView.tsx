@@ -5,7 +5,6 @@ import {
   X,
   ExternalLink,
   ArrowRight,
-  ArrowLeft,
   CheckCircle2,
   AlertTriangle,
   Scale,
@@ -24,19 +23,20 @@ import { rankSmartMatches } from '../utils/smartLegalSearch';
 import { ForumTriageCard } from './CitizenSupportPanels';
 import { KarnatakaGrievanceRouterPanel } from './KarnatakaGrievanceRouterPanel';
 import { PostDemiseFamilyKitPanel } from './PostDemiseFamilyKitPanel';
+import { FullScreenSpokeView } from './FullScreenSpokeView';
 import {
   WEEKLY_LEGAL_GUIDES,
   type GuideActionTarget,
   type GuideCategory,
   type WeeklyLegalGuide
 } from '../data/weeklyLegalGuides';
-import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
 import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
 
 interface WeeklyGuidesViewProps {
   lang: Lang;
   onOpenAction: (target: GuideActionTarget) => void;
   onOpenStatutory?: (entryId: string) => void;
+  onOpenKarnatakaCourts?: () => void;
 }
 
 const CATEGORIES: Array<[GuideCategory | 'ALL', string, string]> = [
@@ -51,7 +51,12 @@ const CATEGORIES: Array<[GuideCategory | 'ALL', string, string]> = [
 const GUIDE_SECTION_IDS = ['guides', 'triage', 'grievance', 'post-demise'] as const;
 const GUIDE_DETAIL_IDS = WEEKLY_LEGAL_GUIDES.map((guide) => guide.id);
 
-export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: WeeklyGuidesViewProps) {
+export function WeeklyGuidesView({
+  lang,
+  onOpenAction,
+  onOpenStatutory,
+  onOpenKarnatakaCourts
+}: WeeklyGuidesViewProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<GuideCategory | 'ALL'>('ALL');
   const [selectedGuideId, setSelectedGuideId, backToGuides] = useNyayaHistoryValue(
@@ -61,10 +66,6 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [viewTab, setViewTab, backToGuidance] = useNyayaHistoryValue(
     'guideSection',
-    GUIDE_SECTION_IDS
-  );
-  const [lastVisited, rememberVisited] = useLastVisitedHubItem(
-    'nyaya-last-guides',
     GUIDE_SECTION_IDS
   );
   const selectedGuide = WEEKLY_LEGAL_GUIDES.find((guide) => guide.id === selectedGuideId) ?? null;
@@ -116,17 +117,14 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
     const steps = lang === 'kn' ? selectedGuide.stepsKn : selectedGuide.stepsEn;
     return (
       <>
+      <FullScreenSpokeView
+        title={lang === 'kn' ? 'ವಾರದ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿ' : 'Weekly Legal Guide'}
+        backLabel={lang === 'kn' ? 'ಮಾರ್ಗದರ್ಶಿಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Guides'}
+        onBack={closeGuide}
+        className="no-print"
+      >
         <article className="no-print surface-panel p-6 sm:p-8 space-y-6 page-unfold">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-500/20 pb-4">
-            <button
-              type="button"
-              onClick={closeGuide}
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-navy-800 hover:bg-navy-700 border border-gold-500/30 text-xs font-semibold text-gold-200 transition"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              {lang === 'kn' ? 'ಎಲ್ಲಾ ಮಾರ್ಗದರ್ಶಿಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to All Guides'}
-            </button>
-
+          <div className="flex flex-wrap items-center justify-end gap-3 border-b border-gold-500/20 pb-4">
             <div className="flex flex-wrap items-center gap-2 text-[11px]">
               <ReadAloudButton
                 lang={lang}
@@ -281,6 +279,7 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
             </span>
           </div>
         </article>
+      </FullScreenSpokeView>
 
         {/* Crisp Print-Only PDF Sheet */}
         <div className="hidden print:block p-6 text-black bg-white space-y-4 text-xs leading-relaxed">
@@ -354,12 +353,21 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
               ? 'ಅಧಿಕೃತ ಕಾಯ್ದೆ ಆಧಾರಿತ ಮಾರ್ಗದರ್ಶನ ಅಥವಾ ಸಂಬಂಧಿತ ಸಹಾಯ ವಿಭಾಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
               : 'Choose a statutory guide or the citizen-support section you need.'}
           </p>
+          {onOpenKarnatakaCourts && (
+            <button
+              type="button"
+              onClick={onOpenKarnatakaCourts}
+              className="mt-3 inline-flex w-full sm:w-auto max-w-full items-center justify-center gap-2 rounded-xl border border-gold-500/35 bg-gold-500/10 px-4 py-2.5 text-xs font-bold text-gold-200 hover:border-gold-400/60 hover:bg-gold-500/20 break-words"
+            >
+              <Scale className="w-4 h-4 shrink-0" />
+              {lang === 'kn' ? 'ಕರ್ನಾಟಕ ನ್ಯಾಯಾಲಯಗಳು & ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ಗಳು' : 'Karnataka Courts & Official Portals'}
+            </button>
+          )}
         </div>
       <div className="no-print hub-spoke-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         <button
           type="button"
           onClick={() => {
-            rememberVisited('guides');
             setViewTab('guides');
           }}
           className={`hub-spoke-card min-h-[104px] p-4 text-left text-xs sm:text-sm font-bold border transition ${
@@ -371,12 +379,10 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
           {lang === 'kn'
             ? `ವಾರದ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿಗಳು (${WEEKLY_LEGAL_GUIDES.length})`
             : `Weekly Legal Guides (${WEEKLY_LEGAL_GUIDES.length})`}
-          {lastVisited === 'guides' && <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
         <button
           type="button"
           onClick={() => {
-            rememberVisited('triage');
             setViewTab('triage');
           }}
           className={`hub-spoke-card min-h-[104px] p-4 text-left text-xs sm:text-sm font-bold border transition ${
@@ -388,12 +394,10 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
           {lang === 'kn'
             ? 'ಯಾವ ವೇದಿಕೆ / ವಕೀಲರ ಅಗತ್ಯ? (Forum Triage & ದಾಖಲೆ ಪಟ್ಟಿ)'
             : 'Which Legal Forum? (Triage & Document Checklist)'}
-          {lastVisited === 'triage' && <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
         <button
           type="button"
           onClick={() => {
-            rememberVisited('grievance');
             setViewTab('grievance');
           }}
           className={`hub-spoke-card min-h-[104px] p-4 text-left text-xs sm:text-sm font-bold border transition ${
@@ -405,12 +409,10 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
           {lang === 'kn'
             ? 'ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ದೂರು ರೂಟರ್ (ಸಕಾಲ • RERA • ಲೋಕಾಯುಕ್ತ)'
             : 'Karnataka Grievance Router (Sakala • RERA • Lokayukta)'}
-          {lastVisited === 'grievance' && <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
         <button
           type="button"
           onClick={() => {
-            rememberVisited('post-demise');
             setViewTab('post-demise');
           }}
           className={`hub-spoke-card min-h-[104px] p-4 text-left text-xs sm:text-sm font-bold border transition ${
@@ -422,36 +424,43 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
           {lang === 'kn'
             ? 'ಮರಣಾನಂತರದ ಕುಟುಂಬ ದಾಖಲೆ ಕಿಟ್ (14 ಹಂತ)'
             : 'Post-Demise Family Records Kit (14 Steps)'}
-          {lastVisited === 'post-demise' && <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
       </div>
       </section>
       )}
 
-      {viewTab !== null && (
-      <>
-      <button
-        type="button"
-        onClick={backToGuidance}
-        className="hub-spoke-back tactile-press"
+      {viewTab === 'grievance' && (
+        <KarnatakaGrievanceRouterPanel
+          lang={lang}
+          onBackToHub={backToGuidance}
+        />
+      )}
+
+      {viewTab !== null && viewTab !== 'grievance' && (
+      <FullScreenSpokeView
+        title={
+          viewTab === 'triage'
+            ? lang === 'kn' ? 'ಫೋರಂ ಟ್ರಯಾಜ್' : 'Forum Triage'
+            : viewTab === 'post-demise'
+              ? lang === 'kn' ? 'ಕುಟುಂಬ ದಾಖಲೆ ಕಿಟ್' : 'Family Records Kit'
+              : lang === 'kn' ? 'ವಾರದ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿಗಳು' : 'Weekly Legal Guides'
+        }
+        backLabel={lang === 'kn' ? 'ಕಾನೂನು ಮಾರ್ಗದರ್ಶನಕ್ಕೆ' : 'Back to Legal Guidance'}
+        onBack={backToGuidance}
       >
-        {lang === 'kn' ? '← ಹಿಂದಕ್ಕೆ' : '← Back to Legal Guidance'}
-      </button>
       {viewTab === 'triage' ? (
         <ForumTriageCard lang={lang} onOpenAction={onOpenAction} />
-      ) : viewTab === 'grievance' ? (
-        <KarnatakaGrievanceRouterPanel lang={lang} />
       ) : viewTab === 'post-demise' ? (
         <PostDemiseFamilyKitPanel lang={lang} />
       ) : (
         <>
       <section className="surface-panel p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-500/35 flex items-center justify-center shrink-0">
               <BookOpen className="w-5 h-5 text-gold-300" />
             </div>
-            <div>
+            <div className="w-full flex-1 min-w-0">
               <h2 className="text-lg sm:text-xl font-bold text-gold-300 leading-snug">
                 {lang === 'kn'
                   ? 'ವಾರದ ಕನ್ನಡ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿಗಳು'
@@ -464,7 +473,7 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
               </p>
             </div>
           </div>
-          <span className="text-[11px] px-2.5 py-1 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-200 font-semibold">
+          <span className="self-start shrink-0 text-[11px] px-2.5 py-1 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-200 font-semibold">
             {filtered.length} {lang === 'kn' ? 'ಮಾರ್ಗದರ್ಶಿಗಳು' : 'Guides'}
           </span>
         </div>
@@ -568,9 +577,9 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
           ))}
         </div>
       )}
-        </>
-      )}
       </>
+      )}
+      </FullScreenSpokeView>
       )}
     </div>
   );

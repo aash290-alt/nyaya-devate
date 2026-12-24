@@ -55,13 +55,13 @@ export function GlossaryView({ lang }: { lang: Lang }) {
     <div className="space-y-6">
       {/* Header + Search + Category Filter Panel */}
       <section className="surface-panel p-5 sm:p-6 space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 flex items-start gap-3">
             <div className="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-500/35 flex items-center justify-center shrink-0">
               <BookOpen className="w-5 h-5 text-gold-300" />
             </div>
-            <div>
-              <h2 className="text-base sm:text-xl font-bold text-gold-300 leading-snug">
+            <div className="w-full flex-1 min-w-0">
+              <h2 className="text-base sm:text-xl font-bold text-gold-300 leading-[1.65] break-words">
                 {lang === 'kn'
                   ? 'ಕನ್ನಡ–ಇಂಗ್ಲಿಷ್ ಕಾನೂನು ಶಬ್ದಕೋಶ (Legal Glossary)'
                   : 'Bilingual Kannada–English Legal Glossary'}
@@ -74,7 +74,7 @@ export function GlossaryView({ lang }: { lang: Lang }) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px]">
+          <div className="self-start shrink-0 flex flex-wrap items-center gap-2 text-[11px]">
             <span className="px-2.5 py-1 rounded-full bg-gold-500/15 border border-gold-500/30 text-gold-200 font-semibold">
               {items.length} / {GLOSSARY_TOTAL_COUNT} {lang === 'kn' ? 'ಪದಗಳು' : 'Terms'}
             </span>
@@ -169,16 +169,16 @@ export function GlossaryView({ lang }: { lang: Lang }) {
                 className="surface-panel p-5 flex flex-col justify-between gap-3 h-full hover:border-gold-400/45 transition"
               >
                 <div className="space-y-2.5">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="text-sm sm:text-base font-bold text-gold-300 leading-snug">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                    <div className="w-full flex-1 min-w-0">
+                      <h3 className="text-sm sm:text-base font-bold text-gold-300 leading-[1.65] break-words">
                         {lang === 'kn' ? item.termKn : item.termEn}
                       </h3>
                       <p className="text-[11px] text-slateMuted mt-0.5">
                         {lang === 'kn' ? item.termEn : item.termKn}
                       </p>
                     </div>
-                    <span className="text-[11px] px-2.5 py-0.5 rounded-lg bg-navy-950/90 text-gold-200/90 border border-gold-500/25 shrink-0">
+                    <span className="self-start shrink-0 text-[11px] px-2.5 py-0.5 rounded-lg bg-navy-950/90 text-gold-200/90 border border-gold-500/25">
                       {item.lawRef}
                     </span>
                   </div>

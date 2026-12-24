@@ -49,9 +49,9 @@ export function HinduSuccessionPanel({ lang }: HinduSuccessionPanelProps) {
     <div className="grid lg:grid-cols-12 gap-5 items-start">
       {/* Left Column: Inputs */}
       <div className="lg:col-span-7 surface-panel p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="space-y-1">
-            <h3 className="flex items-center gap-2 text-base font-bold text-gold-300">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 space-y-1">
+            <h3 className="flex items-center gap-2 text-base font-bold text-gold-300 leading-[1.65] break-words">
               <Scale className="w-4 h-4 text-gold-400 shrink-0" />
               {isKn
                 ? 'ಹಿಂದೂ ಉತ್ತರಾಧಿಕಾರ ಆಸ್ತಿ ಹಂಚಿಕೆ ಸಿಮ್ಯುಲೇಟರ್'
@@ -63,7 +63,7 @@ export function HinduSuccessionPanel({ lang }: HinduSuccessionPanelProps) {
                 : 'Educational intestate share calculator under the Hindu Succession Act (1956 & 2005).'}
             </p>
           </div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 shrink-0">
+          <span className="self-start shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300">
             <ShieldCheck className="w-3.5 h-3.5" />
             {isKn ? 'Vineeta Sharma (2020)' : 'Vineeta Sharma (2020)'}
           </span>

@@ -15,8 +15,8 @@ import {
 import type { Lang } from '../i18n/config';
 import { HinduSuccessionPanel } from './HinduSuccessionPanel';
 import { KaCourtFeeReraPanel } from './KaCourtFeeReraPanel';
-import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
 import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
+import { FullScreenSpokeView } from './FullScreenSpokeView';
 import {
   PHASE4A_VERIFIED_DATE,
   calculateConsumerForumFee,
@@ -61,7 +61,6 @@ export function CalculatorsHubView({ lang, initialTab }: CalculatorsHubViewProps
     CALCULATOR_TABS,
     initialTab ?? null
   );
-  const [lastVisited, rememberVisited] = useLastVisitedHubItem('nyaya-last-calculator', CALCULATOR_TABS);
 
   // 1. Karnataka Stamp Duty state
   const [instrument, setInstrument] = useState<KaInstrumentType>('sale-general');
@@ -156,12 +155,12 @@ export function CalculatorsHubView({ lang, initialTab }: CalculatorsHubViewProps
     <section className="space-y-6">
       {activeTab === null ? (
       <div className="surface-panel p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex items-center gap-2 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-medium text-gold-300">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 inline-flex items-center gap-2 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-medium text-gold-300">
             <Calculator className="w-4 h-4" />
             <span>{isKn ? 'ಪ್ರಾಯೋಗಿಕ ಕಾನೂನು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು' : 'Practical Legal Calculators'}</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 text-xs text-slateMuted">
+          <div className="self-start shrink-0 inline-flex items-center gap-1.5 text-xs text-slateMuted">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
             <span>
               {isKn ? `ಪರಿಶೀಲಿತ ದಿನಾಂಕ: ${PHASE4A_VERIFIED_DATE}` : `Verified: ${PHASE4A_VERIFIED_DATE}`}
@@ -189,10 +188,7 @@ export function CalculatorsHubView({ lang, initialTab }: CalculatorsHubViewProps
               <button
                 key={t.id}
                 type="button"
-                onClick={() => {
-                  rememberVisited(t.id);
-                  setActiveTab(t.id);
-                }}
+                onClick={() => setActiveTab(t.id)}
                 className={`hub-spoke-card min-h-[72px] flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold border transition ${
                   active
                     ? 'bg-gold-500 text-navy-950 border-gold-300'
@@ -201,24 +197,21 @@ export function CalculatorsHubView({ lang, initialTab }: CalculatorsHubViewProps
               >
                 <Icon className="w-5 h-5 shrink-0" />
                 <span className="min-w-0 text-left leading-[1.65]">{isKn ? t.kn : t.en}</span>
-                {lastVisited === t.id && (
-                  <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>
-                )}
               </button>
             );
           })}
         </div>
       </div>
-      ) : (
-        <button
-          type="button"
-          onClick={backToCalculators}
-          className="hub-spoke-back tactile-press"
-        >
-          {isKn ? '← ಹಿಂದಕ್ಕೆ' : '← Back to Calculators'}
-        </button>
-      )}
+      ) : null}
 
+      {activeTab !== null && (
+      <FullScreenSpokeView
+        title={lang === 'kn'
+          ? tabs.find((item) => item.id === activeTab)?.kn ?? 'ಕ್ಯಾಲ್ಕುಲೇಟರ್'
+          : tabs.find((item) => item.id === activeTab)?.en ?? 'Calculator'}
+        backLabel={lang === 'kn' ? 'ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Calculators'}
+        onBack={backToCalculators}
+      >
       {/* 1. KARNATAKA STAMP DUTY */}
       {activeTab === 'succession' && <HinduSuccessionPanel lang={lang} />}
 
@@ -868,6 +861,8 @@ export function CalculatorsHubView({ lang, initialTab }: CalculatorsHubViewProps
             </div>
           </div>
         </div>
+      )}
+      </FullScreenSpokeView>
       )}
     </section>
   );

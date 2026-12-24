@@ -7,7 +7,7 @@ import { CyberFraudTool } from './CyberFraudTool';
 import { DigitalEvidenceTool } from './DigitalEvidenceTool';
 import { LegalAidTool } from './LegalAidTool';
 import { CalculatorsHubView } from '../components/CalculatorsHubView';
-import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
+import { FullScreenSpokeView } from '../components/FullScreenSpokeView';
 
 export type ToolId =
   | 'bns-converter'
@@ -16,14 +16,6 @@ export type ToolId =
   | 'digital-evidence'
   | 'legal-aid'
   | 'calculators';
-const TOOL_IDS: readonly ToolId[] = [
-  'bns-converter',
-  'limitation',
-  'cyber-fraud',
-  'digital-evidence',
-  'legal-aid',
-  'calculators'
-];
 
 interface ToolsHubProps {
   lang: Lang;
@@ -35,7 +27,6 @@ interface ToolsHubProps {
 }
 
 export function ToolsHub({ lang, activeTool, moduleOpen, onSelectTool, onBackToHub, children }: ToolsHubProps) {
-  const [lastVisited, rememberVisited] = useLastVisitedHubItem('nyaya-last-tools', TOOL_IDS);
   const allTabs: Array<{ id: ToolId; kn: string; en: string; isCalc?: boolean }> = [
     ...PHASE1_MODULES.tools.map((t) => ({ id: t.id as ToolId, kn: t.kn, en: t.en })),
     {
@@ -50,8 +41,8 @@ export function ToolsHub({ lang, activeTool, moduleOpen, onSelectTool, onBackToH
     <div className="space-y-6">
       {!moduleOpen ? (
       <div className="surface-panel p-4 sm:p-5 space-y-3.5 overflow-hidden min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 text-gold-300 font-bold text-[15px] sm:text-lg min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 flex items-center gap-2.5 text-gold-300 font-bold text-[15px] sm:text-lg">
             <div className="w-9 h-9 rounded-xl bg-gold-500/15 border border-gold-500/35 flex items-center justify-center shrink-0">
               <Wrench className="w-4 h-4 text-gold-400" />
             </div>
@@ -61,7 +52,7 @@ export function ToolsHub({ lang, activeTool, moduleOpen, onSelectTool, onBackToH
                 : '6 Free Evergreen Legal Tools & Calculators'}
             </h2>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold shrink-0">
+          <span className="self-start shrink-0 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold">
             <ShieldCheck className="w-3.5 h-3.5" />
             {lang === 'kn' ? '100% ಬ್ರೌಸರ್-ಲೋಕಲ್' : '100% Browser-Local'}
           </span>
@@ -85,7 +76,6 @@ export function ToolsHub({ lang, activeTool, moduleOpen, onSelectTool, onBackToH
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
-                    rememberVisited(t.id);
                     onSelectTool(t.id);
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
@@ -114,9 +104,6 @@ export function ToolsHub({ lang, activeTool, moduleOpen, onSelectTool, onBackToH
                   <span className="text-[13px] lg:text-xs font-semibold leading-snug break-words">
                     {lang === 'kn' ? t.kn : t.en}
                   </span>
-                  {lastVisited === t.id && (
-                    <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>
-                  )}
                 </button>
               );
             })}
@@ -128,10 +115,13 @@ export function ToolsHub({ lang, activeTool, moduleOpen, onSelectTool, onBackToH
         </div>
       </div>
       ) : (
-        <>
-          <button type="button" onClick={onBackToHub} className="hub-spoke-back tactile-press">
-            {lang === 'kn' ? '← ಹಿಂದಕ್ಕೆ' : '← Back to Tools'}
-          </button>
+        <FullScreenSpokeView
+          title={lang === 'kn'
+            ? allTabs.find((item) => item.id === activeTool)?.kn ?? 'ಕಾನೂನು ಸಾಧನ'
+            : allTabs.find((item) => item.id === activeTool)?.en ?? 'Legal Tool'}
+          backLabel={lang === 'kn' ? 'ಸಾಧನಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Tools'}
+          onBack={onBackToHub}
+        >
           {children}
           {activeTool === 'bns-converter' && <BnsComparatorTool lang={lang} />}
           {activeTool === 'limitation' && <LimitationTool lang={lang} />}
@@ -139,7 +129,7 @@ export function ToolsHub({ lang, activeTool, moduleOpen, onSelectTool, onBackToH
           {activeTool === 'digital-evidence' && <DigitalEvidenceTool lang={lang} />}
           {activeTool === 'legal-aid' && <LegalAidTool lang={lang} />}
           {activeTool === 'calculators' && <CalculatorsHubView lang={lang} />}
-        </>
+        </FullScreenSpokeView>
       )}
     </div>
   );

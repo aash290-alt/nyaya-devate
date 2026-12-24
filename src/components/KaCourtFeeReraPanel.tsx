@@ -80,9 +80,9 @@ export function KaCourtFeeReraPanel({ lang }: KaCourtFeeReraPanelProps) {
         <div className="grid lg:grid-cols-12 gap-5 items-start">
           {/* Left: Court Fee Inputs */}
           <div className="lg:col-span-7 surface-panel p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="space-y-1">
-                <h3 className="flex items-center gap-2 text-base font-bold text-gold-300">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+              <div className="w-full flex-1 min-w-0 space-y-1">
+                <h3 className="flex items-center gap-2 text-base font-bold text-gold-300 leading-[1.65] break-words">
                   <Landmark className="w-4 h-4 text-gold-400 shrink-0" />
                   {isKn
                     ? 'ಕರ್ನಾಟಕ ಸಿವಿಲ್ ಕೋರ್ಟ್ ಶುಲ್ಕ ಕ್ಯಾಲ್ಕುಲೇಟರ್'
@@ -94,7 +94,7 @@ export function KaCourtFeeReraPanel({ lang }: KaCourtFeeReraPanelProps) {
                     : 'Estimate Ad Valorem, Partition, and Injunction court fees under the Karnataka Court-Fees Act, 1958.'}
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300">
+              <span className="self-start shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Sec. 66 Refund
               </span>
@@ -182,9 +182,9 @@ export function KaCourtFeeReraPanel({ lang }: KaCourtFeeReraPanelProps) {
         <div className="grid lg:grid-cols-12 gap-5 items-start">
           {/* Left: RERA Inputs */}
           <div className="lg:col-span-7 surface-panel p-5 sm:p-6 space-y-4">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="space-y-1">
-                <h3 className="flex items-center gap-2 text-base font-bold text-gold-300">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+              <div className="w-full flex-1 min-w-0 space-y-1">
+                <h3 className="flex items-center gap-2 text-base font-bold text-gold-300 leading-[1.65] break-words">
                   <Building2 className="w-4 h-4 text-gold-400 shrink-0" />
                   {isKn
                     ? 'ಕರ್ನಾಟಕ RERA ವಿಳಂಬ ಬಡ್ಡಿ ಕ್ಯಾಲ್ಕುಲೇಟರ್'
@@ -196,7 +196,7 @@ export function KaCourtFeeReraPanel({ lang }: KaCourtFeeReraPanelProps) {
                     : 'Calculate statutory delay interest under RERA Section 18(1) & Karnataka RERA Rule 16.'}
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300">
+              <span className="self-start shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300">
                 SBI MCLR + 2%
               </span>
             </div>

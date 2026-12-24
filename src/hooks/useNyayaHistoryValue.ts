@@ -7,16 +7,17 @@ import {
 
 function readValue<T extends string>(
   value: unknown,
-  allowedValues: readonly T[],
+  allowedValues: readonly T[] | null,
   fallbackValue: T | null
 ): T | null {
   if (typeof value !== 'string') return fallbackValue;
+  if (allowedValues === null) return value as T;
   return allowedValues.find((allowed) => allowed === value) ?? fallbackValue;
 }
 
 export function useNyayaHistoryValue<T extends string>(
   key: string,
-  allowedValues: readonly T[],
+  allowedValues: readonly T[] | null,
   fallbackValue: T | null = null
 ): readonly [T | null, (value: T | null) => void, () => void] {
   const [value, setValue] = useState<T | null>(() =>

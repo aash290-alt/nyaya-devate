@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -18,9 +18,18 @@ import type { ToolId } from '../tools/ToolsHub';
 import type { WizardId } from '../wizards/types';
 import type { Phase2ModuleId } from '../phase2/Phase2Hub';
 import {
+  EVERYDAY_SITUATIONS,
   matchEverydaySituations,
   type TriageActionTarget
 } from '../data/situationTriageData';
+import { FullScreenSpokeView } from './FullScreenSpokeView';
+import {
+  pushNyayaNavigationState,
+  readNyayaNavigationState,
+  replaceNyayaNavigationState
+} from '../navigationHistory';
+
+const SITUATION_IDS = EVERYDAY_SITUATIONS.map((situation) => situation.id);
 
 interface SituationTriageWidgetProps {
   lang: Lang;
@@ -39,11 +48,42 @@ export function SituationTriageWidget({
   const [query, setQuery] = useState('');
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
+  useEffect(() => {
+    const readSelection = (state: unknown) => {
+      const value = readNyayaNavigationState(state)?.homeSituation;
+      return typeof value === 'string' && SITUATION_IDS.includes(value) ? value : null;
+    };
+    setSelectedId(readSelection(readNyayaNavigationState()));
+    const handlePopState = (event: PopStateEvent) => setSelectedId(readSelection(event.state));
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  function syncSituationHistory(id: string) {
+    if (readNyayaNavigationState()?.homeSituation === id) return;
+    pushNyayaNavigationState({ homeSituation: id });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function backToSituations() {
+    const current = readNyayaNavigationState();
+    if (current && current.navIndex > 0) {
+      window.history.back();
+      return;
+    }
+    replaceNyayaNavigationState({ homeSituation: null });
+    setSelectedId(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   const matches = matchEverydaySituations(query);
-  const active = selectedId ? matches.find((m) => m.id === selectedId) ?? null : null;
+  const active = selectedId
+    ? EVERYDAY_SITUATIONS.find((situation) => situation.id === selectedId) ?? null
+    : null;
 
   function toggleSituation(id: string) {
-    setSelectedId((prev) => (prev === id ? null : id));
+    setSelectedId(id);
+    syncSituationHistory(id);
   }
 
   function triggerTarget(target: TriageActionTarget) {
@@ -106,7 +146,7 @@ export function SituationTriageWidget({
               type="button"
               onClick={() => {
                 setQuery('');
-                setSelectedId(null);
+                backToSituations();
               }}
               aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
               className="absolute right-1.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-lg flex items-center justify-center text-slateMuted hover:text-ivory tactile-press"
@@ -121,6 +161,8 @@ export function SituationTriageWidget({
             setQuery(spoken);
             const ranked = matchEverydaySituations(spoken);
             setSelectedId(ranked.length > 0 ? ranked[0].id : null);
+            if (ranked.length > 0) syncSituationHistory(ranked[0].id);
+            else if (readNyayaNavigationState()?.homeSituation) backToSituations();
           }}
         />
       </div>
@@ -180,8 +222,13 @@ export function SituationTriageWidget({
 
       {/* Details open ONLY when user selects a chip */}
       {active && (
-        <div className="collapsible-reveal rounded-2xl bg-navy-950/85 border border-gold-500/35 p-4 sm:p-5 space-y-4 min-w-0">
-          <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-ivory/10">
+        <FullScreenSpokeView
+          title={isKn ? 'ನನಗೇನಾಯಿತು? ಕಾನೂನು ಮಾರ್ಗದರ್ಶನ' : 'Situation Guidance'}
+          backLabel={isKn ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to Home'}
+          onBack={backToSituations}
+        >
+        <div className="collapsible-reveal w-full max-w-full min-w-0 rounded-2xl bg-navy-950/85 border border-gold-500/35 p-4 sm:p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3 pb-3 border-b border-ivory/10">
             <div className="space-y-1.5 min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
                 {active.urgency === 'CRITICAL' && (
@@ -194,38 +241,30 @@ export function SituationTriageWidget({
                   {active.lawBasis}
                 </span>
               </div>
-              <h3 className={`font-bold text-ivory break-words text-pretty ${isKn ? 'text-[15px] sm:text-base leading-[1.62]' : 'text-[15px] sm:text-base leading-[1.4]'}`}>
+              <h3 id="triage-modal-title" className={`font-bold text-ivory break-words text-pretty ${isKn ? 'text-[15px] sm:text-base leading-[1.62]' : 'text-[15px] sm:text-base leading-[1.4]'}`}>
                 {isKn ? active.headlineKn : active.headlineEn}
               </h3>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <ReadAloudButton
-                lang={lang}
-                text={formatNarrationScript(lang, {
-                  title: isKn ? active.headlineKn : active.headlineEn,
-                  leadLabel: isKn ? 'ಕಾಲಮಿತಿ' : 'Statutory window',
-                  leadText: isKn ? active.deadlineKn : active.deadlineEn,
-                  steps: isKn ? active.stepsKn : active.stepsEn
-                })}
-              />
-              <a
-                href={`tel:${active.helplineCode}`}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/45 text-xs font-bold text-emerald-200 tactile-press"
-              >
-                <PhoneCall className="w-3.5 h-3.5" />
-                {isKn ? active.helplineLabelKn : active.helplineLabelEn}
-              </a>
-              <button
-                type="button"
-                onClick={() => setSelectedId(null)}
-                aria-label={isKn ? 'ವಿವರ ಮುಚ್ಚಿ' : 'Close details'}
-                className="inline-flex items-center gap-1 min-h-[44px] px-3 py-2 rounded-xl bg-navy-900 border border-ivory/20 hover:border-gold-400/50 text-xs font-semibold text-slateMuted hover:text-ivory tactile-press"
-              >
-                <X className="w-3.5 h-3.5" />
-                <span>{isKn ? 'ಮುಚ್ಚಿ' : 'Close'}</span>
-              </button>
-            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <ReadAloudButton
+              lang={lang}
+              text={formatNarrationScript(lang, {
+                title: isKn ? active.headlineKn : active.headlineEn,
+                leadLabel: isKn ? 'ಕಾಲಮಿತಿ' : 'Statutory window',
+                leadText: isKn ? active.deadlineKn : active.deadlineEn,
+                steps: isKn ? active.stepsKn : active.stepsEn
+              })}
+            />
+            <a
+              href={`tel:${active.helplineCode}`}
+              className="inline-flex max-w-full items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/45 text-xs font-bold text-emerald-200 break-words whitespace-normal tactile-press"
+            >
+              <PhoneCall className="w-3.5 h-3.5" />
+              {isKn ? active.helplineLabelKn : active.helplineLabelEn}
+            </a>
           </div>
 
           <div className={`rounded-xl bg-navy-900/90 border border-gold-500/25 px-3.5 py-3 flex items-start gap-2.5 ${isKn ? 'text-[13px] leading-[1.68]' : 'text-[13px] sm:text-xs leading-[1.6]'}`}>
@@ -254,7 +293,7 @@ export function SituationTriageWidget({
             <button
               type="button"
               onClick={() => triggerTarget(active.primaryAction)}
-              className="btn-gold-luxury w-full sm:w-auto px-4 py-2.5 rounded-full text-[13px] font-bold inline-flex items-center justify-center gap-1.5 text-center"
+              className="btn-gold-luxury w-full sm:w-auto max-w-full px-4 py-2.5 rounded-full text-[13px] font-bold inline-flex items-center justify-center gap-1.5 text-center break-words whitespace-normal"
             >
               <span>{isKn ? active.primaryAction.labelKn : active.primaryAction.labelEn}</span>
               <ArrowRight className="w-4 h-4 shrink-0" />
@@ -263,7 +302,7 @@ export function SituationTriageWidget({
             <button
               type="button"
               onClick={() => triggerTarget(active.secondaryAction)}
-              className="min-h-[44px] px-4 py-2.5 rounded-xl bg-navy-900 border border-gold-500/35 hover:border-gold-400 text-gold-200 text-[13px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 tactile-press"
+              className="min-h-[44px] max-w-full px-4 py-2.5 rounded-xl bg-navy-900 border border-gold-500/35 hover:border-gold-400 text-gold-200 text-[13px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 break-words whitespace-normal tactile-press"
             >
               <span>{isKn ? active.secondaryAction.labelKn : active.secondaryAction.labelEn}</span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
@@ -273,7 +312,7 @@ export function SituationTriageWidget({
               href={active.officialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-navy-900 border border-ivory/15 hover:border-emerald-400/50 text-ivory/90 text-[13px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 tactile-press"
+              className="min-h-[44px] max-w-full px-3.5 py-2.5 rounded-xl bg-navy-900 border border-ivory/15 hover:border-emerald-400/50 text-ivory/90 text-[13px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 break-words whitespace-normal tactile-press"
             >
               <span>{active.officialPortalLabel}</span>
               <ExternalLink className="w-3.5 h-3.5 shrink-0" />
@@ -289,6 +328,7 @@ export function SituationTriageWidget({
             </span>
           </div>
         </div>
+        </FullScreenSpokeView>
       )}
     </section>
   );

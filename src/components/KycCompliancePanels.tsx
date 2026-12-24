@@ -80,13 +80,13 @@ export function KycCompliancePanels({ lang }: { lang: Lang }) {
         id="pricing-plans"
         className="surface-panel border-gold-500/35 p-5 sm:p-6 space-y-4"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 flex items-start gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-gold-500/15 border border-gold-400/40 flex items-center justify-center shrink-0">
               <CreditCard className="w-5 h-5 text-gold-300" />
             </div>
-            <div>
-              <h3 className="text-sm sm:text-base font-bold text-gold-300">
+            <div className="w-full flex-1 min-w-0">
+              <h3 className="text-sm sm:text-base font-bold text-gold-300 leading-[1.65] break-words">
                 {isKn
                   ? 'ಪಾರದರ್ಶಕ ದರ ಪಟ್ಟಿ — ಸಾಫ್ಟ್‌ವೇರ್ & ಕಾನೂನು ಅರಿವು ಸದಸ್ಯತ್ವ'
                   : 'Transparent Pricing — Document Software & Legal Literacy Plans'}
@@ -98,7 +98,7 @@ export function KycCompliancePanels({ lang }: { lang: Lang }) {
               </p>
             </div>
           </div>
-          <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
+          <span className="self-start shrink-0 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 text-xs font-bold">
             {isKn ? '₹99 / ವರ್ಷ (UPI / Card)' : '₹99 / Year (INR)'}
           </span>
         </div>

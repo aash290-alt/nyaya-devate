@@ -142,8 +142,8 @@ export function BsaEvidencePackager({ lang }: { lang: Lang }) {
         </label>
       </div>
 
-      <div className="no-print rounded-xl bg-navy-950/80 border border-dashed border-gold-500/40 p-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 text-xs text-ivory/90">
+      <div className="no-print rounded-xl bg-navy-950/80 border border-dashed border-gold-500/40 p-4 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div className="w-full flex-1 min-w-0 flex items-center gap-2.5 text-xs text-ivory/90">
           <FolderPlus className="w-4 h-4 text-gold-300 shrink-0" />
           <span>
             {processing
@@ -155,7 +155,7 @@ export function BsaEvidencePackager({ lang }: { lang: Lang }) {
                 : `Select 1 or more evidence files to hash locally (Current: ${exhibits.length})`}
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="self-start shrink-0 flex flex-wrap items-center gap-2">
           <label className="cursor-pointer min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/50 text-xs font-bold text-gold-200 transition">
             <FolderPlus className="w-3.5 h-3.5" />
             <span>{isKn ? 'ಫೈಲ್‌ಗಳನ್ನು ಸೇರಿಸಿ' : 'Add Evidence Files'}</span>

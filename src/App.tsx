@@ -60,6 +60,7 @@ import { StatutoryContextBar, StatutoryExcerptModal } from './components/Statuto
 import { MobileBottomNav, type NavTab } from './components/MobileBottomNav';
 import { EmergencySosSheet } from './components/EmergencySosSheet';
 import { FloatingNavDock } from './components/FloatingNavDock';
+import { useNyayaHistoryValue } from './hooks/useNyayaHistoryValue';
 import { CollapsibleSection } from './components/CollapsibleSection';
 import {
   pushNyayaNavigationState,
@@ -123,7 +124,10 @@ export default function App() {
   const [wizardModuleOpen, setWizardModuleOpen] = useState(() => Boolean(initialRoute?.wizardId ?? initialNavState?.wizardModuleOpen));
   const [kitModuleOpen, setKitModuleOpen] = useState(() => Boolean(initialRoute?.kitId ?? initialNavState?.kitModuleOpen));
   const [lightboxItem, setLightboxItem] = useState<LightboxImageItem | null>(null);
-  const [statutoryModalId, setStatutoryModalId] = useState<string | null>(null);
+  const [statutoryModalId, setStatutoryModalId, backFromStatutory] = useNyayaHistoryValue<string>(
+    'statutoryReader',
+    null
+  );
   const [helplineOpen, setHelplineOpen] = useState(false);
   const [largeText, setLargeText] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
@@ -274,6 +278,7 @@ export default function App() {
       currentNav.guideSection == null &&
       currentNav.guideDetail == null &&
       currentNav.calculatorTab == null &&
+      currentNav.legalSection == null &&
       currentNav.kjsMode == null;
     if (!sameHub || normalizeSeoPath(window.location.pathname) !== normalizeSeoPath(targetPath)) {
       const state = pushNyayaNavigationState(
@@ -289,8 +294,14 @@ export default function App() {
           guideSection: null,
           guideDetail: null,
           calculatorTab: null,
+          legalSection: null,
           kjsMode: null,
-          mythView: 'game'
+          mythView: 'game',
+          homeSituation: null,
+          forumTriageDomain: null,
+          grievanceTrack: null,
+          vaultCaseId: null,
+          statutoryReader: null
         },
         urlWithPath(targetPath)
       );
@@ -303,10 +314,55 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const openKarnatakaCourts = () => {
+    navigateTo('legal');
+    pushNyayaNavigationState({ legalSection: 'courts' });
+  };
+
+  const showModuleHubFallback = (hubTab: 'tools' | 'wizards' | 'kits') => {
+    const route = findCanonicalSeoRoute({
+      tab: hubTab,
+      activeTool: null,
+      activeWizard: null,
+      activeKit: null,
+      currentPath: window.location.pathname
+    });
+    const state = replaceNyayaNavigationState(
+      {
+        tab: hubTab,
+        toolId: null,
+        wizardId: null,
+        kitId: null,
+        toolModuleOpen: false,
+        wizardModuleOpen: false,
+        kitModuleOpen: false
+      },
+      urlWithPath(route.path)
+    );
+    setNavIndex(state.navIndex);
+    setTab(hubTab);
+    setToolModuleOpen(false);
+    setWizardModuleOpen(false);
+    setKitModuleOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleGoBack = () => {
     const current = readNyayaNavigationState();
     if (current && current.navIndex > 0) {
       window.history.back();
+      return;
+    }
+    if (tab === 'tools' && toolModuleOpen) {
+      showModuleHubFallback('tools');
+      return;
+    }
+    if (tab === 'wizards' && wizardModuleOpen) {
+      showModuleHubFallback('wizards');
+      return;
+    }
+    if (tab === 'kits' && kitModuleOpen) {
+      showModuleHubFallback('kits');
       return;
     }
     if (tab !== 'home') navigateTo('home');
@@ -431,39 +487,6 @@ export default function App() {
     setTab('wizards');
     setActiveWizard(id);
     setWizardModuleOpen(true);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const backToModuleHub = (hubTab: 'tools' | 'wizards' | 'kits') => {
-    const current = readNyayaNavigationState();
-    if (current && current.navIndex > 0) {
-      window.history.back();
-      return;
-    }
-    const route = findCanonicalSeoRoute({
-      tab: hubTab,
-      activeTool: null,
-      activeWizard: null,
-      activeKit: null,
-      currentPath: window.location.pathname
-    });
-    const state = replaceNyayaNavigationState(
-      {
-        tab: hubTab,
-        toolId: null,
-        wizardId: null,
-        kitId: null,
-        toolModuleOpen: false,
-        wizardModuleOpen: false,
-        kitModuleOpen: false
-      },
-      urlWithPath(route.path)
-    );
-    setNavIndex(state.navIndex);
-    setTab(hubTab);
-    setToolModuleOpen(false);
-    setWizardModuleOpen(false);
-    setKitModuleOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -813,7 +836,7 @@ export default function App() {
               activeTool={activeTool}
               moduleOpen={toolModuleOpen}
               onSelectTool={openTool}
-              onBackToHub={() => backToModuleHub('tools')}
+              onBackToHub={handleGoBack}
             >
               {toolModuleOpen && (
                 <StatutoryContextBar lang={lang} entryId={activeTool} onOpenReader={setStatutoryModalId} />
@@ -825,7 +848,7 @@ export default function App() {
               activeWizard={activeWizard}
               moduleOpen={wizardModuleOpen}
               onSelectWizard={openWizard}
-              onBackToHub={() => backToModuleHub('wizards')}
+              onBackToHub={handleGoBack}
             >
               {wizardModuleOpen && (
                 <StatutoryContextBar lang={lang} entryId={activeWizard} onOpenReader={setStatutoryModalId} />
@@ -837,14 +860,19 @@ export default function App() {
               activeModule={activeKit}
               moduleOpen={kitModuleOpen}
               onSelectModule={openKit}
-              onBackToHub={() => backToModuleHub('kits')}
+              onBackToHub={handleGoBack}
             >
               {kitModuleOpen && (
                 <StatutoryContextBar lang={lang} entryId={activeKit} onOpenReader={setStatutoryModalId} />
               )}
             </Phase2Hub>
           ) : tab === 'guides' ? (
-            <WeeklyGuidesView lang={lang} onOpenAction={handleGuideAction} onOpenStatutory={setStatutoryModalId} />
+            <WeeklyGuidesView
+              lang={lang}
+              onOpenAction={handleGuideAction}
+              onOpenStatutory={setStatutoryModalId}
+              onOpenKarnatakaCourts={openKarnatakaCourts}
+            />
           ) : tab === 'study' ? (
             <StudentHubView lang={lang} />
           ) : tab === 'glossary' ? (
@@ -1518,7 +1546,7 @@ export default function App() {
       />
       <MobileBottomNav lang={lang} activeTab={tab} onSelectTab={navigateTo} />
       <BrandLightbox item={lightboxItem} lang={lang} onClose={() => setLightboxItem(null)} />
-      <StatutoryExcerptModal entryId={statutoryModalId} lang={lang} onClose={() => setStatutoryModalId(null)} />
+      <StatutoryExcerptModal entryId={statutoryModalId} lang={lang} onClose={backFromStatutory} />
     </div>
   );
 }

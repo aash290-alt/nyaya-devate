@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   BookOpenCheck,
   ExternalLink,
-  X,
   Scale,
   FileText,
   Copy,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { Lang } from '../i18n/config';
 import { getStatutoryEntry } from '../data/statutoryReader';
+import { FullScreenSpokeView } from './FullScreenSpokeView';
 
 interface StatutoryContextBarProps {
   entryId: string;
@@ -97,19 +97,18 @@ export function StatutoryExcerptModal({ entryId, lang, onClose }: StatutoryExcer
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={lang === 'kn' ? 'ಮೂಲ ಕಲಂ ಮತ್ತು ಶೆಡ್ಯೂಲ್ ಓದುಗ' : 'Statutory Provisions & Schedule Reader'}
-      onClick={onClose}
-      className="no-print fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 soft-fade"
+    <FullScreenSpokeView
+      title={lang === 'kn' ? entry.actTitleKn : entry.actTitleEn}
+      backLabel={lang === 'kn' ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
+      onBack={onClose}
+      className="no-print"
     >
       <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl max-h-[88vh] overflow-y-auto rounded-2xl bg-navy-900 border border-gold-500/40 shadow-2xl p-5 sm:p-6 space-y-5 page-unfold"
+        role="document"
+        className="w-full max-w-2xl mx-auto rounded-2xl bg-navy-900 border border-gold-500/40 shadow-2xl p-4 sm:p-6 space-y-5 page-unfold"
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-gold-500/20 pb-4">
+        <div className="flex items-start gap-3 border-b border-gold-500/20 pb-4">
           <div className="space-y-1">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-gold-500/15 border border-gold-500/35 text-gold-300">
               <BookOpenCheck className="w-3.5 h-3.5" />
@@ -122,14 +121,6 @@ export function StatutoryExcerptModal({ entryId, lang, onClose }: StatutoryExcer
               {lang === 'kn' ? entry.effectiveNoteKn : entry.effectiveNoteEn}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={lang === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close'}
-            className="w-8 h-8 rounded-lg bg-navy-800 hover:bg-navy-700 border border-gold-500/30 text-ivory flex items-center justify-center shrink-0"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         {/* Key Statutory Sections */}
@@ -208,6 +199,6 @@ export function StatutoryExcerptModal({ entryId, lang, onClose }: StatutoryExcer
           </span>
         </div>
       </div>
-    </div>
+    </FullScreenSpokeView>
   );
 }

@@ -138,8 +138,8 @@ export function GlossaryFlashcardsPanel({ lang }: { lang: Lang }) {
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-gold-500/25 bg-navy-900/80 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-gold-300">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0 flex items-center gap-2 text-sm font-bold text-gold-300">
             <Layers className="w-4 h-4" />
             <span>
               {isKn
@@ -147,7 +147,7 @@ export function GlossaryFlashcardsPanel({ lang }: { lang: Lang }) {
                 : `${GLOSSARY_TERMS.length}-Term Interactive Legal Flashcards`}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-xs">
+          <div className="self-start shrink-0 flex flex-wrap items-center gap-2 text-xs">
             <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 font-semibold">
               {isKn
                 ? `ಕಲಿತದ್ದು: ${masteredIds.size}/${GLOSSARY_TERMS.length} (${masteredPercent}%)`
@@ -403,9 +403,9 @@ export function AibeTimedQuizPanel({ lang }: { lang: Lang }) {
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-gold-500/25 bg-navy-900/85 p-4 sm:p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base sm:text-lg font-bold text-gold-300 flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <div className="w-full flex-1 min-w-0">
+            <h2 className="text-base sm:text-lg font-bold text-gold-300 flex items-center gap-2 leading-[1.65] break-words">
               <Award className="w-4 h-4" />
               {isKn
                 ? 'AIBE ಶೈಲಿಯ MCQ ಅಭ್ಯಾಸ ಕ್ವಿಜ್ (50 ಪ್ರಶ್ನೆಗಳು — BNS / BNSS / BSA)'

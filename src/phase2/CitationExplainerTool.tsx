@@ -99,26 +99,26 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
   };
 
   return (
-    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-4 pb-14">
-      <div className="phase2-shell min-w-0 max-w-full overflow-x-clip grid lg:grid-cols-12 gap-5 items-stretch">
+    <div className="w-full max-w-full min-w-0 space-y-4 pb-14">
+      <div className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left Column: Query Box, Quick Prompts & Primary Citation-Locked Explanation */}
-        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip lg:col-span-7 surface-panel p-5 space-y-3.5 flex flex min-w-0 flex-wrap-col">
-          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-1">
-            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2">
-              <h3 className="flex items-center gap-2 text-base font-bold text-gold-300 min-w-0">
+        <div className="w-full max-w-full min-w-0 lg:col-span-7 surface-panel p-5 space-y-3.5 flex flex-col">
+          <div className="space-y-1 min-w-0">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+              <h3 className="w-full flex-1 min-w-0 flex items-center gap-2 text-base font-bold text-gold-300 break-words whitespace-normal leading-[1.65]">
                 <BookMarked className="w-4 h-4 text-gold-400 shrink-0" />
-                <span className="truncate">
+                <span className="break-words whitespace-normal">
                   {isKn
                     ? 'Citation-Locked ಕಾನೂನು ವಿವರಕ (BNS / BNSS / BSA)'
                     : 'Citation-Locked Legal Explainer (BNS / BNSS / BSA)'}
                 </span>
               </h3>
-              <span className="inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 shrink-0">
+              <span className="self-start shrink-0 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300">
                 <Lock className="w-3 h-3" />
                 {VERIFIED_STATUTE_CORPUS.length} {isKn ? 'ಪರಿಶೀಲಿತ ಕಾನೂನು' : 'Verified Statutes'}
               </span>
             </div>
-            <p className="text-xs text-slateMuted leading-snug">
+            <p className="text-xs text-slateMuted leading-snug break-words whitespace-normal">
               {isKn
                 ? 'ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಸೆಕ್ಷನ್ ಅಥವಾ ಕಾನೂನು ಪ್ರಶ್ನೆ ಕೇಳಿ — ಊಹೆಯಿಲ್ಲದೆ ಪರಿಶೀಲಿಸಿದ ಕಾಯ್ದೆ ಉಲ್ಲೇಖಗಳೊಂದಿಗೆ ಮಾತ್ರ ಉತ್ತರಿಸುತ್ತದೆ.'
                 : 'Ask in Kannada or English — answers strictly from verified BNS/BNSS/BSA & Karnataka statutes with zero guessing.'}
@@ -126,8 +126,8 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
           </div>
 
           {/* Search Input */}
-          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap gap-2">
-            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip relative flex min-w-0 flex-wrap-1">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
               <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -145,7 +145,7 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
               <button
                 type="button"
                 onClick={() => setQuery('')}
-                className="inline-flex min-w-0 flex-wrap items-center gap-1 px-3 py-2 rounded-xl bg-navy-950/80 border border-gold-500/20 text-xs text-slateMuted hover:text-ivory shrink-0"
+                className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-navy-950/80 border border-gold-500/20 text-xs text-slateMuted hover:text-ivory shrink-0"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 {isKn ? 'ಅಳಿಸಿ' : 'Clear'}
@@ -154,8 +154,8 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
           </div>
 
           {/* Quick Prompt Pills */}
-          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex flex min-w-0 flex-wrap-wrap items-center gap-1.5">
-            <span className="inline-flex min-w-0 flex-wrap items-center gap-1 text-[11px] font-semibold text-slateMuted mr-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slateMuted mr-1">
               <Sparkles className="w-3.5 h-3.5 text-gold-400" />
               {isKn ? 'ತ್ವರಿತ ಪ್ರಶ್ನೆ:' : 'Quick Ask:'}
             </span>
@@ -173,14 +173,14 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
 
           {/* Main Citation-Locked Answer Stage */}
           {result.status === 'answered' && result.primary ? (
-            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap-1 p-4 rounded-xl bg-navy-950/75 border border-gold-500/30 space-y-3">
-              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex flex min-w-0 flex-wrap-wrap items-center gap-2">
-                <span className="inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-[11px] font-extrabold text-emerald-200">
+            <div className="flex-1 p-4 rounded-xl bg-navy-950/75 border border-gold-500/30 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-[11px] font-extrabold text-emerald-200">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   {result.primary.citation}
                 </span>
                 {result.primary.oldLawRef && (
-                  <span className="inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[11px] font-semibold text-amber-200">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/35 text-[11px] font-semibold text-amber-200">
                     <ArrowRightLeft className="w-3 h-3" />
                     {isKn ? 'ಹಳೆಯದು:' : 'Old:'} {result.primary.oldLawRef}
                   </span>
@@ -195,7 +195,7 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
                 {isKn ? result.primary.summaryKn : result.primary.summaryEn}
               </p>
 
-              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip p-3 rounded-xl bg-gold-500/10 border border-gold-500/30 text-xs text-gold-100 leading-relaxed">
+              <div className="p-3 rounded-xl bg-gold-500/10 border border-gold-500/30 text-xs text-gold-100 leading-relaxed">
                 <span className="font-bold text-gold-300">
                   {isKn ? 'ಮುಖ್ಯ ಕಾನೂನು ನಿಯಮ: ' : 'Key Statutory Rule: '}
                 </span>
@@ -203,8 +203,8 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
               </div>
             </div>
           ) : result.status === 'out-of-corpus' ? (
-            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap-1 p-4 rounded-xl bg-amber-500/10 border border-amber-400/45 space-y-2">
-              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center gap-2 text-xs sm:text-sm font-extrabold text-amber-200">
+            <div className="flex-1 p-4 rounded-xl bg-amber-500/10 border border-amber-400/45 space-y-2">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-amber-200">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 {isKn
                   ? 'Citation-Lock ರಕ್ಷಣೆ: ಪರಿಶೀಲಿಸಿದ ಸೆಕ್ಷನ್ ಕಂಡುಬಂದಿಲ್ಲ'
@@ -217,7 +217,7 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
               </p>
             </div>
           ) : (
-            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex-1 p-4 rounded-xl bg-navy-950/60 border border-gold-500/20 flex min-w-0 flex-wrap items-center justify-center text-xs text-slateMuted text-center">
+            <div className="flex-1 p-4 rounded-xl bg-navy-950/60 border border-gold-500/20 flex items-center justify-center text-xs text-slateMuted text-center">
               {isKn
                 ? 'ಮೇಲಿನ ಬಾಕ್ಸ್‌ನಲ್ಲಿ ಕಾನೂನು ಪ್ರಶ್ನೆ ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ತ್ವರಿತ ಪ್ರಶ್ನೆ ಬಟನ್ ಒತ್ತಿ.'
                 : 'Type a legal question above or click a quick-ask chip to view verified citations.'}
@@ -226,10 +226,10 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
         </div>
 
         {/* Right Column: Citation Verification, Action Checklist & Copy */}
-        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip lg:col-span-5 surface-panel p-5 space-y-3.5 flex flex min-w-0 flex-wrap-col justify-between">
-          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-3.5">
-            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-gold-500/20 pb-2.5">
-              <h4 className="flex min-w-0 flex-wrap items-center gap-2 text-sm sm:text-base font-bold text-gold-300">
+        <div className="w-full max-w-full min-w-0 lg:col-span-5 surface-panel p-5 space-y-3.5 flex flex-col justify-between">
+          <div className="space-y-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-gold-500/20 pb-2.5">
+              <h4 className="flex items-center gap-2 text-sm sm:text-base font-bold text-gold-300">
                 <Scale className="w-4 h-4 text-gold-400" />
                 {isKn ? 'ಪರಿಶೀಲಿತ ಉಲ್ಲೇಖ & ಕ್ರಮಗಳು' : 'Citation Lock & Action Guide'}
               </h4>
@@ -237,7 +237,7 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-[11px] font-bold text-gold-200 transition"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-[11px] font-bold text-gold-200 transition"
                 >
                   {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                   {copied ? (isKn ? 'ಕಾಪಿ ಆಯಿತು' : 'Copied') : isKn ? 'ಉತ್ತರ ಕಾಪಿ' : 'Copy Answer'}
@@ -254,8 +254,8 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
                     : 'bg-navy-950/80 border-gold-500/25 text-slateMuted'
               }`}
             >
-              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
-                <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs font-extrabold">
+                <span className="inline-flex items-center gap-1.5">
                   <Lock className="w-3.5 h-3.5" />
                   {result.status === 'answered'
                     ? isKn
@@ -275,7 +275,7 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
                   </span>
                 )}
               </div>
-              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11px] opacity-90">
+              <div className="text-[11px] opacity-90">
                 {isKn
                   ? '100% ಬ್ರೌಸರ್-ಲೋಕಲ್ RAG ಎಂಜಿನ್ (Cloudflare Worker /api/legal-explain ಸಿದ್ಧ)'
                   : '100% Browser-Local RAG Engine (Cloudflare Worker /api/legal-explain ready)'}
@@ -283,13 +283,13 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
             </div>
 
             {result.primary ? (
-              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-2">
-                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11.5px] font-bold text-emerald-300">
+              <div className="space-y-2">
+                <div className="text-[11.5px] font-bold text-emerald-300">
                   {isKn ? 'ನಾಗರಿಕರಿಗೆ ಪ್ರಾಯೋಗಿಕ ಮುಂದಿನ ಕ್ರಮಗಳು:' : 'Practical Action Steps:'}
                 </div>
                 <ul className="space-y-2">
                   {(isKn ? result.primary.stepsKn : result.primary.stepsEn).map((step, i) => (
-                    <li key={i} className="flex min-w-0 flex-wrap items-start gap-2 text-xs text-ivory/90 leading-snug">
+                    <li key={i} className="flex items-start gap-2 text-xs text-ivory/90 leading-snug">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                       <span>{step}</span>
                     </li>
@@ -297,8 +297,8 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
                 </ul>
               </div>
             ) : (
-              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-1.5 text-xs text-slateMuted">
-                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip font-bold text-gold-300">
+              <div className="space-y-1.5 text-xs text-slateMuted">
+                <div className="font-bold text-gold-300">
                   {isKn ? 'ಒಳಗೊಂಡಿರುವ ಮುಖ್ಯ ಕಾಯ್ದೆಗಳು:' : 'Verified Statutory Coverage:'}
                 </div>
                 <p className="leading-relaxed">
@@ -318,8 +318,8 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
 
       {/* Full-Width 3-Column Related Verified Statutes Grid */}
       {result.related.length > 0 && (
-        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip surface-panel p-4 sm:p-5 space-y-3">
-          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2">
+        <div className="surface-panel p-4 sm:p-5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
             <h4 className="text-xs sm:text-sm font-bold text-gold-300">
               {result.status === 'out-of-corpus'
                 ? isKn
@@ -333,7 +333,7 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
               {isKn ? '1-ಕ್ಲಿಕ್ ವೀಕ್ಷಣೆ' : 'Click to inspect'}
             </span>
           </div>
-          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {result.related.map((rel) => (
               <button
                 key={rel.id}
@@ -341,8 +341,8 @@ export function CitationExplainerTool({ lang }: { lang: Lang }) {
                 onClick={() => setQuery(isKn ? rel.titleKn : rel.titleEn)}
                 className="p-3 rounded-xl bg-navy-950/75 hover:bg-navy-800/90 border border-gold-500/25 hover:border-gold-400/60 text-left space-y-1 transition"
               >
-                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[10.5px] font-bold text-emerald-300 truncate">{rel.citation}</div>
-                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-xs font-bold text-ivory leading-snug">
+                <div className="text-[10.5px] font-bold text-emerald-300 truncate">{rel.citation}</div>
+                <div className="text-xs font-bold text-ivory leading-snug">
                   {isKn ? rel.titleKn : rel.titleEn}
                 </div>
                 <p className="text-[11px] text-slateMuted line-clamp-2 leading-snug">

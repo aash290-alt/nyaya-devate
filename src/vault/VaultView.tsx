@@ -19,6 +19,8 @@ import {
   X
 } from 'lucide-react';
 import { BRAND, BRAND_ASSETS, type Lang } from '../i18n/config';
+import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
+import { FullScreenSpokeView } from '../components/FullScreenSpokeView';
 import { recordVaultVersionTransition, buildRestoredVaultPayload } from './caseVersioning';
 import { CaseVersionPanel } from './CaseVersionPanel';
 import {
@@ -83,7 +85,10 @@ export function VaultView({ lang }: VaultViewProps) {
 
   const [mvk, setMvk] = useState<string | null>(null);
   const [payload, setPayload] = useState<VaultPayload | null>(null);
-  const [selectedCaseId, setSelectedCaseId] = useState<string | null>(null);
+  const [selectedCaseId, setSelectedCaseId, backToCases] = useNyayaHistoryValue<string>(
+    'vaultCaseId',
+    null
+  );
 
   const [passphrase, setPassphrase] = useState('');
   const [confirmPassphrase, setConfirmPassphrase] = useState('');
@@ -255,7 +260,7 @@ export function VaultView({ lang }: VaultViewProps) {
       const unlocked = await unlockWithPassphrase(bundle, passphrase);
       setMvk(unlocked.mvk);
       setPayload(unlocked.payload);
-      setSelectedCaseId(unlocked.payload.cases[0]?.id ?? null);
+      setSelectedCaseId(null);
       setPassphrase('');
     } catch {
       setError(
@@ -285,7 +290,7 @@ export function VaultView({ lang }: VaultViewProps) {
       setBundle(updated);
       setMvk(unlocked.mvk);
       setPayload(unlocked.payload);
-      setSelectedCaseId(unlocked.payload.cases[0]?.id ?? null);
+      setSelectedCaseId(null);
       setRecoveryMode(false);
       setRecoveryInput('');
       setNewRecoveryPass('');
@@ -1074,7 +1079,7 @@ export function VaultView({ lang }: VaultViewProps) {
       {bundle && mvk && payload && (
         <div className="no-print grid lg:grid-cols-12 gap-6">
           {/* Left Column: Search + Tag Filter + Case List + Create Case */}
-          <div className="lg:col-span-4 space-y-4">
+          <div className={`${selectedCase ? 'lg:col-span-4' : 'lg:col-span-12'} space-y-4`}>
             <div className="rounded-2xl bg-navy-900 border border-gold-500/25 p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-gold-400">
@@ -1252,19 +1257,18 @@ export function VaultView({ lang }: VaultViewProps) {
             </form>
           </div>
 
-          {/* Right Column: Selected Case Workspace */}
-          <div className="lg:col-span-8">
-            {!selectedCase || !selectedCaseV3 ? (
-              <div className="rounded-2xl bg-navy-900 border border-gold-500/20 p-10 text-center text-sm text-ivory/70">
-                {lang === 'kn'
-                  ? 'ವಿವರಗಳನ್ನು ನೋಡಲು ಎಡಭಾಗದಿಂದ ಒಂದು ಕೇಸ್ ಆಯ್ಕೆಮಾಡಿ ಅಥವಾ ಹೊಸ ಕೇಸ್ ರಚಿಸಿ.'
-                  : 'Select a case on the left or create a new one to build your timeline, deadlines, and evidence index.'}
-              </div>
-            ) : (
-              <div className="rounded-2xl bg-navy-900 border border-gold-500/30 p-5 sm:p-6 space-y-6">
+          {/* Selected Case Workspace */}
+          {selectedCase && selectedCaseV3 && (
+            <FullScreenSpokeView
+              title={selectedCase.title}
+              backLabel={lang === 'kn' ? 'ವಾಲ್ಟ್ ಕೇಸ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Vault Cases'}
+              onBack={backToCases}
+              className="no-print"
+            >
+              <div className="w-full max-w-full min-w-0 rounded-2xl bg-navy-900 border border-gold-500/30 p-4 sm:p-6 space-y-6">
                 {/* Case Header + 1-Click Case Summary PDF */}
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-ivory/10 pb-4">
-                  <div className="space-y-1">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-ivory/10 pb-4">
+                  <div className="w-full flex-1 min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-xs px-2 py-0.5 rounded bg-gold-500/15 text-gold-300">
                         {selectedCase.category}
@@ -1280,7 +1284,7 @@ export function VaultView({ lang }: VaultViewProps) {
                         </span>
                       )}
                     </div>
-                    <h3 className="text-xl font-bold text-ivory">{selectedCase.title}</h3>
+                    <h3 className="text-xl font-bold text-ivory leading-[1.65] break-words">{selectedCase.title}</h3>
                     <p className="text-xs text-ivory/70">
                       {lang === 'kn' ? 'ಫೋರಂ:' : 'Forum:'} {selectedCase.forum}
                       {selectedCase.incidentDate
@@ -1288,7 +1292,7 @@ export function VaultView({ lang }: VaultViewProps) {
                         : ''}
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="self-start shrink-0 flex flex-wrap gap-2">
                     <button
                       type="button"
                       onClick={() => triggerPrint({ kind: 'handoff', caseItem: selectedCase })}
@@ -1533,19 +1537,16 @@ export function VaultView({ lang }: VaultViewProps) {
                   </div>
                 </div>
               </div>
-            )}
-          </div>
+              <CaseVersionPanel
+                lang={lang}
+                payload={payload}
+                caseId={selectedCase.id}
+                busy={busy}
+                onRestoreVersion={handleRestoreCaseVersion}
+              />
+            </FullScreenSpokeView>
+          )}
         </div>
-      )}
-
-      {selectedCaseId && (
-        <CaseVersionPanel
-          lang={lang}
-          payload={payload}
-          caseId={selectedCaseId}
-          busy={busy}
-          onRestoreVersion={handleRestoreCaseVersion}
-        />
       )}
 
       {/* PRINT-ONLY OFFICIAL OUTPUT (Recovery Kit PDF / Case Summary & Advocate Handoff PDF) */}

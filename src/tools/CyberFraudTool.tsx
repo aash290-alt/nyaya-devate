@@ -22,8 +22,8 @@ export function CyberFraudTool({ lang }: { lang: Lang }) {
     <div className="space-y-6">
       {/* Golden Hour Guide */}
       <div className="rounded-2xl bg-navy-900 border border-red-500/35 p-5 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-base font-bold text-red-300 flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+          <h3 className="w-full flex-1 min-w-0 text-base font-bold text-red-300 flex items-center gap-2 leading-[1.65] break-words">
             <PhoneCall className="w-5 h-5" />
             {lang === 'kn'
               ? 'ಸೈಬರ್ ವಂಚನೆ "ಗೋಲ್ಡನ್ ಅವರ್" ತುರ್ತು ಕ್ರಮಗಳು (1930)'
@@ -33,7 +33,7 @@ export function CyberFraudTool({ lang }: { lang: Lang }) {
             href={CYBER_META.officialUrl}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-gold-300 hover:underline"
+            className="self-start shrink-0 inline-flex items-center gap-1 text-xs text-gold-300 hover:underline"
           >
             cybercrime.gov.in <ExternalLink className="w-3.5 h-3.5" />
           </a>
