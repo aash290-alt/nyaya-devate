@@ -186,12 +186,12 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
             };
 
   return (
-    <div className="space-y-4 pb-14">
-      <div className="grid lg:grid-cols-12 gap-5 items-stretch">
+    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-4 pb-14">
+      <div className="phase2-shell min-w-0 max-w-full overflow-x-clip grid lg:grid-cols-12 gap-5 items-stretch">
         {/* Left: File Input, Samples & Text Paste */}
-        <div className="lg:col-span-7 surface-panel p-5 space-y-3.5 flex flex-col">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
+        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip lg:col-span-7 surface-panel p-5 space-y-3.5 flex flex min-w-0 flex-wrap-col">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-1">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-base font-bold text-gold-300 min-w-0">
                 <ScanSearch className="w-4 h-4 text-gold-400 shrink-0" />
                 <span className="truncate">
@@ -200,7 +200,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
                     : 'Legal Notice X-Ray — Deadlines & Scam Detector'}
                 </span>
               </h3>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 shrink-0">
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 100% Local
               </span>
@@ -213,8 +213,8 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
           </div>
 
           {/* Sample Presets */}
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slateMuted">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex flex min-w-0 flex-wrap-wrap items-center gap-2">
+            <span className="inline-flex min-w-0 flex-wrap items-center gap-1 text-[11px] font-semibold text-slateMuted">
               <Sparkles className="w-3.5 h-3.5 text-gold-400" />
               {isKn ? 'ಮಾದರಿಗಳು:' : 'Samples:'}
             </span>
@@ -252,7 +252,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
               <button
                 type="button"
                 onClick={handleClear}
-                className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-navy-950/80 border border-gold-500/20 text-[11px] text-slateMuted hover:text-ivory"
+                className="ml-auto inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-1.5 rounded-xl bg-navy-950/80 border border-gold-500/20 text-[11px] text-slateMuted hover:text-ivory"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 {isKn ? 'ಅಳಿಸಿ' : 'Clear'}
@@ -261,14 +261,14 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
           </div>
 
           {/* Local File Loader */}
-          <label className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-dashed border-gold-500/40 bg-navy-950/60 hover:bg-navy-950/85 cursor-pointer transition">
-            <div className="flex items-center gap-2.5 text-xs">
+          <label className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl border border-dashed border-gold-500/40 bg-navy-950/60 hover:bg-navy-950/85 cursor-pointer transition">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center gap-2.5 text-xs">
               <Upload className="w-4 h-4 text-gold-400 shrink-0" />
               <div>
-                <div className="font-semibold text-ivory">
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip font-semibold text-ivory">
                   {isKn ? 'ಲೋಕಲ್ ಫೈಲ್ ಆಯ್ಕೆಮಾಡಿ (.TXT / .PDF / ಫೋಟೋ)' : 'Select Local File (.TXT / .PDF / Image)'}
                 </div>
-                <div className="text-[11px] text-slateMuted">
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11px] text-slateMuted">
                   {isKn ? 'ಫೈಲ್ ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ ಓದಲಾಗುತ್ತದೆ — ಸರ್ವರ್‌ಗೆ ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ.' : 'Processed entirely on your device — zero server upload.'}
                 </div>
               </div>
@@ -285,14 +285,14 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
           </label>
 
           {fileStatus && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-navy-950/75 border border-gold-500/25 text-[11.5px] text-gold-200">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-navy-950/75 border border-gold-500/25 text-[11.5px] text-gold-200">
               <FileText className="w-3.5 h-3.5 shrink-0" />
               <span>{fileStatus}</span>
             </div>
           )}
 
           {previewUrl && (
-            <div className="rounded-xl overflow-hidden border border-gold-500/25 bg-navy-950/80 p-2">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip rounded-xl overflow-hidden border border-gold-500/25 bg-navy-950/80 p-2">
               <img
                 src={previewUrl}
                 alt={isKn ? 'ನೋಟಿಸ್ ಸ್ಥಳೀಯ ಪ್ರಿವ್ಯೂ' : 'Local notice preview'}
@@ -310,15 +310,15 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
                 ? 'ನೋಟಿಸ್‌ನಲ್ಲಿರುವ ಪಠ್ಯವನ್ನು ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ (ಕನ್ನಡ ಅಥವಾ ಇಂಗ್ಲಿಷ್)...'
                 : 'Paste the text from the legal notice, WhatsApp message, or PDF here...'
             }
-            className="w-full flex-1 rounded-xl bg-navy-950/85 border border-gold-500/30 p-3.5 text-xs sm:text-sm text-ivory placeholder:text-slateMuted/70 focus:outline-none focus:border-gold-400 leading-relaxed"
+            className="w-full flex min-w-0 flex-wrap-1 rounded-xl bg-navy-950/85 border border-gold-500/30 p-3.5 text-xs sm:text-sm text-ivory placeholder:text-slateMuted/70 focus:outline-none focus:border-gold-400 leading-relaxed"
           />
         </div>
 
         {/* Right: Balanced Live X-Ray Verdict, Signals & Next Steps */}
-        <div className="lg:col-span-5 surface-panel p-5 space-y-3.5 flex flex-col justify-between">
-          <div className="space-y-3.5">
-            <div className="flex items-center justify-between gap-2 border-b border-gold-500/20 pb-2.5">
-              <h4 className="flex items-center gap-2 text-sm sm:text-base font-bold text-gold-300">
+        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip lg:col-span-5 surface-panel p-5 space-y-3.5 flex flex min-w-0 flex-wrap-col justify-between">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-3.5">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-gold-500/20 pb-2.5">
+              <h4 className="flex min-w-0 flex-wrap items-center gap-2 text-sm sm:text-base font-bold text-gold-300">
                 <ShieldAlert className="w-4 h-4 text-gold-400" />
                 {isKn ? 'X-Ray ತಪಾಸಣಾ ವರದಿ' : 'Live X-Ray Diagnostic'}
               </h4>
@@ -326,7 +326,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
                 <button
                   type="button"
                   onClick={handleCopyReport}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-[11px] font-bold text-gold-200 transition"
+                  className="inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-[11px] font-bold text-gold-200 transition"
                 >
                   {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                   {copied ? (isKn ? 'ಕಾಪಿ ಆಯಿತು' : 'Copied') : isKn ? 'ವರದಿ ಕಾಪಿ' : 'Copy Report'}
@@ -335,7 +335,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
             </div>
 
             <div className={`p-3 rounded-xl border space-y-1 ${verdictBadge.cls}`}>
-              <div className="flex items-center justify-between gap-2">
+              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-extrabold">{isKn ? verdictBadge.kn : verdictBadge.en}</span>
                 {result.verdict !== 'empty' && (
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-navy-950/50 shrink-0">
@@ -343,55 +343,55 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
                   </span>
                 )}
               </div>
-              <div className="text-[11.5px] font-semibold opacity-95">
+              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11.5px] font-semibold opacity-95">
                 {isKn ? result.categoryLabelKn : result.categoryLabelEn}
               </div>
             </div>
 
             {result.verdict !== 'empty' && (
               <>
-                <div className="grid grid-cols-2 gap-2 text-xs">
-                  <div className="p-2.5 rounded-xl bg-navy-950/70 border border-gold-500/20 space-y-0.5">
-                    <div className="flex items-center gap-1 text-[11px] font-bold text-gold-300">
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip grid grid-cols-2 gap-2 text-xs">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip p-2.5 rounded-xl bg-navy-950/70 border border-gold-500/20 space-y-0.5">
+                    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center gap-1 text-[11px] font-bold text-gold-300">
                       <Clock className="w-3.5 h-3.5" />
                       {isKn ? 'ಗಡುವು (Deadlines)' : 'Deadlines'}
                     </div>
-                    <div className="text-ivory/90 text-[11.5px]">
+                    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-ivory/90 text-[11.5px]">
                       {result.deadlines.length > 0 ? result.deadlines.join(', ') : isKn ? 'ಕಂಡುಬಂದಿಲ್ಲ' : 'None detected'}
                     </div>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-navy-950/70 border border-gold-500/20 space-y-0.5">
-                    <div className="flex items-center gap-1 text-[11px] font-bold text-gold-300">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip p-2.5 rounded-xl bg-navy-950/70 border border-gold-500/20 space-y-0.5">
+                    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center gap-1 text-[11px] font-bold text-gold-300">
                       <Scale className="w-3.5 h-3.5" />
                       {isKn ? 'ಮೊತ್ತ (Amounts)' : 'Amounts'}
                     </div>
-                    <div className="text-ivory/90 text-[11.5px]">
+                    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-ivory/90 text-[11.5px]">
                       {result.amounts.length > 0 ? result.amounts.join(', ') : isKn ? 'ಕಂಡುಬಂದಿಲ್ಲ' : 'None detected'}
                     </div>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-navy-950/70 border border-gold-500/20 space-y-0.5">
-                    <div className="text-[11px] font-bold text-gold-300">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip p-2.5 rounded-xl bg-navy-950/70 border border-gold-500/20 space-y-0.5">
+                    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11px] font-bold text-gold-300">
                       {isKn ? 'eCourts CNR ಸಂಖ್ಯೆ' : 'eCourts CNR'}
                     </div>
-                    <div className="text-ivory/90 font-mono text-[11px] break-all">
+                    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-ivory/90 font-mono text-[11px] break-all">
                       {result.cnrNumbers.length > 0 ? result.cnrNumbers.join(', ') : isKn ? 'ಇಲ್ಲ' : 'Not found'}
                     </div>
                   </div>
 
-                  <div className="p-2.5 rounded-xl bg-navy-950/70 border border-gold-500/20 space-y-0.5">
-                    <div className="text-[11px] font-bold text-gold-300">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip p-2.5 rounded-xl bg-navy-950/70 border border-gold-500/20 space-y-0.5">
+                    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11px] font-bold text-gold-300">
                       {isKn ? 'ದಿನಾಂಕಗಳು (Dates)' : 'Dates Found'}
                     </div>
-                    <div className="text-ivory/90 text-[11px]">
+                    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-ivory/90 text-[11px]">
                       {result.dates.length > 0 ? result.dates.join(', ') : isKn ? 'ಇಲ್ಲ' : 'None'}
                     </div>
                   </div>
                 </div>
 
                 {result.statutes.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex flex min-w-0 flex-wrap-wrap items-center gap-1.5">
                     <span className="text-[11px] font-bold text-gold-300">
                       {isKn ? 'ಸೆಕ್ಷನ್‌ಗಳು:' : 'Sections:'}
                     </span>
@@ -408,13 +408,13 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
               </>
             )}
 
-            <div className="space-y-1.5">
-              <div className="text-[11.5px] font-bold text-emerald-300">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-1.5">
+              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11.5px] font-bold text-emerald-300">
                 {isKn ? 'ತಕ್ಷಣದ ಮುಂದಿನ ಕ್ರಮಗಳು:' : 'Recommended Next Steps:'}
               </div>
               <ul className="space-y-1.5">
                 {(isKn ? result.nextStepsKn : result.nextStepsEn).map((step, i) => (
-                  <li key={i} className="flex items-start gap-2 text-xs text-ivory/90 leading-snug">
+                  <li key={i} className="flex min-w-0 flex-wrap items-start gap-2 text-xs text-ivory/90 leading-snug">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                     <span>{step}</span>
                   </li>
@@ -433,9 +433,9 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
 
       {/* Full-Width 3x2 Red Flags Grid (Zero Left-Side Dead Space) */}
       {result.scamFlags.length > 0 && (
-        <div className="surface-panel p-4 sm:p-5 space-y-3 border-rose-500/30">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="flex items-center gap-2 text-xs sm:text-sm font-bold text-rose-300">
+        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip surface-panel p-4 sm:p-5 space-y-3 border-rose-500/30">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <h4 className="flex min-w-0 flex-wrap items-center gap-2 text-xs sm:text-sm font-bold text-rose-300">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               {isKn
                 ? `ಪತ್ತೆಯಾದ ಎಚ್ಚರಿಕೆ ಚಿಹ್ನೆಗಳು (Red Flags — ${result.scamFlags.length})`
@@ -445,7 +445,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
               {isKn ? 'ಪ್ರತಿ ಅಪಾಯದ ಅಂಶದ ವಿವರ' : 'Itemized risk breakdown'}
             </span>
           </div>
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {result.scamFlags.map((flag) => (
               <div
                 key={flag.id}

@@ -104,12 +104,12 @@ export function Phase2Hub({ lang, activeModule, moduleOpen, onSelectModule, onBa
   };
 
   return (
-    <div className="space-y-6">
+    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-6">
       {!moduleOpen ? (
       <section className="surface-panel p-4 sm:p-5 space-y-3.5 overflow-hidden min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 text-gold-300 font-bold text-[15px] sm:text-lg min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-gold-500/15 border border-gold-500/35 flex items-center justify-center shrink-0">
+        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex flex min-w-0 flex-wrap-wrap items-center justify-between gap-2">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex items-center gap-2.5 text-gold-300 font-bold text-[15px] sm:text-lg min-w-0">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip w-9 h-9 rounded-xl bg-gold-500/15 border border-gold-500/35 flex min-w-0 flex-wrap items-center justify-center shrink-0">
               <Layers className="w-4 h-4 text-gold-400" />
             </div>
             <h2 className="leading-snug break-words">
@@ -118,21 +118,21 @@ export function Phase2Hub({ lang, activeModule, moduleOpen, onSelectModule, onBa
                 : 'Citizen Legal Kits & Guides'}
             </h2>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold shrink-0">
+          <span className="inline-flex min-w-0 flex-wrap items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold shrink-0">
             <ShieldCheck className="w-3.5 h-3.5" />
             {lang === 'kn' ? '100% ಬ್ರೌಸರ್-ಲೋಕಲ್' : '100% Browser-Local'}
           </span>
         </div>
 
-        <div className="lg:hidden flex items-center justify-between text-[11.5px] text-slateMuted px-0.5">
+        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip lg:hidden flex min-w-0 flex-wrap items-center justify-between text-[11.5px] text-slateMuted px-0.5">
           <span>{lang === 'kn' ? '9 ಪ್ರಾಯೋಗಿಕ ಕಿಟ್‌ಗಳು' : '9 practical action kits'}</span>
           <span className="text-gold-300/90 font-semibold">
             {lang === 'kn' ? 'ಕಿಟ್ ಆಯ್ಕೆಮಾಡಿ' : 'Choose a kit'}
           </span>
         </div>
 
-        <div className="relative min-w-0">
-          <div className="snap-rail lg:grid lg:grid-cols-3 lg:overflow-visible gap-2.5 no-scrollbar pb-1 lg:pb-0 pr-8 lg:pr-0 w-full min-w-0 hub-spoke-grid">
+        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip relative min-w-0">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip snap-rail lg:grid lg:grid-cols-3 lg:overflow-visible gap-2.5 no-scrollbar pb-1 lg:pb-0 pr-8 lg:pr-0 w-full min-w-0 hub-spoke-grid">
             {CITIZEN_KIT_MODULES.map((m, idx) => {
               const Icon = m.icon;
               const isSelected = moduleOpen && active === m.id;
@@ -148,7 +148,7 @@ export function Phase2Hub({ lang, activeModule, moduleOpen, onSelectModule, onBa
                       : 'bg-navy-950/85 text-ivory/90 border-gold-500/20 hover:border-gold-400/50 hover:bg-navy-800/90'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2 w-full">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2 w-full">
                     <span
                       className={`inline-flex items-center gap-1 text-[11px] font-bold ${
                         isSelected ? 'text-navy-950' : 'text-gold-300'
@@ -179,7 +179,7 @@ export function Phase2Hub({ lang, activeModule, moduleOpen, onSelectModule, onBa
           </div>
           <div
             aria-hidden="true"
-            className="hub-spoke-fade lg:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-9 bg-gradient-to-l from-navy-900 to-transparent"
+            className="phase2-shell min-w-0 max-w-full overflow-x-clip hub-spoke-fade lg:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-9 bg-gradient-to-l from-navy-900 to-transparent"
           />
         </div>
       </section>

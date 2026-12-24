@@ -133,12 +133,12 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
             };
 
   return (
-    <div className="space-y-4 pb-14">
-      <div className="grid lg:grid-cols-12 gap-5 items-stretch">
+    <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-4 pb-14">
+      <div className="phase2-shell min-w-0 max-w-full overflow-x-clip grid lg:grid-cols-12 gap-5 items-stretch">
         {/* Left Column: Contract Input, Type Pills & Samples */}
-        <div className="lg:col-span-7 surface-panel p-5 space-y-3.5 flex flex-col">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between gap-2">
+        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip lg:col-span-7 surface-panel p-5 space-y-3.5 flex flex min-w-0 flex-wrap-col">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-1">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-base font-bold text-gold-300 min-w-0">
                 <FileWarning className="w-4 h-4 text-gold-400 shrink-0" />
                 <span className="truncate">
@@ -147,7 +147,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                     : 'Contract Red-Flag Scanner (Rental / Property / Job)'}
                 </span>
               </h3>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 shrink-0">
+              <span className="inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-[11px] font-semibold text-emerald-300 shrink-0">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 100% Local
               </span>
@@ -160,7 +160,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
           </div>
 
           {/* Domain Selector + Sample Presets */}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex flex min-w-0 flex-wrap-wrap items-center gap-1.5">
             {DOMAIN_OPTIONS.map((opt) => (
               <button
                 key={opt.id}
@@ -177,8 +177,8 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slateMuted">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex flex min-w-0 flex-wrap-wrap items-center gap-2">
+            <span className="inline-flex min-w-0 flex-wrap items-center gap-1 text-[11px] font-semibold text-slateMuted">
               <Sparkles className="w-3.5 h-3.5 text-gold-400" />
               {isKn ? 'ಮಾದರಿಗಳು:' : 'Samples:'}
             </span>
@@ -222,7 +222,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                   setContractText('');
                   setFileStatus('');
                 }}
-                className="ml-auto inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-navy-950/80 border border-gold-500/20 text-[11px] text-slateMuted hover:text-ivory"
+                className="ml-auto inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-1.5 rounded-xl bg-navy-950/80 border border-gold-500/20 text-[11px] text-slateMuted hover:text-ivory"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 {isKn ? 'ಅಳಿಸಿ' : 'Clear'}
@@ -230,14 +230,14 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
             )}
           </div>
 
-          <label className="flex items-center justify-between gap-3 p-2.5 rounded-xl border border-dashed border-gold-500/40 bg-navy-950/60 hover:bg-navy-950/85 cursor-pointer transition">
-            <div className="flex items-center gap-2.5 text-xs">
+          <label className="flex min-w-0 flex-wrap items-center justify-between gap-3 p-2.5 rounded-xl border border-dashed border-gold-500/40 bg-navy-950/60 hover:bg-navy-950/85 cursor-pointer transition">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center gap-2.5 text-xs">
               <Upload className="w-4 h-4 text-gold-400 shrink-0" />
               <div>
-                <div className="font-semibold text-ivory">
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip font-semibold text-ivory">
                   {isKn ? 'ಲೋಕಲ್ ಕರಾರು ಫೈಲ್ ಆಯ್ಕೆ (.TXT / .PDF)' : 'Load Local Agreement File (.TXT / .PDF)'}
                 </div>
-                <div className="text-[11px] text-slateMuted">
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11px] text-slateMuted">
                   {isKn ? '100% ನಿಮ್ಮ ಬ್ರೌಸರ್‌ನಲ್ಲೇ ಸ್ಕ್ಯಾನ್ ಆಗುತ್ತದೆ — ಸರ್ವರ್ ಅಪ್‌ಲೋಡ್ ಇಲ್ಲ.' : 'Scanned 100% locally in your browser — zero upload.'}
                 </div>
               </div>
@@ -249,7 +249,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
           </label>
 
           {fileStatus && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-navy-950/75 border border-gold-500/25 text-[11.5px] text-gold-200">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center gap-2 px-3 py-2 rounded-xl bg-navy-950/75 border border-gold-500/25 text-[11.5px] text-gold-200">
               <FileText className="w-3.5 h-3.5 shrink-0" />
               <span>{fileStatus}</span>
             </div>
@@ -264,15 +264,15 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                 ? 'ಬಾಡಿಗೆ ಒಪ್ಪಂದ, ಆಸ್ತಿ ಕರಾರು ಅಥವಾ ಉದ್ಯೋಗ ಆಫರ್ ಲೆಟರ್ ಪಠ್ಯವನ್ನು ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ...'
                 : 'Paste clauses from your rental agreement, sale deed, or job offer letter here...'
             }
-            className="w-full flex-1 rounded-xl bg-navy-950/85 border border-gold-500/30 p-3.5 text-xs sm:text-sm text-ivory placeholder:text-slateMuted/70 focus:outline-none focus:border-gold-400 leading-relaxed"
+            className="w-full flex min-w-0 flex-wrap-1 rounded-xl bg-navy-950/85 border border-gold-500/30 p-3.5 text-xs sm:text-sm text-ivory placeholder:text-slateMuted/70 focus:outline-none focus:border-gold-400 leading-relaxed"
           />
         </div>
 
         {/* Right Column: Live Risk Dashboard & Negotiation Guidance */}
-        <div className="lg:col-span-5 surface-panel p-5 space-y-3.5 flex flex-col justify-between">
-          <div className="space-y-3.5">
-            <div className="flex items-center justify-between gap-2 border-b border-gold-500/20 pb-2.5">
-              <h4 className="flex items-center gap-2 text-sm sm:text-base font-bold text-gold-300">
+        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip lg:col-span-5 surface-panel p-5 space-y-3.5 flex flex min-w-0 flex-wrap-col justify-between">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-3.5">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-gold-500/20 pb-2.5">
+              <h4 className="flex min-w-0 flex-wrap items-center gap-2 text-sm sm:text-base font-bold text-gold-300">
                 <Scale className="w-4 h-4 text-gold-400" />
                 {isKn ? 'ಕರಾರು ಅಪಾಯದ ವರದಿ' : 'Contract Risk Diagnostic'}
               </h4>
@@ -280,7 +280,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                 <button
                   type="button"
                   onClick={handleCopyReport}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-[11px] font-bold text-gold-200 transition"
+                  className="inline-flex min-w-0 flex-wrap items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-[11px] font-bold text-gold-200 transition"
                 >
                   {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                   {copied ? (isKn ? 'ಕಾಪಿ ಆಯಿತು' : 'Copied') : isKn ? 'ವರದಿ ಕಾಪಿ' : 'Copy Report'}
@@ -289,7 +289,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
             </div>
 
             <div className={`p-3 rounded-xl border space-y-1 ${verdictBadge.cls}`}>
-              <div className="flex items-center justify-between gap-2">
+              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-extrabold">{isKn ? verdictBadge.kn : verdictBadge.en}</span>
                 {result.verdict !== 'empty' && (
                   <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-navy-950/50 shrink-0">
@@ -297,35 +297,35 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                   </span>
                 )}
               </div>
-              <div className="text-[11.5px] font-semibold opacity-95">
+              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11.5px] font-semibold opacity-95">
                 {isKn ? result.domainLabelKn : result.domainLabelEn}
               </div>
             </div>
 
             {result.verdict !== 'empty' && (
-              <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="p-2.5 rounded-xl bg-navy-950/75 border border-rose-500/30">
-                  <div className="text-lg font-extrabold text-rose-300">{result.highCount}</div>
-                  <div className="text-[10.5px] text-slateMuted">{isKn ? 'ಹೈ ರಿಸ್ಕ್' : 'High Risk'}</div>
+              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip grid grid-cols-3 gap-2 text-center">
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip p-2.5 rounded-xl bg-navy-950/75 border border-rose-500/30">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-lg font-extrabold text-rose-300">{result.highCount}</div>
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[10.5px] text-slateMuted">{isKn ? 'ಹೈ ರಿಸ್ಕ್' : 'High Risk'}</div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-navy-950/75 border border-amber-500/30">
-                  <div className="text-lg font-extrabold text-amber-300">{result.mediumCount}</div>
-                  <div className="text-[10.5px] text-slateMuted">{isKn ? 'ಎಚ್ಚರಿಕೆ' : 'Caution'}</div>
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip p-2.5 rounded-xl bg-navy-950/75 border border-amber-500/30">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-lg font-extrabold text-amber-300">{result.mediumCount}</div>
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[10.5px] text-slateMuted">{isKn ? 'ಎಚ್ಚರಿಕೆ' : 'Caution'}</div>
                 </div>
-                <div className="p-2.5 rounded-xl bg-navy-950/75 border border-emerald-500/30">
-                  <div className="text-lg font-extrabold text-emerald-300">{result.safeClausesFound}</div>
-                  <div className="text-[10.5px] text-slateMuted">{isKn ? 'ಸುರಕ್ಷಿತ ಅಂಶ' : 'Safe Cues'}</div>
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip p-2.5 rounded-xl bg-navy-950/75 border border-emerald-500/30">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-lg font-extrabold text-emerald-300">{result.safeClausesFound}</div>
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[10.5px] text-slateMuted">{isKn ? 'ಸುರಕ್ಷಿತ ಅಂಶ' : 'Safe Cues'}</div>
                 </div>
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <div className="text-[11.5px] font-bold text-emerald-300">
+            <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-1.5">
+              <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-[11.5px] font-bold text-emerald-300">
                 {isKn ? 'ಸಹಿ ಮಾಡುವ ಮುನ್ನ ಮಾತುಕತೆ ಸಲಹೆಗಳು:' : 'Pre-Signing Negotiation Steps:'}
               </div>
               <ul className="space-y-1.5">
                 {(isKn ? result.negotiationTipsKn : result.negotiationTipsEn).map((tip, i) => (
-                  <li key={i} className="flex items-start gap-2 text-xs text-ivory/90 leading-snug">
+                  <li key={i} className="flex min-w-0 flex-wrap items-start gap-2 text-xs text-ivory/90 leading-snug">
                     <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
                     <span>{tip}</span>
                   </li>
@@ -344,9 +344,9 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
 
       {/* Full-Width 3-Column Red-Flags & Safer Counter-Clauses Grid */}
       {result.flags.length > 0 && (
-        <div className="surface-panel p-4 sm:p-5 space-y-3 border-rose-500/30">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="flex items-center gap-2 text-xs sm:text-sm font-bold text-rose-300">
+        <div className="phase2-shell min-w-0 max-w-full overflow-x-clip surface-panel p-4 sm:p-5 space-y-3 border-rose-500/30">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2">
+            <h4 className="flex min-w-0 flex-wrap items-center gap-2 text-xs sm:text-sm font-bold text-rose-300">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               {isKn
                 ? `ಪತ್ತೆಯಾದ ಅಪಾಯಕಾರಿ ಷರತ್ತುಗಳು & ಪರ್ಯಾಯ ಸಲಹೆ (${result.flags.length})`
@@ -357,7 +357,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
             </span>
           </div>
 
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="phase2-shell min-w-0 max-w-full overflow-x-clip grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {result.flags.map((flag) => (
               <div
                 key={flag.id}
@@ -367,8 +367,8 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                     : 'bg-amber-500/10 border-amber-400/40'
                 }`}
               >
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between gap-2 text-[10.5px]">
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip space-y-1.5">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip flex min-w-0 flex-wrap items-center justify-between gap-2 text-[10.5px]">
                     <span
                       className={`px-2 py-0.5 rounded-full font-extrabold ${
                         flag.severity === 'high'
@@ -386,7 +386,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                     </span>
                     <span className="text-gold-300 font-semibold truncate">{flag.citation}</span>
                   </div>
-                  <div className="text-xs font-bold text-ivory leading-snug">
+                  <div className="phase2-shell min-w-0 max-w-full overflow-x-clip text-xs font-bold text-ivory leading-snug">
                     {isKn ? flag.titleKn : flag.titleEn}
                   </div>
                   <p className="text-[11.5px] text-ivory/85 leading-snug">
@@ -394,7 +394,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                   </p>
                 </div>
 
-                <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 leading-snug">
+                <div className="phase2-shell min-w-0 max-w-full overflow-x-clip p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 leading-snug">
                   {isKn ? flag.saferClauseKn : flag.saferClauseEn}
                 </div>
               </div>
