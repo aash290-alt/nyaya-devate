@@ -782,21 +782,21 @@ export default function App() {
 
               {/* Stitch 3-Second Quick Hub: 4 Distinct Pastel-Tinted Core Cards + Compact ₹99 Pass Banner */}
               <section id="stitch-core-grid" className="space-y-4" aria-label={lang === 'kn' ? 'ಮುಖ್ಯ ಕಾನೂನು ಸೇವೆಗಳು' : 'Core legal modules'}>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
                   <button
                     type="button"
                     onClick={() => navigateTo('wizards')}
-                    className="stitch-card rounded-2xl p-5 text-left flex flex-col justify-between gap-3.5 transition hover:border-gold-400 tactile-press"
+                    className="stitch-card rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3 transition hover:border-gold-400 tactile-press"
                   >
-                    <div className="space-y-3">
-                      <div className="w-11 h-11 rounded-xl stitch-tint-draft flex items-center justify-center shrink-0">
+                    <div className="space-y-2.5">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl stitch-tint-draft flex items-center justify-center shrink-0">
                         <FileText className="w-5 h-5" />
                       </div>
                       <div className="space-y-1">
-                        <h3 className="text-[15px] font-bold text-ivory leading-snug">
+                        <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
                           {lang === 'kn' ? 'ದಾಖಲೆ & ಪತ್ರ ಬರೆಯಿರಿ' : 'Draft Letters & Notices'}
                         </h3>
-                        <p className="text-xs text-slateMuted leading-relaxed">
+                        <p className="text-[11.5px] sm:text-xs text-slateMuted leading-relaxed">
                           {lang === 'kn'
                             ? '11 Wizards: BNSS 173 FIR, e-Jagriti, RTI, ಬಾಡಿಗೆ, ಚೆಕ್ 138, ಪೌತಿ ಖಾತಾ, ವಿಲ್ & POA.'
                             : '11 Wizards: BNSS 173 FIR, e-Jagriti, RTI, Rental, Sec. 138, Pauthi Khata, Will & POA.'}
@@ -804,24 +804,24 @@ export default function App() {
                       </div>
                     </div>
                     <span className="text-[11px] font-semibold text-gold-300 pt-2 border-t border-ivory/10">
-                      {lang === 'kn' ? 'PDF & Word .DOCX' : 'PDF & Word .DOCX'}
+                      PDF &amp; Word .DOCX
                     </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => openTool('calculators')}
-                    className="stitch-card rounded-2xl p-5 text-left flex flex-col justify-between gap-3.5 transition hover:border-gold-400 tactile-press"
+                    className="stitch-card rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3 transition hover:border-gold-400 tactile-press"
                   >
-                    <div className="space-y-3">
-                      <div className="w-11 h-11 rounded-xl stitch-tint-tool flex items-center justify-center shrink-0">
+                    <div className="space-y-2.5">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl stitch-tint-tool flex items-center justify-center shrink-0">
                         <Calculator className="w-5 h-5" />
                       </div>
                       <div className="space-y-1">
-                        <h3 className="text-[15px] font-bold text-ivory leading-snug">
+                        <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
                           {lang === 'kn' ? 'ಕಾನೂನು ಸಾಧನ & ಕ್ಯಾಲ್ಕುಲೇಟರ್' : 'Legal Tools & Calculators'}
                         </h3>
-                        <p className="text-xs text-slateMuted leading-relaxed">
+                        <p className="text-[11.5px] sm:text-xs text-slateMuted leading-relaxed">
                           {lang === 'kn'
                             ? '6 ಸಾಧನ + 5 ಕ್ಯಾಲ್ಕುಲೇಟರ್: BNS/BSA 2024, ನಕಲಿ ನೋಟೀಸ್, 31 ಜಿಲ್ಲೆ DLSA, ಸ್ಟ್ಯಾಂಪ್ ಡ್ಯೂಟಿ.'
                             : '6 Tools + 5 Calculators: BNS/BSA 2024, Fake Notice Check, 31-District DLSA, Stamp Duty.'}
@@ -836,17 +836,17 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo('study')}
-                    className="stitch-card rounded-2xl p-5 text-left flex flex-col justify-between gap-3.5 transition hover:border-gold-400 tactile-press"
+                    className="stitch-card rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3 transition hover:border-gold-400 tactile-press"
                   >
-                    <div className="space-y-3">
-                      <div className="w-11 h-11 rounded-xl stitch-tint-study flex items-center justify-center shrink-0">
+                    <div className="space-y-2.5">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl stitch-tint-study flex items-center justify-center shrink-0">
                         <GraduationCap className="w-5 h-5" />
                       </div>
                       <div className="space-y-1">
-                        <h3 className="text-[15px] font-bold text-ivory leading-snug">
+                        <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
                           {lang === 'kn' ? 'ಕಿಟ್‌ಗಳು & ಅಧ್ಯಯನ ಕೇಂದ್ರ' : 'Citizen Kits & Study Hub'}
                         </h3>
-                        <p className="text-xs text-slateMuted leading-relaxed">
+                        <p className="text-[11.5px] sm:text-xs text-slateMuted leading-relaxed">
                           {lang === 'kn'
                             ? 'NI 138 ಟ್ರ್ಯಾಕರ್, WhatsApp BSA 63, 500 ಪದಕೋಶ, AIBE 50 MCQ, ವಾರದ ಗೈಡ್‌ಗಳು.'
                             : 'NI 138 Tracker, WhatsApp BSA 63, 500 Glossary, AIBE 50 MCQ, Weekly Guides.'}
@@ -861,17 +861,17 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo('vault')}
-                    className="stitch-card rounded-2xl p-5 text-left flex flex-col justify-between gap-3.5 transition hover:border-gold-400 tactile-press"
+                    className="stitch-card rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3 transition hover:border-gold-400 tactile-press"
                   >
-                    <div className="space-y-3">
-                      <div className="w-11 h-11 rounded-xl stitch-tint-vault flex items-center justify-center shrink-0">
+                    <div className="space-y-2.5">
+                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl stitch-tint-vault flex items-center justify-center shrink-0">
                         <Lock className="w-5 h-5" />
                       </div>
                       <div className="space-y-1">
-                        <h3 className="text-[15px] font-bold text-ivory leading-snug">
+                        <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
                           {lang === 'kn' ? 'ಖಾಸಗಿ ಕೇಸ್ ವಾಲ್ಟ್' : 'Private Case Vault'}
                         </h3>
-                        <p className="text-xs text-slateMuted leading-relaxed">
+                        <p className="text-[11.5px] sm:text-xs text-slateMuted leading-relaxed">
                           {lang === 'kn'
                             ? '.nyayavault — 100% AES-256 ಫೋನ್‌ನಲ್ಲೇ, .ics ಡೆಡ್‌ಲೈನ್, ಟೈಮ್‌ಲೈನ್ & ವಕೀಲರ PDF.'
                             : '.nyayavault — 100% AES-256 on-device, .ics alerts, Timeline & Advocate PDF.'}
@@ -884,9 +884,9 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="stitch-card rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-3 min-w-0">
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-300 text-xs font-bold shrink-0">
+                <div className="stitch-card rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
+                    <span className="inline-flex items-center px-3 py-1 rounded-full stitch-tint-tool text-xs font-bold shrink-0">
                       {lang === 'kn' ? '₹0 ಉಚಿತ ಸಾಧನಗಳು' : '₹0 Free Tools'}
                     </span>
                     <p className="text-xs sm:text-sm text-ivory">
@@ -907,7 +907,16 @@ export default function App() {
                 </div>
               </section>
 
-              <section className="space-y-4">
+              <CollapsibleSection
+                id="home-situations-daily"
+                lang={lang}
+                icon={<BookOpen className="w-4 h-4 text-gold-300" />}
+                title={lang === 'kn' ? 'ತ್ವರಿತ ಕಾನೂನು ಪರಿಸ್ಥಿತಿಗಳು & ಇಂದಿನ ಕಾನೂನು' : 'Quick Legal Situations & Daily Legal Fact'}
+                subtitle={lang === 'kn' ? 'FIR, ಸೈಬರ್ ವಂಚನೆ, ಗ್ರಾಹಕ ದೂರು, RTI ಮತ್ತು ದಿನದ ಕಾನೂನು ಅರಿವು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.' : 'Tap to view FIR, Cyber Scam, Consumer, RTI quick cards and Daily Legal Fact.'}
+                badge={lang === 'kn' ? 'ದಿನದ ಅರಿವು' : 'Daily Tip'}
+              >
+                <div className="space-y-6">
+                  <section className="space-y-4">
                 <div className="gold-divider" />
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
                   <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 min-w-0">
@@ -969,6 +978,8 @@ export default function App() {
               </section>
               {/* Daily Legal Fact ('ಇಂದಿನ ಕಾನೂನು') */}
               <DailyLegalFactCard lang={lang} onOpenTarget={handleDailyFactAction} />
+                </div>
+              </CollapsibleSection>
 
               {/* Preventive Family Legal Health Checkup (Collapsed by default) */}
               <LegalHealthCheckPanel

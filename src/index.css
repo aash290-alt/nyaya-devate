@@ -654,3 +654,51 @@ html:not(.theme-light) .stitch-tint-draft { background-color: #1e2b4d; color: #8
 html:not(.theme-light) .stitch-tint-tool  { background-color: #362b14; color: #f7bd48; }
 html:not(.theme-light) .stitch-tint-study { background-color: #113128; color: #68dba9; }
 html:not(.theme-light) .stitch-tint-vault { background-color: #281d42; color: #bb9aff; }
+/* === STITCH FULL THEME POLISH === */
+html.theme-light,
+html.theme-light body {
+  background-color: #f8f7f4 !important;
+  background-image: none !important;
+  color: #0f1e3a !important;
+}
+html.theme-light header {
+  background-color: rgba(248, 247, 244, 0.95) !important;
+  border-bottom-color: #e2e0d8 !important;
+}
+html.theme-light footer {
+  background-color: #f8f7f4 !important;
+  border-top-color: #e2e0d8 !important;
+}
+html.theme-light [class*="bg-navy-950"]:not([role="dialog"]) {
+  background-color: #f8f7f4 !important;
+}
+html.theme-light [class*="bg-navy-800"],
+html.theme-light [class*="bg-navy-700"] {
+  background-color: #f0eee9 !important;
+}
+html.theme-light [class*="text-ivory"] {
+  color: #0f1e3a !important;
+}
+html.theme-light [class*="text-slateMuted"] {
+  color: #4a566e !important;
+}
+html.theme-light button[aria-label*="helplines"],
+html.theme-light button[aria-label*="ಸಹಾಯವಾಣಿ"] {
+  background-color: #be0037 !important;
+  border-color: #be0037 !important;
+  color: #ffffff !important;
+}
+html.theme-light button[aria-label*="helplines"] *,
+html.theme-light button[aria-label*="ಸಹಾಯವಾಣಿ"] * {
+  color: #ffffff !important;
+}
+
+.stitch-tint-draft { background-color: #eef0ff !important; color: #003ea8 !important; }
+.stitch-tint-tool  { background-color: #ffefd7 !important; color: #7b5800 !important; }
+.stitch-tint-study { background-color: #e6f7ef !important; color: #005137 !important; }
+.stitch-tint-vault { background-color: #f7edff !important; color: #5a00c6 !important; }
+
+html:not(.theme-light) .stitch-tint-draft { background-color: #1e2b4d !important; color: #8ca8ff !important; }
+html:not(.theme-light) .stitch-tint-tool  { background-color: #362b14 !important; color: #f7bd48 !important; }
+html:not(.theme-light) .stitch-tint-study { background-color: #113128 !important; color: #68dba9 !important; }
+html:not(.theme-light) .stitch-tint-vault { background-color: #281d42 !important; color: #bb9aff !important; }
