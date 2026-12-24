@@ -781,99 +781,130 @@ export default function App() {
               />
 
               {/* Stitch 3-Second Quick Hub: 4 Distinct Pastel-Tinted Core Cards + Compact ₹99 Pass Banner */}
-              <section id="stitch-core-grid" className="space-y-3.5" aria-label={lang === 'kn' ? 'ಮುಖ್ಯ ಕಾನೂನು ಸೇವೆಗಳು' : 'Core legal services'}>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              <section id="stitch-core-grid" className="space-y-4" aria-label={lang === 'kn' ? 'ಮುಖ್ಯ ಕಾನೂನು ಸೇವೆಗಳು' : 'Core legal modules'}>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch">
                   <button
                     type="button"
                     onClick={() => navigateTo('wizards')}
-                    className="stitch-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 tactile-press"
+                    className="stitch-card rounded-2xl p-5 text-left flex flex-col justify-between gap-3.5 transition hover:border-gold-400 tactile-press"
                   >
-                    <div className="w-10 h-10 rounded-xl stitch-tint-draft flex items-center justify-center shrink-0">
-                      <FileText className="w-5 h-5" />
+                    <div className="space-y-3">
+                      <div className="w-11 h-11 rounded-xl stitch-tint-draft flex items-center justify-center shrink-0">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                      <div className="space-y-1">
+                        <h3 className="text-[15px] font-bold text-ivory leading-snug">
+                          {lang === 'kn' ? 'ದಾಖಲೆ & ಪತ್ರ ಬರೆಯಿರಿ' : 'Draft Letters & Notices'}
+                        </h3>
+                        <p className="text-xs text-slateMuted leading-relaxed">
+                          {lang === 'kn'
+                            ? '11 Wizards: BNSS 173 FIR, e-Jagriti, RTI, ಬಾಡಿಗೆ, ಚೆಕ್ 138, ಪೌತಿ ಖಾತಾ, ವಿಲ್ & POA.'
+                            : '11 Wizards: BNSS 173 FIR, e-Jagriti, RTI, Rental, Sec. 138, Pauthi Khata, Will & POA.'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="space-y-1 min-w-0">
-                      <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
-                        {lang === 'kn' ? 'ದಾಖಲೆ & ಪತ್ರ ಬರೆಯಿರಿ' : 'Draft Letters & Notices'}
-                      </h3>
-                      <p className="text-[12px] text-slateMuted leading-snug">
-                        {lang === 'kn' ? '11 ರೆಡಿಮೇಡ್ ಮಾದರಿಗಳು' : '11 ready templates'}
-                      </p>
-                    </div>
+                    <span className="text-[11px] font-semibold text-gold-300 pt-2 border-t border-ivory/10">
+                      {lang === 'kn' ? 'PDF & Word .DOCX' : 'PDF & Word .DOCX'}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => openTool('calculators')}
-                    className="stitch-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 tactile-press"
+                    className="stitch-card rounded-2xl p-5 text-left flex flex-col justify-between gap-3.5 transition hover:border-gold-400 tactile-press"
                   >
-                    <div className="w-10 h-10 rounded-xl stitch-tint-calc flex items-center justify-center shrink-0">
-                      <Calculator className="w-5 h-5" />
+                    <div className="space-y-3">
+                      <div className="w-11 h-11 rounded-xl stitch-tint-tool flex items-center justify-center shrink-0">
+                        <Calculator className="w-5 h-5" />
+                      </div>
+                      <div className="space-y-1">
+                        <h3 className="text-[15px] font-bold text-ivory leading-snug">
+                          {lang === 'kn' ? 'ಕಾನೂನು ಸಾಧನ & ಕ್ಯಾಲ್ಕುಲೇಟರ್' : 'Legal Tools & Calculators'}
+                        </h3>
+                        <p className="text-xs text-slateMuted leading-relaxed">
+                          {lang === 'kn'
+                            ? '6 ಸಾಧನ + 5 ಕ್ಯಾಲ್ಕುಲೇಟರ್: BNS/BSA 2024, ನಕಲಿ ನೋಟೀಸ್, 31 ಜಿಲ್ಲೆ DLSA, ಸ್ಟ್ಯಾಂಪ್ ಡ್ಯೂಟಿ.'
+                            : '6 Tools + 5 Calculators: BNS/BSA 2024, Fake Notice Check, 31-District DLSA, Stamp Duty.'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="space-y-1 min-w-0">
-                      <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
-                        {lang === 'kn' ? 'ಉಚಿತ ಕ್ಯಾಲ್ಕುಲೇಟರ್' : 'Free Calculators'}
-                      </h3>
-                      <p className="text-[12px] text-slateMuted leading-snug">
-                        {lang === 'kn' ? 'ಸ್ಟ್ಯಾಂಪ್ ಡ್ಯೂಟಿ, ಲಿಮಿಟೇಶನ್' : 'Stamp Duty, Limitation'}
-                      </p>
-                    </div>
+                    <span className="text-[11px] font-semibold text-gold-300 pt-2 border-t border-ivory/10">
+                      {lang === 'kn' ? '11 ಆಫ್‌ಲೈನ್ ಸಾಧನಗಳು' : '11 Offline Utilities'}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => navigateTo('study')}
-                    className="stitch-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 tactile-press"
+                    className="stitch-card rounded-2xl p-5 text-left flex flex-col justify-between gap-3.5 transition hover:border-gold-400 tactile-press"
                   >
-                    <div className="w-10 h-10 rounded-xl stitch-tint-study flex items-center justify-center shrink-0">
-                      <GraduationCap className="w-5 h-5" />
+                    <div className="space-y-3">
+                      <div className="w-11 h-11 rounded-xl stitch-tint-study flex items-center justify-center shrink-0">
+                        <GraduationCap className="w-5 h-5" />
+                      </div>
+                      <div className="space-y-1">
+                        <h3 className="text-[15px] font-bold text-ivory leading-snug">
+                          {lang === 'kn' ? 'ಕಿಟ್‌ಗಳು & ಅಧ್ಯಯನ ಕೇಂದ್ರ' : 'Citizen Kits & Study Hub'}
+                        </h3>
+                        <p className="text-xs text-slateMuted leading-relaxed">
+                          {lang === 'kn'
+                            ? 'NI 138 ಟ್ರ್ಯಾಕರ್, WhatsApp BSA 63, 500 ಪದಕೋಶ, AIBE 50 MCQ, ವಾರದ ಗೈಡ್‌ಗಳು.'
+                            : 'NI 138 Tracker, WhatsApp BSA 63, 500 Glossary, AIBE 50 MCQ, Weekly Guides.'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="space-y-1 min-w-0">
-                      <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
-                        {lang === 'kn' ? 'ಕಾನೂನು ಅಧ್ಯಯನ & AIBE' : 'Law Study & AIBE Quiz'}
-                      </h3>
-                      <p className="text-[12px] text-slateMuted leading-snug">
-                        {lang === 'kn' ? '500 ಪದಕೋಶ + ಮಾಕ್ ಟೆಸ್ಟ್' : '500 glossary + mock tests'}
-                      </p>
-                    </div>
+                    <span className="text-[11px] font-semibold text-emerald-300 pt-2 border-t border-ivory/10">
+                      {lang === 'kn' ? 'ನಾಗರಿಕರು & ವಿದ್ಯಾರ್ಥಿಗಳು' : 'Citizens & Law Students'}
+                    </span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => navigateTo('vault')}
-                    className="stitch-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 tactile-press"
+                    className="stitch-card rounded-2xl p-5 text-left flex flex-col justify-between gap-3.5 transition hover:border-gold-400 tactile-press"
                   >
-                    <div className="w-10 h-10 rounded-xl stitch-tint-vault flex items-center justify-center shrink-0">
-                      <Lock className="w-5 h-5" />
+                    <div className="space-y-3">
+                      <div className="w-11 h-11 rounded-xl stitch-tint-vault flex items-center justify-center shrink-0">
+                        <Lock className="w-5 h-5" />
+                      </div>
+                      <div className="space-y-1">
+                        <h3 className="text-[15px] font-bold text-ivory leading-snug">
+                          {lang === 'kn' ? 'ಖಾಸಗಿ ಕೇಸ್ ವಾಲ್ಟ್' : 'Private Case Vault'}
+                        </h3>
+                        <p className="text-xs text-slateMuted leading-relaxed">
+                          {lang === 'kn'
+                            ? '.nyayavault — 100% AES-256 ಫೋನ್‌ನಲ್ಲೇ, .ics ಡೆಡ್‌ಲೈನ್, ಟೈಮ್‌ಲೈನ್ & ವಕೀಲರ PDF.'
+                            : '.nyayavault — 100% AES-256 on-device, .ics alerts, Timeline & Advocate PDF.'}
+                        </p>
+                      </div>
                     </div>
-                    <div className="space-y-1 min-w-0">
-                      <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
-                        {lang === 'kn' ? 'ಖಾಸಗಿ ಕೇಸ್ ವಾಲ್ಟ್' : 'Private Case Vault'}
-                      </h3>
-                      <p className="text-[12px] text-slateMuted leading-snug">
-                        {lang === 'kn' ? '100% ಆಫ್‌ಲೈನ್ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ' : '100% offline on your phone'}
-                      </p>
-                    </div>
+                    <span className="text-[11px] font-semibold text-gold-300 pt-2 border-t border-ivory/10">
+                      {lang === 'kn' ? 'AES-256 ಆಫ್‌ಲೈನ್' : 'AES-256 On-Device'}
+                    </span>
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={openPassSection}
-                  className="w-full stitch-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-left transition hover:-translate-y-0.5 tactile-press"
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gold-500 text-navy-950 text-[11px] font-bold shrink-0">
-                      <CreditCard className="w-3 h-3 shrink-0" />
-                      {lang === 'kn' ? '₹99/ವರ್ಷ' : '₹99/yr'}
+                <div className="stitch-card rounded-2xl px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-3 min-w-0">
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400/40 text-gold-300 text-xs font-bold shrink-0">
+                      {lang === 'kn' ? '₹0 ಉಚಿತ ಸಾಧನಗಳು' : '₹0 Free Tools'}
                     </span>
-                    <span className="text-[12.5px] sm:text-xs font-medium text-ivory leading-snug">
+                    <p className="text-xs sm:text-sm text-ivory">
                       {lang === 'kn'
-                        ? '₹0 ಉಚಿತ ಸಾಧನಗಳು • Word (.DOCX) & ಅನಿಯಮಿತ ವಾಲ್ಟ್‌ಗಾಗಿ ₹99/ವರ್ಷ ಪಾಸ್ ವಿವರ ನೋಡಿ'
-                        : '₹0 Free Tools • Compare & upgrade to ₹99/year Pass for Word (.DOCX) & Unlimited Vault'}
-                    </span>
+                        ? 'Word .DOCX, BSA 63 ಫಾರ್ಮ್ಯಾಟರ್ & ಅನಿಯಮಿತ ವಾಲ್ಟ್‌ಗಾಗಿ ₹99/ವರ್ಷ ಪಾಸ್ (ಒಮ್ಮೆ ಪಾವತಿ, Auto-debit ಇಲ್ಲ)'
+                        : 'Upgrade to ₹99/yr Pass (One-time, no auto-debit) for Word .DOCX, BSA 63 Formatter & Unlimited Vault'}
+                    </p>
                   </div>
-                  <ArrowRight className="w-4 h-4 text-gold-400 shrink-0" />
-                </button>
+                  <button
+                    type="button"
+                    onClick={openPassSection}
+                    className="btn-gold-luxury px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    {lang === 'kn' ? '₹99/ವರ್ಷ ಪಾಸ್ ಪಡೆಯಿರಿ' : 'Get ₹99/yr Pass'}
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </section>
 
               <section className="space-y-4">

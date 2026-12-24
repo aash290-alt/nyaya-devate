@@ -644,3 +644,13 @@ html.theme-light .stitch-tint-draft { background-color: #eef2ff !important; colo
 html.theme-light .stitch-tint-calc  { background-color: #fef6e6 !important; color: #7b5800 !important; }
 html.theme-light .stitch-tint-study { background-color: #ecfdf5 !important; color: #14533d !important; }
 html.theme-light .stitch-tint-vault { background-color: #f5f3ff !important; color: #4c3575 !important; }
+/* === STITCH V2 TINTS === */
+.stitch-tint-draft { background-color: #eef0ff; color: #003ea8; }
+.stitch-tint-tool  { background-color: #ffefd7; color: #7b5800; }
+.stitch-tint-study { background-color: #e6f7ef; color: #005137; }
+.stitch-tint-vault { background-color: #f7edff; color: #5a00c6; }
+
+html:not(.theme-light) .stitch-tint-draft { background-color: #1e2b4d; color: #8ca8ff; }
+html:not(.theme-light) .stitch-tint-tool  { background-color: #362b14; color: #f7bd48; }
+html:not(.theme-light) .stitch-tint-study { background-color: #113128; color: #68dba9; }
+html:not(.theme-light) .stitch-tint-vault { background-color: #281d42; color: #bb9aff; }
