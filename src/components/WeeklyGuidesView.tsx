@@ -30,6 +30,8 @@ import {
   type GuideCategory,
   type WeeklyLegalGuide
 } from '../data/weeklyLegalGuides';
+import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
+import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
 
 interface WeeklyGuidesViewProps {
   lang: Lang;
@@ -46,24 +48,35 @@ const CATEGORIES: Array<[GuideCategory | 'ALL', string, string]> = [
   ['FAMILY_SENIOR_LABOUR', 'ಮಹಿಳೆ, ಹಿರಿಯರು & ಕಾರ್ಮಿಕ', 'Women, Seniors & Labour'],
   ['LEGAL_AID', 'ಉಚಿತ ಕಾನೂನು ನೆರವು', 'Free Legal Aid']
 ];
+const GUIDE_SECTION_IDS = ['guides', 'triage', 'grievance', 'post-demise'] as const;
+const GUIDE_DETAIL_IDS = WEEKLY_LEGAL_GUIDES.map((guide) => guide.id);
 
 export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: WeeklyGuidesViewProps) {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<GuideCategory | 'ALL'>('ALL');
-  const [selectedGuide, setSelectedGuide] = useState<WeeklyLegalGuide | null>(null);
+  const [selectedGuideId, setSelectedGuideId, backToGuides] = useNyayaHistoryValue(
+    'guideDetail',
+    GUIDE_DETAIL_IDS
+  );
   const [copiedSummary, setCopiedSummary] = useState(false);
-  const [viewTab, setViewTab] = useState<'guides' | 'triage' | 'grievance' | 'post-demise'>('guides');
+  const [viewTab, setViewTab, backToGuidance] = useNyayaHistoryValue(
+    'guideSection',
+    GUIDE_SECTION_IDS
+  );
+  const [lastVisited, rememberVisited] = useLastVisitedHubItem(
+    'nyaya-last-guides',
+    GUIDE_SECTION_IDS
+  );
+  const selectedGuide = WEEKLY_LEGAL_GUIDES.find((guide) => guide.id === selectedGuideId) ?? null;
 
   const openGuide = (guide: WeeklyLegalGuide) => {
     setCopiedSummary(false);
-    setSelectedGuide(guide);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setSelectedGuideId(guide.id);
   };
 
   const closeGuide = () => {
     setCopiedSummary(false);
-    setSelectedGuide(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    backToGuides();
   };
 
   const handleCopySummary = async (guide: WeeklyLegalGuide) => {
@@ -330,12 +343,26 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
 
   return (
     <div className="space-y-6">
-      {/* Phase 4D Switcher: 16 Guides vs BCI-Safe Legal Forum Triage */}
-      <div className="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+      {viewTab === null && (
+      <section className="surface-panel p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 className="text-lg sm:text-xl font-bold text-gold-300">
+            {lang === 'kn' ? 'ವಾರದ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿಗಳು & ನಾಗರಿಕ ನೆರವು' : 'Weekly Legal Guidance & Citizen Support'}
+          </h2>
+          <p className="mt-1 text-xs sm:text-sm text-slateMuted leading-relaxed">
+            {lang === 'kn'
+              ? 'ಅಧಿಕೃತ ಕಾಯ್ದೆ ಆಧಾರಿತ ಮಾರ್ಗದರ್ಶನ ಅಥವಾ ಸಂಬಂಧಿತ ಸಹಾಯ ವಿಭಾಗವನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
+              : 'Choose a statutory guide or the citizen-support section you need.'}
+          </p>
+        </div>
+      <div className="no-print hub-spoke-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
         <button
           type="button"
-          onClick={() => setViewTab('guides')}
-          className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${
+          onClick={() => {
+            rememberVisited('guides');
+            setViewTab('guides');
+          }}
+          className={`hub-spoke-card min-h-[104px] p-4 text-left text-xs sm:text-sm font-bold border transition ${
             viewTab === 'guides'
               ? 'bg-gold-500 text-navy-950 border-gold-300 shadow-md shadow-gold-500/20'
               : 'bg-navy-900 text-ivory/85 border-gold-500/25 hover:border-gold-400/50'
@@ -344,11 +371,15 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
           {lang === 'kn'
             ? `ವಾರದ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿಗಳು (${WEEKLY_LEGAL_GUIDES.length})`
             : `Weekly Legal Guides (${WEEKLY_LEGAL_GUIDES.length})`}
+          {lastVisited === 'guides' && <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
         <button
           type="button"
-          onClick={() => setViewTab('triage')}
-          className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${
+          onClick={() => {
+            rememberVisited('triage');
+            setViewTab('triage');
+          }}
+          className={`hub-spoke-card min-h-[104px] p-4 text-left text-xs sm:text-sm font-bold border transition ${
             viewTab === 'triage'
               ? 'bg-gold-500 text-navy-950 border-gold-300 shadow-md shadow-gold-500/20'
               : 'bg-navy-900 text-ivory/85 border-gold-500/25 hover:border-gold-400/50'
@@ -357,11 +388,15 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
           {lang === 'kn'
             ? 'ಯಾವ ವೇದಿಕೆ / ವಕೀಲರ ಅಗತ್ಯ? (Forum Triage & ದಾಖಲೆ ಪಟ್ಟಿ)'
             : 'Which Legal Forum? (Triage & Document Checklist)'}
+          {lastVisited === 'triage' && <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
         <button
           type="button"
-          onClick={() => setViewTab('grievance')}
-          className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${
+          onClick={() => {
+            rememberVisited('grievance');
+            setViewTab('grievance');
+          }}
+          className={`hub-spoke-card min-h-[104px] p-4 text-left text-xs sm:text-sm font-bold border transition ${
             viewTab === 'grievance'
               ? 'bg-gold-500 text-navy-950 border-gold-300 shadow-md shadow-gold-500/20'
               : 'bg-navy-900 text-ivory/85 border-gold-500/25 hover:border-gold-400/50'
@@ -370,11 +405,15 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
           {lang === 'kn'
             ? 'ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ದೂರು ರೂಟರ್ (ಸಕಾಲ • RERA • ಲೋಕಾಯುಕ್ತ)'
             : 'Karnataka Grievance Router (Sakala • RERA • Lokayukta)'}
+          {lastVisited === 'grievance' && <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
         <button
           type="button"
-          onClick={() => setViewTab('post-demise')}
-          className={`min-h-[44px] px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border transition ${
+          onClick={() => {
+            rememberVisited('post-demise');
+            setViewTab('post-demise');
+          }}
+          className={`hub-spoke-card min-h-[104px] p-4 text-left text-xs sm:text-sm font-bold border transition ${
             viewTab === 'post-demise'
               ? 'bg-gold-500 text-navy-950 border-gold-300 shadow-md shadow-gold-500/20'
               : 'bg-navy-900 text-ivory/85 border-gold-500/25 hover:border-gold-400/50'
@@ -383,9 +422,21 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
           {lang === 'kn'
             ? 'ಮರಣಾನಂತರದ ಕುಟುಂಬ ದಾಖಲೆ ಕಿಟ್ (14 ಹಂತ)'
             : 'Post-Demise Family Records Kit (14 Steps)'}
+          {lastVisited === 'post-demise' && <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
       </div>
+      </section>
+      )}
 
+      {viewTab !== null && (
+      <>
+      <button
+        type="button"
+        onClick={backToGuidance}
+        className="hub-spoke-back tactile-press"
+      >
+        {lang === 'kn' ? '← ಹಿಂದಕ್ಕೆ' : '← Back to Legal Guidance'}
+      </button>
       {viewTab === 'triage' ? (
         <ForumTriageCard lang={lang} onOpenAction={onOpenAction} />
       ) : viewTab === 'grievance' ? (
@@ -518,6 +569,8 @@ export function WeeklyGuidesView({ lang, onOpenAction, onOpenStatutory }: Weekly
         </div>
       )}
         </>
+      )}
+      </>
       )}
     </div>
   );

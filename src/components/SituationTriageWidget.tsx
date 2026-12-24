@@ -60,28 +60,28 @@ export function SituationTriageWidget({
     <section
       id="what-happened-triage"
       aria-label={isKn ? 'ನನಗೇನಾಯಿತು? ಕಾನೂನು ಮಾರ್ಗದರ್ಶಕ' : 'What Happened to Me? Situation Triage'}
-      className="surface-panel p-4 sm:p-6 border-gold-500/35 space-y-4 overflow-hidden min-w-0"
+      className="surface-panel home-triage p-4 sm:p-6 border-gold-500/25 space-y-4 overflow-hidden min-w-0"
     >
       {/* Compact Header */}
-      <div className="flex flex-wrap items-start justify-between gap-2.5">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 min-w-0">
         <div className="flex items-start gap-3 min-w-0 flex-1">
-          <div className="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-400/45 flex items-center justify-center shrink-0 mt-0.5">
-            <Compass className="w-5 h-5 text-gold-300" />
+          <div className="w-10 h-10 rounded-2xl bg-gold-500/12 border border-[#B8860B]/35 flex items-center justify-center shrink-0 mt-0.5">
+            <Compass className="w-5 h-5 text-[#B8860B]" />
           </div>
           <div className="min-w-0 flex-1">
-            <h2 className="text-[15px] sm:text-base font-bold text-gold-300 leading-[1.4] break-words">
+            <h2 className={`font-bold text-ivory break-words text-pretty ${isKn ? 'text-[15px] sm:text-[17px] leading-[1.62]' : 'text-[15.5px] sm:text-lg leading-[1.35]'}`}>
               {isKn
                 ? 'ನನಗೇನಾಯಿತು? — 10 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ಸರಿಯಾದ ಕಾನೂನು ದಾರಿ ಹುಡುಕಿ'
                 : 'What Happened to Me? — Find the Right Legal Path in 10 Seconds'}
             </h2>
-            <p className="text-[13px] sm:text-xs text-slateMuted mt-1 leading-[1.65] break-words">
+            <p className={`text-slateMuted mt-1 break-words text-pretty ${isKn ? 'text-[13px] sm:text-[13.5px] leading-[1.68]' : 'text-[13px] sm:text-sm leading-[1.6]'}`}>
               {isKn
                 ? 'ಸಮಸ್ಯೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಕೆಳಗಿನ ಚಿಪ್ ಒತ್ತಿ — ಆಯ್ಕೆ ಮಾಡಿದಾಗ ಮಾತ್ರ ಪೂರ್ಣ ಮಾರ್ಗದರ್ಶನ ತೆರೆಯುತ್ತದೆ.'
                 : 'Type your issue or tap a chip below — step-by-step guidance opens only when you pick a situation.'}
             </p>
           </div>
         </div>
-        <span className="text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 font-semibold shrink-0">
+        <span className="self-start text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 font-semibold shrink-0 leading-[1.45]">
           {isKn ? '100% ಆಫ್‌ಲೈನ್ • ₹0' : '100% Offline • Free'}
         </span>
       </div>
@@ -99,7 +99,7 @@ export function SituationTriageWidget({
                 ? 'ಉದಾ: ಬಾಡಿಗೆ ಡೆಪಾಸಿಟ್, ಪೌತಿ ಖಾತಾ, ಚೆಕ್ ಬೌನ್ಸ್, ಸಾಲ, ನಕಲಿ ಪೊಲೀಸ್, RTI...'
                 : 'Type or speak e.g. rent deposit, pauthi khata, cheque bounce, unpaid loan, RTI...'
             }
-            className="surface-input pl-10 pr-11 text-[13.5px] sm:text-sm"
+            className="surface-input pl-10 pr-11 text-[13.5px] sm:text-sm leading-[1.55]"
           />
           {query && (
             <button
@@ -152,10 +152,10 @@ export function SituationTriageWidget({
                       type="button"
                       aria-pressed={isSelected}
                       onClick={() => toggleSituation(item.id)}
-                      className={`snap-rail-item sm:flex-shrink min-h-[44px] px-3.5 py-2 rounded-xl text-[13px] sm:text-xs font-semibold border whitespace-nowrap sm:whitespace-normal tactile-press ${
+                      className={`triage-chip snap-rail-item sm:flex-shrink min-h-[44px] max-w-full px-3.5 py-2 rounded-full text-[13px] sm:text-[12.5px] font-semibold border whitespace-nowrap sm:whitespace-normal sm:text-left leading-[1.55] tactile-press ${
                         isSelected
-                          ? 'bg-gold-500/20 border-gold-400 text-gold-200 shadow-sm'
-                          : 'bg-navy-950/75 border-ivory/15 text-ivory/90 hover:border-gold-500/45'
+                          ? 'is-selected bg-gold-500/15 border-[#B8860B] text-gold-200 shadow-sm'
+                          : 'bg-navy-950/75 border-ivory/15 text-ivory/90 hover:border-[#B8860B]/55'
                       }`}
                     >
                       {isKn ? item.chipKn : item.chipEn}
@@ -169,7 +169,7 @@ export function SituationTriageWidget({
               />
             </>
           ) : (
-            <p className="text-[13px] sm:text-xs text-amber-200 bg-amber-950/30 border border-amber-500/35 rounded-xl px-3.5 py-2.5 w-full leading-relaxed">
+            <p className={`text-amber-200 bg-amber-950/30 border border-amber-500/35 rounded-xl px-3.5 py-2.5 w-full text-pretty ${isKn ? 'text-[13px] leading-[1.68]' : 'text-[13px] sm:text-xs leading-[1.6]'}`}>
               {isKn
                 ? 'ನಿಖರ ಹೊಂದಾಣಿಕೆ ಸಿಗಲಿಲ್ಲ — ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ 10 ಸನ್ನಿವೇಶಗಳಲ್ಲಿ ಹತ್ತಿರದ್ದನ್ನು ಆರಿಸಿ.'
                 : 'No exact match found — clear the search to browse all 10 everyday legal pathways.'}
@@ -194,7 +194,7 @@ export function SituationTriageWidget({
                   {active.lawBasis}
                 </span>
               </div>
-              <h3 className="text-[15px] sm:text-base font-bold text-ivory leading-[1.4] break-words">
+              <h3 className={`font-bold text-ivory break-words text-pretty ${isKn ? 'text-[15px] sm:text-base leading-[1.62]' : 'text-[15px] sm:text-base leading-[1.4]'}`}>
                 {isKn ? active.headlineKn : active.headlineEn}
               </h3>
             </div>
@@ -228,7 +228,7 @@ export function SituationTriageWidget({
             </div>
           </div>
 
-          <div className="rounded-xl bg-navy-900/90 border border-gold-500/25 px-3.5 py-3 flex items-start gap-2.5 text-[13px] sm:text-xs leading-[1.65]">
+          <div className={`rounded-xl bg-navy-900/90 border border-gold-500/25 px-3.5 py-3 flex items-start gap-2.5 ${isKn ? 'text-[13px] leading-[1.68]' : 'text-[13px] sm:text-xs leading-[1.6]'}`}>
             <Clock className="w-4 h-4 text-gold-300 shrink-0 mt-0.5" />
             <div className="min-w-0">
               <span className="font-bold text-gold-300">
@@ -243,7 +243,7 @@ export function SituationTriageWidget({
               <Scale className="w-3.5 h-3.5" />
               {isKn ? 'ಈಗಲೇ ಮಾಡಬೇಕಾದ 3 ಮುಖ್ಯ ಹೆಜ್ಜೆಗಳು:' : '3 Immediate Actionable Steps:'}
             </div>
-            <ol className="space-y-2 text-[13.5px] sm:text-xs text-ivory/95 list-decimal pl-5 leading-[1.7]">
+            <ol className={`space-y-2 text-ivory/95 list-decimal pl-5 ${isKn ? 'text-[13.5px] leading-[1.7]' : 'text-[13.5px] sm:text-xs leading-[1.62]'}`}>
               {(isKn ? active.stepsKn : active.stepsEn).map((step) => (
                 <li key={step} className="break-words">{step}</li>
               ))}
@@ -254,7 +254,7 @@ export function SituationTriageWidget({
             <button
               type="button"
               onClick={() => triggerTarget(active.primaryAction)}
-              className="btn-gold-luxury px-4 py-2.5 rounded-xl text-[13px] sm:text-xs font-bold inline-flex items-center justify-center gap-1.5"
+              className="btn-gold-luxury w-full sm:w-auto px-4 py-2.5 rounded-full text-[13px] font-bold inline-flex items-center justify-center gap-1.5 text-center"
             >
               <span>{isKn ? active.primaryAction.labelKn : active.primaryAction.labelEn}</span>
               <ArrowRight className="w-4 h-4 shrink-0" />

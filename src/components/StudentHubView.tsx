@@ -32,8 +32,19 @@ import { GLOSSARY_TOTAL_COUNT } from '../data/glossary';
 import { AIBE_MCQ_QUESTIONS } from '../data/studyPracticeData';
 import { AibeTimedQuizPanel, GlossaryFlashcardsPanel } from './StudyPracticePanels';
 import { KjsPracticeHubPanel, MythBusterGamePanel } from './KjsAndMythBusterPanels';
+import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
+import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
 
 type StudentSubTab = 'bare-act' | 'case-briefs' | 'ratio-drills' | 'flashcards' | 'aibe-quiz' | 'kjs-hub' | 'myth-buster';
+const STUDENT_SUBTABS: readonly StudentSubTab[] = [
+  'bare-act',
+  'case-briefs',
+  'ratio-drills',
+  'flashcards',
+  'aibe-quiz',
+  'kjs-hub',
+  'myth-buster'
+];
 
 interface StudentHubViewProps {
   lang: Lang;
@@ -41,7 +52,13 @@ interface StudentHubViewProps {
 
 export function StudentHubView({ lang }: StudentHubViewProps) {
   const isKn = lang === 'kn';
-  const [subTab, setSubTab] = useState<StudentSubTab>('bare-act');
+  const [subTab, setSubTab, returnToHub] = useNyayaHistoryValue('studyModule', STUDENT_SUBTABS);
+  const [lastVisited, rememberVisited] = useLastVisitedHubItem('nyaya-last-study', STUDENT_SUBTABS);
+
+  const openModule = (module: StudentSubTab) => {
+    rememberVisited(module);
+    setSubTab(module);
+  };
 
   // Bare Act Comparator state
   const [bareCategory, setBareCategory] = useState<BareActCategory | 'all'>('all');
@@ -71,6 +88,8 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
 
   return (
     <section className="space-y-6">
+      {!subTab && (
+      <>
       {/* Header Banner */}
       <div className="rounded-2xl border border-gold-500/25 bg-navy-900/80 p-4 sm:p-5 space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -120,15 +139,14 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
         </div>
 
         {/* Sub-Navigation Pills */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 pt-1">
+        <div
+          data-script={isKn ? 'kn' : 'en'}
+          className="student-hub-tabs grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2 pt-1 items-stretch"
+        >
           <button
             type="button"
-            onClick={() => setSubTab('bare-act')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition border ${
-              subTab === 'bare-act'
-                ? 'bg-gold-500 text-navy-950 border-gold-400'
-                : 'bg-navy-950/60 text-ivory/85 border-gold-500/20 hover:border-gold-400/50'
-            }`}
+            onClick={() => openModule('bare-act')}
+            className={`student-hub-tab ${subTab === 'bare-act' ? 'is-active' : ''}`}
           >
             <Scale className="w-4 h-4" />
             <span>
@@ -136,16 +154,13 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `ಬೇರ್ ಆಕ್ಟ್ ತುಲನೆ (${BARE_ACT_COMPARISONS.length})`
                 : `Bare Act Comparator (${BARE_ACT_COMPARISONS.length})`}
             </span>
+            {lastVisited === 'bare-act' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
 
           <button
             type="button"
-            onClick={() => setSubTab('case-briefs')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition border ${
-              subTab === 'case-briefs'
-                ? 'bg-gold-500 text-navy-950 border-gold-400'
-                : 'bg-navy-950/60 text-ivory/85 border-gold-500/20 hover:border-gold-400/50'
-            }`}
+            onClick={() => openModule('case-briefs')}
+            className={`student-hub-tab ${subTab === 'case-briefs' ? 'is-active' : ''}`}
           >
             <BookOpen className="w-4 h-4" />
             <span>
@@ -153,16 +168,13 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `ಕೇಸ್ ಬ್ರೀಫ್‌ಗಳು (${GUIDED_CASE_BRIEFS.length})`
                 : `Guided Case Briefs (${GUIDED_CASE_BRIEFS.length})`}
             </span>
+            {lastVisited === 'case-briefs' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
 
           <button
             type="button"
-            onClick={() => setSubTab('ratio-drills')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition border ${
-              subTab === 'ratio-drills'
-                ? 'bg-gold-500 text-navy-950 border-gold-400'
-                : 'bg-navy-950/60 text-ivory/85 border-gold-500/20 hover:border-gold-400/50'
-            }`}
+            onClick={() => openModule('ratio-drills')}
+            className={`student-hub-tab ${subTab === 'ratio-drills' ? 'is-active' : ''}`}
           >
             <Award className="w-4 h-4" />
             <span>
@@ -170,16 +182,13 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `Ratio vs. Obiter ಅಭ್ಯಾಸ (${RATIO_OBITER_DRILLS.length})`
                 : `Ratio vs. Obiter Drills (${RATIO_OBITER_DRILLS.length})`}
             </span>
+            {lastVisited === 'ratio-drills' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
 
           <button
             type="button"
-            onClick={() => setSubTab('flashcards')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition border ${
-              subTab === 'flashcards'
-                ? 'bg-gold-500 text-navy-950 border-gold-400'
-                : 'bg-navy-950/60 text-ivory/85 border-gold-500/20 hover:border-gold-400/50'
-            }`}
+            onClick={() => openModule('flashcards')}
+            className={`student-hub-tab ${subTab === 'flashcards' ? 'is-active' : ''}`}
           >
             <Layers className="w-4 h-4" />
             <span>
@@ -187,16 +196,13 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `Flashcards (${GLOSSARY_TOTAL_COUNT})`
                 : `Flashcards (${GLOSSARY_TOTAL_COUNT})`}
             </span>
+            {lastVisited === 'flashcards' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
 
           <button
             type="button"
-            onClick={() => setSubTab('aibe-quiz')}
-            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition border ${
-              subTab === 'aibe-quiz'
-                ? 'bg-gold-500 text-navy-950 border-gold-400'
-                : 'bg-navy-950/60 text-ivory/85 border-gold-500/20 hover:border-gold-400/50'
-            }`}
+            onClick={() => openModule('aibe-quiz')}
+            className={`student-hub-tab ${subTab === 'aibe-quiz' ? 'is-active' : ''}`}
           >
             <ClipboardCheck className="w-4 h-4" />
             <span>
@@ -204,34 +210,43 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 ? `AIBE MCQ ಕ್ವಿಜ್ (${AIBE_MCQ_QUESTIONS.length})`
                 : `AIBE MCQ Quiz (${AIBE_MCQ_QUESTIONS.length})`}
             </span>
+            {lastVisited === 'aibe-quiz' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
           </button>
         <button
           type="button"
-          onClick={() => setSubTab('kjs-hub')}
-          className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11.5px] sm:text-xs font-semibold border transition text-center leading-tight ${
-            subTab === 'kjs-hub'
-              ? 'bg-gold-500 text-navy-950 border-gold-400 shadow'
-              : 'bg-navy-900/70 text-ivory/85 border-gold-500/20 hover:border-gold-400/50'
-          }`}
+          onClick={() => openModule('kjs-hub')}
+          className={`student-hub-tab ${subTab === 'kjs-hub' ? 'is-active' : ''}`}
         >
           <Gavel className="w-4 h-4" />
           <span>{isKn ? 'KJS ಕನ್ನಡ ಹಬ್' : 'KJS Kannada Hub'}</span>
+          {lastVisited === 'kjs-hub' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
 
         <button
           type="button"
-          onClick={() => setSubTab('myth-buster')}
-          className={`w-full inline-flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 text-[11.5px] sm:text-xs font-semibold border transition text-center leading-tight ${
-            subTab === 'myth-buster'
-              ? 'bg-gold-500 text-navy-950 border-gold-400 shadow'
-              : 'bg-navy-900/70 text-ivory/85 border-gold-500/20 hover:border-gold-400/50'
-          }`}
+          onClick={() => openModule('myth-buster')}
+          className={`student-hub-tab ${subTab === 'myth-buster' ? 'is-active' : ''}`}
         >
           <Sparkles className="w-4 h-4" />
-          <span>{isKn ? '50+ Myth-Buster ಆಟ' : '50+ Myth-Buster Game'}</span>
+          <span>
+            50+ <span className="whitespace-nowrap">Myth-Buster</span>{isKn ? ' ಆಟ' : ' Game'}
+          </span>
+          {lastVisited === 'myth-buster' && <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>}
         </button>
         </div>
       </div>
+      </>
+      )}
+
+      {subTab && subTab !== 'myth-buster' && (
+        <button
+          type="button"
+          onClick={returnToHub}
+          className="student-hub-back tactile-press min-h-[52px] w-full sm:w-auto inline-flex items-center justify-center rounded-2xl px-5 py-3 text-sm sm:text-base font-bold"
+        >
+          {isKn ? '← ಅಧ್ಯಯನ ಕೇಂದ್ರಕ್ಕೆ ಹಿಂತಿರುಗಿ' : '← Back to Study Hub'}
+        </button>
+      )}
 
       {/* TAB 1: BARE ACT COMPARATOR */}
       {subTab === 'bare-act' && (
@@ -282,14 +297,15 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
               {filteredBareActs.map((item) => (
                 <article
                   key={item.id}
-                  className="rounded-2xl border border-gold-500/20 bg-navy-900/70 p-5 space-y-4"
+                  data-script={isKn ? 'kn' : 'en'}
+                  className="student-hub-comparison-card rounded-2xl border p-5 sm:p-6 space-y-5"
                 >
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <h2 className="text-lg font-semibold text-gold-300">
+                      <h2 className="student-hub-comparison-title text-lg sm:text-xl font-bold">
                         {isKn ? item.topicKn : item.topicEn}
                       </h2>
-                      <p className="text-xs text-slateMuted mt-0.5">
+                      <p className="student-hub-comparison-subtitle text-xs sm:text-sm mt-1">
                         {isKn ? item.topicEn : item.topicKn}
                       </p>
                     </div>
@@ -305,43 +321,43 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                   </div>
 
                   {/* Side-by-side Old vs New */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-amber-500/25 bg-navy-950/70 p-4 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-amber-300">{item.oldAct}</span>
-                        <span className="font-mono text-amber-200">{item.oldSection}</span>
+                  <div className="student-hub-act-grid grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="student-hub-act-panel student-hub-act-old rounded-xl border p-4 sm:p-5 space-y-2.5">
+                      <div className="student-hub-act-heading flex items-center justify-between gap-3 text-xs">
+                        <span className="student-hub-act-name font-semibold">{item.oldAct}</span>
+                        <span className="student-hub-act-ref font-mono">{item.oldSection}</span>
                       </div>
-                      <p className="text-sm text-ivory/85 leading-relaxed">
+                      <p className="student-hub-act-summary text-sm leading-relaxed">
                         {isKn ? item.oldTextSummaryKn : item.oldTextSummaryEn}
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-4 space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-emerald-300">{item.newAct}</span>
-                        <span className="font-mono text-emerald-200">{item.newSection}</span>
+                    <div className="student-hub-act-panel student-hub-act-new rounded-xl border p-4 sm:p-5 space-y-2.5">
+                      <div className="student-hub-act-heading flex items-center justify-between gap-3 text-xs">
+                        <span className="student-hub-act-name font-semibold">{item.newAct}</span>
+                        <span className="student-hub-act-ref font-mono">{item.newSection}</span>
                       </div>
-                      <p className="text-sm text-ivory/90 leading-relaxed">
+                      <p className="student-hub-act-summary text-sm leading-relaxed">
                         {isKn ? item.newTextSummaryKn : item.newTextSummaryEn}
                       </p>
                     </div>
                   </div>
 
                   {/* Key Shift & Exam Note */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                    <div className="rounded-xl bg-navy-950/50 border border-gold-500/15 p-3">
-                      <strong className="text-gold-300 block mb-1">
+                  <div className="student-hub-insight-grid grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                    <div className="student-hub-insight student-hub-insight-shift rounded-xl border p-4">
+                      <strong className="student-hub-insight-label block mb-1.5">
                         {isKn ? 'ಪ್ರಮುಖ ಬದಲಾವಣೆ (Key Shift)' : 'Key Statutory Shift'}
                       </strong>
-                      <p className="text-ivory/80 leading-relaxed">
+                      <p className="student-hub-insight-text leading-relaxed">
                         {isKn ? item.keyShiftKn : item.keyShiftEn}
                       </p>
                     </div>
-                    <div className="rounded-xl bg-navy-950/50 border border-gold-500/15 p-3">
-                      <strong className="text-gold-300 block mb-1">
+                    <div className="student-hub-insight student-hub-insight-applicability rounded-xl border p-4">
+                      <strong className="student-hub-insight-label block mb-1.5">
                         {isKn ? 'ಪರೀಕ್ಷಾ / ಅನ್ವಯಿಕ ಸೂಚನೆ' : 'Exam & Applicability Takeaway'}
                       </strong>
-                      <p className="text-ivory/80 leading-relaxed">
+                      <p className="student-hub-insight-text leading-relaxed">
                         {isKn ? item.examTakeawayKn : item.examTakeawayEn}
                       </p>
                     </div>
@@ -659,14 +675,18 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
 
       {subTab === 'kjs-hub' && <KjsPracticeHubPanel lang={lang} />}
 
-      {subTab === 'myth-buster' && <MythBusterGamePanel lang={lang} />}
+      {subTab === 'myth-buster' && (
+        <MythBusterGamePanel lang={lang} onBackToHub={returnToHub} />
+      )}
 
       {/* Educational Disclaimer Footer */}
+      {subTab && subTab !== 'myth-buster' && (
       <div className="rounded-xl border border-gold-500/15 bg-navy-900/50 p-4 text-xs text-slateMuted leading-relaxed">
         {isKn
           ? 'ಶೈಕ್ಷಣಿಕ ಸೂಚನೆ: ಈ ಅಧ್ಯಯನ ಕೇಂದ್ರವು ಕಾನೂನು ವಿದ್ಯಾರ್ಥಿಗಳು ಮತ್ತು ನಾಗರಿಕರ ಅರಿವಿಗಾಗಿ ರೂಪಿಸಲಾಗಿದೆ. ಪರೀಕ್ಷೆ ಅಥವಾ ನ್ಯಾಯಾಲಯದ ಉಲ್ಲೇಖಕ್ಕಾಗಿ ಯಾವಾಗಲೂ ಅಧಿಕೃತ India Code ಮೂಲ ಕಾಯ್ದೆ ಮತ್ತು ಪೂರ್ಣ ಸುಪ್ರೀಂ ಕೋರ್ಟ್ ತೀರ್ಪನ್ನು ಪರಿಶೀಲಿಸಿ.'
           : 'Educational Notice: This study hub is designed for legal literacy and academic revision. Always verify primary bare acts on India Code and full reported judgments for court or exam citations.'}
       </div>
+      )}
     </section>
   );
 }
