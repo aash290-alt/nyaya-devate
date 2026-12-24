@@ -253,7 +253,7 @@ export function KycCompliancePanels({ lang }: { lang: Lang }) {
             <div className="text-slateMuted pt-1">
               {isKn
                 ? 'ಸ್ಥಳ: ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, ಭಾರತ • ಕಾರ್ಯಾವಧಿ: ಸೋಮವಾರ–ಶನಿವಾರ, ಬೆಳಿಗ್ಗೆ 10:00 – ಸಂಜೆ 6:00 IST'
-                : 'Location: Bengaluru, Karnataka, India • Support Hours: Mon–Sat, 10:00 AM – 6:00 PM IST'}
+                : 'Operated by: Vishwanath S.N | Address: G.K.M Hall, Near Vaikunta Baliga College Road, Shivalli Village, Kunjibettu, Udupi - 576102, Karnataka | Email-only support • Support Hours: Mon–Sat, 10:00 AM – 6:00 PM IST'}
             </div>
           </div>
 

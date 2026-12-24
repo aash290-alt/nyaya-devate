@@ -1021,7 +1021,7 @@ export default function App() {
                     {lang === 'kn' ? 'ಕಾನೂನು ಶಬ್ದಕೋಶ' : 'Glossary'}
                   </button>
                   <button type="button" onClick={() => navigateTo('legal')} className="hover:underline">
-                    {lang === 'kn' ? 'ಗೌಪ್ಯತೆ (DPDP) & ನಿಯಮಗಳು' : 'DPDP Privacy & Terms'}
+                    {lang === 'kn' ? 'ಗೌಪ್ಯತೆ (DPDP) & ನಿಯಮಗಳು' : 'Privacy, Terms, Refund & Contact'}
                   </button>
                   <button type="button" onClick={() => setHelplineOpen(true)} className="hover:underline">
                     {lang === 'kn' ? 'ತುರ್ತು ಸಂಖ್ಯೆಗಳು' : 'Helplines'}
