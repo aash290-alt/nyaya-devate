@@ -238,8 +238,8 @@ export function RazorpayCheckoutBox({
     <div className="rounded-2xl bg-gradient-to-br from-gold-500/12 via-navy-900/95 to-navy-950 border border-gold-400/40 p-3.5 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-xs font-bold text-gold-300 flex items-center gap-1.5">
-            <CreditCard className="w-3.5 h-3.5" />
+          <p className="text-xs font-bold text-gold-300 flex items-start gap-1.5">
+            <CreditCard className="w-3.5 h-3.5 shrink-0 mt-0.5" />
             {isKn
               ? `₹${ANNUAL_PLAN_INR}/ವರ್ಷ ಪಾಸ್ — ತಕ್ಷಣ ಆನ್‌ಲೈನ್ ಪಾವತಿಸಿ (UPI / Card)`
               : `₹${ANNUAL_PLAN_INR}/Year Pass — Pay Instantly Online (UPI / Card)`}
@@ -322,7 +322,7 @@ export function RazorpayCheckoutBox({
                 </>
               ) : (
                 <>
-                  <CreditCard className="w-3.5 h-3.5" />
+                  <CreditCard className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                   {isKn ? `₹${ANNUAL_PLAN_INR} ಪಾವತಿಸಿ (Razorpay)` : `Pay ₹${ANNUAL_PLAN_INR} via Razorpay`}
                 </>
               )}

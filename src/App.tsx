@@ -19,7 +19,10 @@ import {
   Copy,
   Check,
   Sun,
-  Moon
+  Moon,
+  Calculator,
+  GraduationCap,
+  CreditCard
 } from 'lucide-react';
 import {
   BRAND,
@@ -57,6 +60,7 @@ import { StatutoryContextBar, StatutoryExcerptModal } from './components/Statuto
 import { MobileBottomNav, type NavTab } from './components/MobileBottomNav';
 import { EmergencySosSheet } from './components/EmergencySosSheet';
 import { FloatingNavDock } from './components/FloatingNavDock';
+import { CollapsibleSection } from './components/CollapsibleSection';
 
 const CONTACT_EMAIL = 'nyayadevate@gmail.com';
 const THEME_STORAGE_KEY = 'nyaya-devate-theme';
@@ -77,9 +81,9 @@ export default function App() {
   const [lang, setLang] = useState<Lang>('kn');
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
-      return localStorage.getItem(THEME_STORAGE_KEY) === 'light' ? 'light' : 'dark';
+      return localStorage.getItem(THEME_STORAGE_KEY) === 'dark' ? 'dark' : 'light';
     } catch {
-      return 'dark';
+      return 'light';
     }
   });
   const initialPath = typeof window !== 'undefined' ? window.location.pathname : '/';
@@ -223,6 +227,13 @@ export default function App() {
   const openWizard = (id: WizardId) => {
     setActiveWizard(id);
     navigateTo('wizards');
+  };
+
+  const openPassSection = () => {
+    navigateTo('legal');
+    window.setTimeout(() => {
+      document.getElementById('subscription-verify-receipt')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 200);
   };
 
   const handleCopyEmail = async () => {
@@ -769,6 +780,102 @@ export default function App() {
                 onOpenKit={openKit}
               />
 
+              {/* Stitch 3-Second Quick Hub: 4 Distinct Pastel-Tinted Core Cards + Compact ₹99 Pass Banner */}
+              <section id="stitch-core-grid" className="space-y-3.5" aria-label={lang === 'kn' ? 'ಮುಖ್ಯ ಕಾನೂನು ಸೇವೆಗಳು' : 'Core legal services'}>
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('wizards')}
+                    className="stitch-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 tactile-press"
+                  >
+                    <div className="w-10 h-10 rounded-xl stitch-tint-draft flex items-center justify-center shrink-0">
+                      <FileText className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
+                        {lang === 'kn' ? 'ದಾಖಲೆ & ಪತ್ರ ಬರೆಯಿರಿ' : 'Draft Letters & Notices'}
+                      </h3>
+                      <p className="text-[12px] text-slateMuted leading-snug">
+                        {lang === 'kn' ? '11 ರೆಡಿಮೇಡ್ ಮಾದರಿಗಳು' : '11 ready templates'}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => openTool('calculators')}
+                    className="stitch-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 tactile-press"
+                  >
+                    <div className="w-10 h-10 rounded-xl stitch-tint-calc flex items-center justify-center shrink-0">
+                      <Calculator className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
+                        {lang === 'kn' ? 'ಉಚಿತ ಕ್ಯಾಲ್ಕುಲೇಟರ್' : 'Free Calculators'}
+                      </h3>
+                      <p className="text-[12px] text-slateMuted leading-snug">
+                        {lang === 'kn' ? 'ಸ್ಟ್ಯಾಂಪ್ ಡ್ಯೂಟಿ, ಲಿಮಿಟೇಶನ್' : 'Stamp Duty, Limitation'}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('study')}
+                    className="stitch-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 tactile-press"
+                  >
+                    <div className="w-10 h-10 rounded-xl stitch-tint-study flex items-center justify-center shrink-0">
+                      <GraduationCap className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
+                        {lang === 'kn' ? 'ಕಾನೂನು ಅಧ್ಯಯನ & AIBE' : 'Law Study & AIBE Quiz'}
+                      </h3>
+                      <p className="text-[12px] text-slateMuted leading-snug">
+                        {lang === 'kn' ? '500 ಪದಕೋಶ + ಮಾಕ್ ಟೆಸ್ಟ್' : '500 glossary + mock tests'}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => navigateTo('vault')}
+                    className="stitch-card rounded-2xl p-4 text-left flex flex-col justify-between gap-3 transition hover:-translate-y-0.5 tactile-press"
+                  >
+                    <div className="w-10 h-10 rounded-xl stitch-tint-vault flex items-center justify-center shrink-0">
+                      <Lock className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1 min-w-0">
+                      <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
+                        {lang === 'kn' ? 'ಖಾಸಗಿ ಕೇಸ್ ವಾಲ್ಟ್' : 'Private Case Vault'}
+                      </h3>
+                      <p className="text-[12px] text-slateMuted leading-snug">
+                        {lang === 'kn' ? '100% ಆಫ್‌ಲೈನ್ ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ' : '100% offline on your phone'}
+                      </p>
+                    </div>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={openPassSection}
+                  className="w-full stitch-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3 text-left transition hover:-translate-y-0.5 tactile-press"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-gold-500 text-navy-950 text-[11px] font-bold shrink-0">
+                      <CreditCard className="w-3 h-3 shrink-0" />
+                      {lang === 'kn' ? '₹99/ವರ್ಷ' : '₹99/yr'}
+                    </span>
+                    <span className="text-[12.5px] sm:text-xs font-medium text-ivory leading-snug">
+                      {lang === 'kn'
+                        ? '₹0 ಉಚಿತ ಸಾಧನಗಳು • Word (.DOCX) & ಅನಿಯಮಿತ ವಾಲ್ಟ್‌ಗಾಗಿ ₹99/ವರ್ಷ ಪಾಸ್ ವಿವರ ನೋಡಿ'
+                        : '₹0 Free Tools • Compare & upgrade to ₹99/year Pass for Word (.DOCX) & Unlimited Vault'}
+                    </span>
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-gold-400 shrink-0" />
+                </button>
+              </section>
+
               <section className="space-y-4">
                 <div className="gold-divider" />
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
@@ -844,7 +951,16 @@ export default function App() {
               {/* WhatsApp Kannada Rights Card Studio (Collapsed by default) */}
               <RightsCardStudioPanel lang={lang} />
 
-              {/* Institutional Trust Guarantees Bar */}
+                            <CollapsibleSection
+                id="home-full-directory"
+                lang={lang}
+                icon={<Wrench className="w-4 h-4 text-gold-300" />}
+                title={lang === 'kn' ? 'ಎಲ್ಲಾ 17+ ಸಾಧನಗಳು, ದಾಖಲೆ ಪಟ್ಟಿ & ಭರವಸೆಗಳು' : 'Explore All 17+ Tools, Wizards & Guarantees'}
+                subtitle={lang === 'kn' ? '6 ಉಚಿತ ಕಾನೂನು ಸಾಧನಗಳು, 11 ದಾಖಲೆ Wizards ಮತ್ತು 5 ಮೂಲಭೂತ ಪ್ರಶ್ನೆಗಳನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.' : 'Tap to expand the full directory of 6 tools, 11 document wizards, and platform guarantees.'}
+                badge={lang === 'kn' ? '17+ ಮಾಡ್ಯೂಲ್' : '17+ Modules'}
+              >
+                <div className="space-y-6">
+{/* Institutional Trust Guarantees Bar */}
               <section
                 aria-label={lang === 'kn' ? 'ನಂಬಿಕೆಯ ಮಾನದಂಡಗಳು' : 'Institutional Guarantees'}
                 className="surface-panel px-5 py-5"
@@ -986,6 +1102,8 @@ export default function App() {
                   ))}
                 </div>
               </section>
+                </div>
+              </CollapsibleSection>
             </>
           )}
         </div>
