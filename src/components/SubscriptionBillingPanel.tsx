@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { RazorpayCheckoutBox } from './RazorpayCheckoutBox';
 import {
   CheckCircle2,
   Copy,
@@ -168,6 +169,15 @@ export function SubscriptionBillingPanel({ lang }: { lang: Lang }) {
     >
       <div className="grid lg:grid-cols-2 gap-5">
         <div className="no-print rounded-2xl bg-navy-950/65 border border-ivory/10 p-4 space-y-3.5">
+          <RazorpayCheckoutBox
+            lang={lang}
+            serverVerified={serverVerified}
+            onVerifiedPass={(verified, token) => {
+              setReceipt(verified);
+              setSignedTokenInput(token);
+              setErrorMsg(null);
+            }}
+          />
           {/* Verification Mode Switch */}
           <div className="flex flex-wrap gap-2">
             <button
