@@ -252,7 +252,7 @@ export function KycCompliancePanels({ lang }: { lang: Lang }) {
             </a>
             <div className="text-slateMuted pt-1">
               {isKn
-                ? 'ಸ್ಥಳ: ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, ಭಾರತ • ಕಾರ್ಯಾವಧಿ: ಸೋಮವಾರ–ಶನಿವಾರ, ಬೆಳಿಗ್ಗೆ 10:00 – ಸಂಜೆ 6:00 IST'
+                ? 'ನಿರ್ವಹಣೆ: ವಿಶ್ವನಾಥ್ ಎಸ್.ಎನ್ (Vishwanath S.N) | ವಿಳಾಸ: ಜಿ.ಕೆ.ಎಂ ಹಾಲ್, ವೈಕುಂಠ ಬಾಳಿಗಾ ಕಾಲೇಜು ರಸ್ತೆ ಹತ್ತಿರ, ಶಿವಳ್ಳಿ ಗ್ರಾಮ, ಕುಂಜಿಬೆಟ್ಟು, ಉಡುಪಿ - 576102, ಕರ್ನಾಟಕ | ಇಮೇಲ್ ಸಪೋರ್ಟ್ ಮಾತ್ರ • ಕಾರ್ಯಾವಧಿ: ಸೋಮವಾರ–ಶನಿವಾರ, ಬೆಳಿಗ್ಗೆ 10:00 – ಸಂಜೆ 6:00 IST'
                 : 'Operated by: Vishwanath S.N | Address: G.K.M Hall, Near Vaikunta Baliga College Road, Shivalli Village, Kunjibettu, Udupi - 576102, Karnataka | Email-only support • Support Hours: Mon–Sat, 10:00 AM – 6:00 PM IST'}
             </div>
           </div>
