@@ -48,9 +48,9 @@ export function resolveSeoRouteFromPath(pathname: string): SeoRouteEntry | null 
 
 export function findCanonicalSeoRoute(state: {
   tab: SeoTabId;
-  activeTool: ToolId;
-  activeWizard: WizardId;
-  activeKit: Phase2ModuleId;
+  activeTool: ToolId | null;
+  activeWizard: WizardId | null;
+  activeKit: Phase2ModuleId | null;
   currentPath?: string;
 }): SeoRouteEntry {
   if (state.currentPath) {
@@ -63,15 +63,15 @@ export function findCanonicalSeoRoute(state: {
     }
   }
 
-  if (state.tab === 'tools') {
+  if (state.tab === 'tools' && state.activeTool) {
     const match = SEO_ROUTES.find((r) => r.tab === 'tools' && r.toolId === state.activeTool);
     if (match) return match;
   }
-  if (state.tab === 'wizards') {
+  if (state.tab === 'wizards' && state.activeWizard) {
     const match = SEO_ROUTES.find((r) => r.tab === 'wizards' && r.wizardId === state.activeWizard);
     if (match) return match;
   }
-  if (state.tab === 'kits') {
+  if (state.tab === 'kits' && state.activeKit) {
     const match = SEO_ROUTES.find((r) => r.tab === 'kits' && r.kitId === state.activeKit);
     if (match) return match;
   }

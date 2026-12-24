@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import {
   Gavel,
-  Sparkles,
   CheckCircle2,
   XCircle,
   RotateCcw,
   Search,
   BookOpen,
   Trophy,
-  Flame,
   Shuffle,
-  Target
 } from 'lucide-react';
 import type { Lang } from '../i18n/config';
+import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
 import {
   KJS_PRELIMS_MCQS,
   KJS_TRANSLATION_DRILLS,
@@ -20,10 +18,15 @@ import {
   filterLegalMyths,
   type MythCategory
 } from '../data/kjsAndMythBusterData';
+import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
+
+const KJS_MODES = ['prelims', 'mains'] as const;
+const MYTH_VIEWS = ['game', 'library'] as const;
 
 export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
   const isKn = lang === 'kn';
-  const [mode, setMode] = useState<'prelims' | 'mains'>('prelims');
+  const [mode, setMode, backToKjsHub] = useNyayaHistoryValue('kjsMode', KJS_MODES);
+  const [lastVisitedMode, rememberMode] = useLastVisitedHubItem('nyaya-last-kjs-mode', KJS_MODES);
   const [answers, setAnswers] = useState<Record<string, number>>({});
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
 
@@ -32,8 +35,8 @@ export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
 
   return (
     <div className="space-y-5">
-      <div className="surface-panel p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      {mode === null ? (
+        <div className="surface-panel p-5 sm:p-6 space-y-4">
           <div className="space-y-1">
             <h3 className="flex items-center gap-2 text-base sm:text-lg font-bold text-gold-300">
               <Gavel className="w-5 h-5 text-gold-400 shrink-0" />
@@ -47,34 +50,46 @@ export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
                 : 'Prelims MCQ practice + Mains Legal Kannada translation drills (100% offline).'}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="hub-spoke-grid grid grid-cols-2 gap-3">
             <button
               type="button"
-              aria-pressed={mode === 'prelims'}
-              onClick={() => setMode('prelims')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
-                mode === 'prelims'
-                  ? 'bg-gold-500 text-navy-950 border-gold-300'
-                  : 'bg-navy-950/75 text-ivory/85 border-gold-500/25'
-              }`}
+              onClick={() => {
+                rememberMode('prelims');
+                setMode('prelims');
+              }}
+              className="hub-spoke-card min-h-[104px] flex flex-col justify-center gap-2 p-4 text-left font-bold"
             >
-              {isKn ? `ಪ್ರಿಲಿಮ್ಸ್ MCQ (${KJS_PRELIMS_MCQS.length})` : `Prelims MCQs (${KJS_PRELIMS_MCQS.length})`}
+              <span>{isKn ? `ಪ್ರಿಲಿಮ್ಸ್ MCQ (${KJS_PRELIMS_MCQS.length})` : `Prelims MCQs (${KJS_PRELIMS_MCQS.length})`}</span>
+              <span className="text-xs font-medium opacity-75">
+                {isKn ? 'ಬಹು ಆಯ್ಕೆ ಪ್ರಶ್ನೆಗಳ ಅಭ್ಯಾಸ' : 'Practice multiple-choice questions'}
+              </span>
+              {lastVisitedMode === 'prelims' && (
+                <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>
+              )}
             </button>
             <button
               type="button"
-              aria-pressed={mode === 'mains'}
-              onClick={() => setMode('mains')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${
-                mode === 'mains'
-                  ? 'bg-gold-500 text-navy-950 border-gold-300'
-                  : 'bg-navy-950/75 text-ivory/85 border-gold-500/25'
-              }`}
+              onClick={() => {
+                rememberMode('mains');
+                setMode('mains');
+              }}
+              className="hub-spoke-card min-h-[104px] flex flex-col justify-center gap-2 p-4 text-left font-bold"
             >
               {isKn ? 'ಮೇನ್ಸ್ ಕನ್ನಡ ಭಾಷಾಂತರ' : 'Mains Translation'}
+              <span className="text-xs font-medium opacity-75">
+                {isKn ? 'ಕನ್ನಡ ಕಾನೂನು ಪದಗಳ ಭಾಷಾಂತರ ಡ್ರಿಲ್‌ಗಳು' : 'Legal Kannada translation drills'}
+              </span>
+              {lastVisitedMode === 'mains' && (
+                <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>
+              )}
             </button>
           </div>
         </div>
-
+      ) : (
+        <>
+        <button type="button" onClick={backToKjsHub} className="hub-spoke-back tactile-press">
+          {isKn ? '← KJS ಅಭ್ಯಾಸ ಹಬ್‌ಗೆ ಹಿಂತಿರುಗಿ' : '← Back to KJS Practice Hub'}
+        </button>
         {mode === 'prelims' && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gold-500/20 text-xs">
             <div className="flex items-center gap-3">
@@ -97,7 +112,8 @@ export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
             )}
           </div>
         )}
-      </div>
+        </>
+      )}
 
       {mode === 'prelims' ? (
         <div className="space-y-4">
@@ -152,7 +168,7 @@ export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
             );
           })}
         </div>
-      ) : (
+      ) : mode === 'mains' ? (
         <div className="grid md:grid-cols-2 gap-4">
           {KJS_TRANSLATION_DRILLS.map((d) => {
             const open = Boolean(revealedIds[d.id]);
@@ -187,7 +203,7 @@ export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
             );
           })}
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
@@ -202,9 +218,15 @@ const MYTH_CATEGORIES: Array<{ id: MythCategory | 'all'; kn: string; en: string 
   { id: 'rights-traffic', kn: 'RTI & ನಾಗರಿಕ ಹಕ್ಕು', en: 'RTI & Traffic' }
 ];
 
-export function MythBusterGamePanel({ lang }: { lang: Lang }) {
+export function MythBusterGamePanel({
+  lang,
+  onBackToHub
+}: {
+  lang: Lang;
+  onBackToHub: () => void;
+}) {
   const isKn = lang === 'kn';
-  const [view, setView] = useState<'game' | 'library'>('game');
+  const [view, setView, returnToGame] = useNyayaHistoryValue('mythView', MYTH_VIEWS, 'game');
 
   // Rapid-Fire Game state
   const [gameIdx, setGameIdx] = useState(0);
@@ -258,186 +280,128 @@ export function MythBusterGamePanel({ lang }: { lang: Lang }) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="surface-panel p-5 sm:p-6 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="space-y-1">
-            <h3 className="flex items-center gap-2 text-base sm:text-lg font-bold text-gold-300">
-              <Sparkles className="w-5 h-5 text-gold-400 shrink-0" />
-              {isKn
-                ? 'ಇಂಟರಾಕ್ಟಿವ್ ಕಾನೂನು ಆಟ & 52 Myth-Busters'
-                : 'Interactive Law Game & 52 Legal Myth-Busters'}
-            </h3>
-            <p className="text-xs text-slateMuted">
-              {isKn
-                ? 'ಜನಸಾಮಾನ್ಯರಲ್ಲಿರುವ 52 ಕಾನೂನು ತಪ್ಪು ಕಲ್ಪನೆಗಳನ್ನು ಆಟದ ಮೂಲಕ ಮತ್ತು ಹುಡುಕಾಟದ ಮೂಲಕ ತಿಳಿಯಿರಿ.'
-                : 'Test your legal instincts with Myth vs. Fact rapid-fire or browse all 52 statutory truths.'}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              aria-pressed={view === 'game'}
-              onClick={() => setView('game')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${
-                view === 'game'
-                  ? 'bg-gold-500 text-navy-950 border-gold-300 shadow'
-                  : 'bg-navy-950/75 text-ivory/85 border-gold-500/25 hover:border-gold-400/50'
-              }`}
-            >
-              {isKn ? 'ಮಿಥ್ಯೆ ಅಥವಾ ಸತ್ಯ? (ಆಟ)' : 'Myth or Fact? (Game)'}
-            </button>
-            <button
-              type="button"
-              aria-pressed={view === 'library'}
-              onClick={() => setView('library')}
-              className={`px-4 py-2 rounded-xl text-xs font-bold border transition ${
-                view === 'library'
-                  ? 'bg-gold-500 text-navy-950 border-gold-300 shadow'
-                  : 'bg-navy-950/75 text-ivory/85 border-gold-500/25 hover:border-gold-400/50'
-              }`}
-            >
-              {isKn ? 'ಎಲ್ಲಾ 52 ಪಟ್ಟಿ' : 'Browse All 52'}
-            </button>
-          </div>
+    <div className={view === 'game' ? 'myth-game-viewport min-h-[calc(100dvh-110px)] flex flex-col gap-3' : 'space-y-4'}>
+      {view === 'library' && (
+        <div className="surface-panel p-4 flex flex-wrap items-center justify-between gap-3">
+          <button type="button" onClick={returnToGame} className="hub-spoke-back tactile-press">
+            {isKn ? '← ಆಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : '← Back to Game'}
+          </button>
+          <h3 className="text-sm sm:text-base font-bold text-gold-300">
+            {isKn ? '52 Myth-Busters — ಎಲ್ಲಾ ಹೇಳಿಕೆಗಳು' : '52 Myth-Busters — Browse All'}
+          </h3>
+          <button
+            type="button"
+            aria-pressed={true}
+            onClick={returnToGame}
+            className="px-3 py-2 rounded-xl text-xs font-bold border bg-gold-500 text-navy-950 border-gold-300"
+          >
+            {isKn ? 'ಆಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Return to Game'}
+          </button>
         </div>
-      </div>
+      )}
 
       {view === 'game' ? (
-        <div className="grid lg:grid-cols-12 gap-5 items-start">
-          {/* Left: Attractive Main Game Stage */}
-          <div className="lg:col-span-8 surface-panel p-6 sm:p-7 space-y-6 border-gold-500/35">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="px-3 py-1 rounded-full bg-gold-500/15 border border-gold-500/35 text-gold-300 font-bold">
-                  {isKn ? 'ಕಾರ್ಡ್' : 'Card'} {(gameIdx % LEGAL_MYTH_BUSTERS.length) + 1} / {LEGAL_MYTH_BUSTERS.length}
-                </span>
-                <span className="text-[11px] font-semibold text-slateMuted">
-                  {currentCard.citation}
-                </span>
-              </div>
-              <div className="w-full h-1.5 rounded-full bg-navy-950 overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-gold-500 to-emerald-400 transition-all duration-300"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
-            </div>
+        <div className={`myth-game-screen surface-panel p-3 sm:p-5 border-gold-500/35 ${picked !== null ? 'is-revealed' : ''}`}>
+          <div className="myth-game-hud">
+            <button type="button" onClick={onBackToHub} className="myth-game-back tactile-press">
+              {isKn ? '← ಅಧ್ಯಯನ ಕೇಂದ್ರ' : '← Back to Study Hub'}
+            </button>
+            <span className="myth-game-progress-count">
+              {(gameIdx % LEGAL_MYTH_BUSTERS.length) + 1} / {LEGAL_MYTH_BUSTERS.length}
+            </span>
+            <span className="myth-game-score" aria-label={isKn ? 'ಅಂಕಗಳು' : 'Score'}>
+              <Trophy className="w-3.5 h-3.5 shrink-0" />
+              <span>{score}/{attempted}</span>
+              <span className="myth-game-score-detail">{accuracy}% · {streak}/{bestStreak}</span>
+            </span>
+            <button
+              type="button"
+              onClick={handleResetGame}
+              aria-label={isKn ? 'ಆಟವನ್ನು ಮರುಹೊಂದಿಸಿ' : 'Reset game'}
+              title={isKn ? 'ಮರುಹೊಂದಿಸಿ' : 'Reset'}
+              className="myth-game-reset tactile-press"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              aria-label={isKn ? 'ಎಲ್ಲಾ 52 ಮಿಥ್ಯೆಗಳನ್ನು ನೋಡಿ' : 'Browse all 52 myths'}
+              aria-pressed={false}
+              onClick={() => setView('library')}
+              className="myth-game-library tactile-press"
+            >
+              <BookOpen className="w-4 h-4" />
+            </button>
+          </div>
 
-            <div className="p-5 sm:p-6 rounded-2xl bg-navy-950/75 border border-gold-500/25 shadow-inner">
-              <p className="text-base sm:text-xl font-bold text-ivory leading-relaxed text-center">
+          <div className="myth-game-progress-track" aria-label={`${progressPct}% complete`}>
+            <div style={{ width: `${progressPct}%` }} />
+          </div>
+
+          <div className="myth-statement-stage">
+            <div className="myth-statement-card">
+              <span className="text-[10px] sm:text-xs font-semibold text-gold-300">{currentCard.citation}</span>
+              <p className="text-base sm:text-xl font-bold text-ivory leading-[1.6] text-center">
                 “{isKn ? currentCard.statementKn : currentCard.statementEn}”
               </p>
             </div>
+          </div>
 
-            <div className="grid sm:grid-cols-2 gap-3.5">
-              <button
-                type="button"
-                disabled={picked !== null}
-                onClick={() => handleGuess(false)}
-                className="py-4 px-5 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 border-2 border-rose-400/45 hover:border-rose-400 text-rose-200 font-extrabold text-sm sm:text-base transition disabled:opacity-55"
-              >
-                {isKn ? '❌ ಇದು ಮಿಥ್ಯೆ (MYTH)' : '❌ MYTH (False)'}
-              </button>
-              <button
-                type="button"
-                disabled={picked !== null}
-                onClick={() => handleGuess(true)}
-                className="py-4 px-5 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border-2 border-emerald-400/45 hover:border-emerald-400 text-emerald-200 font-extrabold text-sm sm:text-base transition disabled:opacity-55"
-              >
-                {isKn ? '✅ ಇದು ಸತ್ಯ (FACT)' : '✅ FACT (True)'}
-              </button>
-            </div>
-
-            {picked !== null && (
-              <div
-                className={`p-4 sm:p-5 rounded-2xl border space-y-3 ${
-                  picked === currentCard.isFact
-                    ? 'bg-emerald-500/10 border-emerald-400/45'
-                    : 'bg-amber-500/10 border-amber-400/45'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span
-                    className={`text-xs sm:text-sm font-extrabold ${
-                      picked === currentCard.isFact ? 'text-emerald-300' : 'text-amber-300'
-                    }`}
-                  >
-                    {picked === currentCard.isFact
-                      ? isKn
-                        ? '🎉 ಅದ್ಭುತ! ಸರಿ ಉತ್ತರ'
-                        : '🎉 Spot On! Correct Answer'
-                      : isKn
-                        ? '💡 ಸರಿಯಾದ ಕಾನೂನು ಮಾಹಿತಿ:'
-                        : '💡 Here is the legal truth:'}
-                  </span>
-                  <span className="text-[11px] font-semibold text-gold-300">{currentCard.citation}</span>
-                </div>
-                <p className="text-xs sm:text-sm text-ivory/95 leading-relaxed">
-                  {isKn ? currentCard.truthKn : currentCard.truthEn}
-                </p>
+          {picked === null ? (
+            <>
+              <div className="myth-answer-actions">
                 <button
                   type="button"
-                  onClick={handleNextCard}
-                  className="px-5 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 text-xs sm:text-sm font-bold transition shadow"
+                  onClick={() => handleGuess(false)}
+                  className="myth-answer-button myth-answer-myth tactile-press"
                 >
-                  {isKn ? 'ಮುಂದಿನ ಪ್ರಶ್ನೆ →' : 'Next Statement →'}
+                  {isKn ? '❌ ಇದು ಮಿಥ್ಯೆ (MYTH)' : '❌ MYTH (False)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGuess(true)}
+                  className="myth-answer-button myth-answer-fact tactile-press"
+                >
+                  {isKn ? '✅ ಇದು ಸತ್ಯ (FACT)' : '✅ FACT (True)'}
                 </button>
               </div>
-            )}
-          </div>
-
-          {/* Right: Live Scoreboard & Quick Controls */}
-          <div className="lg:col-span-4 lg:sticky lg:top-20 surface-panel p-5 sm:p-6 space-y-4">
-            <h4 className="flex items-center gap-2 text-sm sm:text-base font-bold text-gold-300 border-b border-gold-500/20 pb-3">
-              <Trophy className="w-4 h-4 text-gold-400" />
-              {isKn ? 'ಲೈವ್ ಸ್ಕೋರ್‌ಬೋರ್ಡ್' : 'Live Scoreboard'}
-            </h4>
-
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="p-3 rounded-xl bg-navy-950/70 border border-emerald-500/25">
-                <div className="text-xl font-extrabold text-emerald-300">{score}</div>
-                <div className="text-[11px] text-slateMuted mt-0.5">{isKn ? 'ಸರಿ ಉತ್ತರ' : 'Correct'}</div>
+              <div className="myth-game-quick-actions">
+                <button type="button" onClick={handleRandomCard} className="tactile-press">
+                  <Shuffle className="w-3.5 h-3.5" />
+                  {isKn ? 'ಯಾದೃಚ್ಛಿಕ' : 'Shuffle'}
+                </button>
               </div>
-              <div className="p-3 rounded-xl bg-navy-950/70 border border-amber-500/25">
-                <div className="text-xl font-extrabold text-amber-300 flex items-center justify-center gap-1">
-                  <Flame className="w-4 h-4" />
-                  {streak}
-                </div>
-                <div className="text-[11px] text-slateMuted mt-0.5">{isKn ? 'ಪ್ರಸ್ತುತ ಸ್ಟ್ರೀಕ್' : 'Streak'}</div>
+            </>
+          ) : (
+            <div
+              className={`myth-reveal ${
+                picked === currentCard.isFact ? 'is-correct' : 'is-incorrect'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs sm:text-sm font-extrabold">
+                  {picked === currentCard.isFact
+                    ? isKn
+                      ? '🎉 ಅದ್ಭುತ! ಸರಿ ಉತ್ತರ'
+                      : '🎉 Spot On! Correct Answer'
+                    : isKn
+                      ? '💡 ಸರಿಯಾದ ಕಾನೂನು ಮಾಹಿತಿ:'
+                      : '💡 Here is the legal truth:'}
+                </span>
+                <span className="text-[10px] sm:text-xs font-semibold text-gold-300">
+                  {currentCard.citation}
+                </span>
               </div>
-              <div className="p-3 rounded-xl bg-navy-950/70 border border-gold-500/25">
-                <div className="text-lg font-extrabold text-gold-300 flex items-center justify-center gap-1">
-                  <Target className="w-4 h-4" />
-                  {accuracy}%
-                </div>
-                <div className="text-[11px] text-slateMuted mt-0.5">{isKn ? 'ನಿಖರತೆ' : 'Accuracy'}</div>
+              <div className="myth-explanation-scroll">
+                <p className="text-xs sm:text-sm text-ivory/95 leading-[1.6]">
+                  {isKn ? currentCard.truthKn : currentCard.truthEn}
+                </p>
               </div>
-              <div className="p-3 rounded-xl bg-navy-950/70 border border-gold-500/25">
-                <div className="text-lg font-extrabold text-ivory">{bestStreak}</div>
-                <div className="text-[11px] text-slateMuted mt-0.5">{isKn ? 'ಗರಿಷ್ಠ ಸ್ಟ್ರೀಕ್' : 'Best Streak'}</div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2 pt-1">
-              <button
-                type="button"
-                onClick={handleRandomCard}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-gold-200 text-xs font-bold transition"
-              >
-                <Shuffle className="w-3.5 h-3.5" />
-                {isKn ? 'ಯಾದೃಚ್ಛಿಕ ಪ್ರಶ್ನೆ (Shuffle)' : 'Random Card (Shuffle)'}
-              </button>
-              <button
-                type="button"
-                onClick={handleResetGame}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-navy-950/80 hover:bg-navy-800 border border-gold-500/20 text-slateMuted hover:text-ivory text-xs font-semibold transition"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                {isKn ? 'ಸ್ಕೋರ್ ಮರುಪ್ರಾರಂಭಿಸಿ' : 'Reset Scoreboard'}
+              <button type="button" onClick={handleNextCard} className="myth-next-button tactile-press">
+                {isKn ? 'ಮುಂದಿನ ಪ್ರಶ್ನೆ (Next) →' : 'Next Statement →'}
               </button>
             </div>
-          </div>
+          )}
         </div>
       ) : (
         <div className="space-y-4">

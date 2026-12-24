@@ -15,6 +15,8 @@ import {
 import type { Lang } from '../i18n/config';
 import { HinduSuccessionPanel } from './HinduSuccessionPanel';
 import { KaCourtFeeReraPanel } from './KaCourtFeeReraPanel';
+import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
+import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
 import {
   PHASE4A_VERIFIED_DATE,
   calculateConsumerForumFee,
@@ -30,6 +32,15 @@ import {
 } from '../data/calculatorsData';
 
 export type CalculatorTabId = 'stamp' | 'consumer' | 'gratuity' | 'interest' | 'maintenance' | 'succession' | 'court-rera';
+const CALCULATOR_TABS: readonly CalculatorTabId[] = [
+  'stamp',
+  'consumer',
+  'gratuity',
+  'interest',
+  'maintenance',
+  'succession',
+  'court-rera'
+];
 
 interface CalculatorsHubViewProps {
   lang: Lang;
@@ -43,9 +54,14 @@ const formatInr = (val: number) =>
     maximumFractionDigits: 0
   }).format(Math.round(val));
 
-export function CalculatorsHubView({ lang, initialTab = 'stamp' }: CalculatorsHubViewProps) {
+export function CalculatorsHubView({ lang, initialTab }: CalculatorsHubViewProps) {
   const isKn = lang === 'kn';
-  const [activeTab, setActiveTab] = useState<CalculatorTabId>(initialTab);
+  const [activeTab, setActiveTab, backToCalculators] = useNyayaHistoryValue(
+    'calculatorTab',
+    CALCULATOR_TABS,
+    initialTab ?? null
+  );
+  const [lastVisited, rememberVisited] = useLastVisitedHubItem('nyaya-last-calculator', CALCULATOR_TABS);
 
   // 1. Karnataka Stamp Duty state
   const [instrument, setInstrument] = useState<KaInstrumentType>('sale-general');
@@ -138,7 +154,7 @@ export function CalculatorsHubView({ lang, initialTab = 'stamp' }: CalculatorsHu
 
   return (
     <section className="space-y-6">
-      {/* Header Banner */}
+      {activeTab === null ? (
       <div className="surface-panel p-5 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="inline-flex items-center gap-2 rounded-full border border-gold-500/30 bg-gold-500/10 px-3 py-1 text-xs font-medium text-gold-300">
@@ -155,9 +171,7 @@ export function CalculatorsHubView({ lang, initialTab = 'stamp' }: CalculatorsHu
 
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-gold-300">
-            {isKn
-              ? 'ಕರ್ನಾಟಕ ಸ್ಟ್ಯಾಂಪ್ ಡ್ಯೂಟಿ, ಗ್ರಾಹಕ ಶುಲ್ಕ, ಗ್ರ್ಯಾಚುಟಿ, ಬಡ್ಡಿ & ಜೀವನಾಂಶ ವರ್ಕ್‌ಶೀಟ್'
-              : 'Karnataka Stamp Duty, Consumer Fee, Gratuity, Interest & Maintenance Worksheet'}
+            {isKn ? 'ಪ್ರಾಯೋಗಿಕ ಕಾನೂನು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು' : 'Practical Legal Calculators'}
           </h2>
           <p className="text-xs sm:text-sm text-ivory/80 mt-1 leading-relaxed">
             {isKn
@@ -167,7 +181,7 @@ export function CalculatorsHubView({ lang, initialTab = 'stamp' }: CalculatorsHu
         </div>
 
         {/* Sub-Tabs */}
-        <div className="flex flex-wrap gap-2 pt-1">
+        <div className="hub-spoke-grid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 pt-1">
           {tabs.map((t) => {
             const Icon = t.icon;
             const active = activeTab === t.id;
@@ -175,20 +189,35 @@ export function CalculatorsHubView({ lang, initialTab = 'stamp' }: CalculatorsHu
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setActiveTab(t.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold border transition ${
+                onClick={() => {
+                  rememberVisited(t.id);
+                  setActiveTab(t.id);
+                }}
+                className={`hub-spoke-card min-h-[72px] flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold border transition ${
                   active
                     ? 'bg-gold-500 text-navy-950 border-gold-300'
                     : 'bg-navy-950/75 text-ivory/85 border-gold-500/20 hover:border-gold-400/50'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                <span>{isKn ? t.kn : t.en}</span>
+                <Icon className="w-5 h-5 shrink-0" />
+                <span className="min-w-0 text-left leading-[1.65]">{isKn ? t.kn : t.en}</span>
+                {lastVisited === t.id && (
+                  <span className="last-visited-pill">{isKn ? 'ಕೊನೆಯದು' : 'Last'}</span>
+                )}
               </button>
             );
           })}
         </div>
       </div>
+      ) : (
+        <button
+          type="button"
+          onClick={backToCalculators}
+          className="hub-spoke-back tactile-press"
+        >
+          {isKn ? '← ಹಿಂದಕ್ಕೆ' : '← Back to Calculators'}
+        </button>
+      )}
 
       {/* 1. KARNATAKA STAMP DUTY */}
       {activeTab === 'succession' && <HinduSuccessionPanel lang={lang} />}

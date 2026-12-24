@@ -61,9 +61,26 @@ import { MobileBottomNav, type NavTab } from './components/MobileBottomNav';
 import { EmergencySosSheet } from './components/EmergencySosSheet';
 import { FloatingNavDock } from './components/FloatingNavDock';
 import { CollapsibleSection } from './components/CollapsibleSection';
+import {
+  pushNyayaNavigationState,
+  readNyayaNavigationState,
+  replaceNyayaNavigationState,
+  urlWithPath
+} from './navigationHistory';
 
 const CONTACT_EMAIL = 'nyayadevate@gmail.com';
 const THEME_STORAGE_KEY = 'nyaya-devate-theme';
+const NAV_TABS = new Set<string>([
+  'home',
+  'tools',
+  'wizards',
+  'kits',
+  'guides',
+  'study',
+  'glossary',
+  'vault',
+  'legal'
+]);
 
 const TAB_LABELS: Record<NavTab, { kn: string; en: string }> = {
   home: { kn: 'ಮುಖಪುಟ', en: 'Home' },
@@ -89,12 +106,22 @@ export default function App() {
   const initialPath = typeof window !== 'undefined' ? window.location.pathname : '/';
   const initialRoute = resolveSeoRouteFromPath(initialPath);
   const initialIsVault = normalizeSeoPath(initialPath) === '/vault/';
+  const initialNavState = readNyayaNavigationState();
+  const initialStateTab =
+    typeof initialNavState?.tab === 'string' && NAV_TABS.has(initialNavState.tab)
+      ? (initialNavState.tab as NavTab)
+      : undefined;
 
-  const [tab, setTab] = useState<NavTab>(() => (initialIsVault ? 'vault' : initialRoute?.tab ?? 'home'));
-  const [history, setHistory] = useState<NavTab[]>([]);
+  const [tab, setTab] = useState<NavTab>(
+    () => (initialIsVault ? 'vault' : initialRoute?.tab ?? initialStateTab ?? 'home')
+  );
+  const [navIndex, setNavIndex] = useState(() => initialNavState?.navIndex ?? 0);
   const [activeTool, setActiveTool] = useState<ToolId>(() => initialRoute?.toolId ?? 'bns-converter');
   const [activeWizard, setActiveWizard] = useState<WizardId>(() => initialRoute?.wizardId ?? 'police-bnss');
   const [activeKit, setActiveKit] = useState<Phase2ModuleId>(() => initialRoute?.kitId ?? 'ni138');
+  const [toolModuleOpen, setToolModuleOpen] = useState(() => Boolean(initialRoute?.toolId ?? initialNavState?.toolModuleOpen));
+  const [wizardModuleOpen, setWizardModuleOpen] = useState(() => Boolean(initialRoute?.wizardId ?? initialNavState?.wizardModuleOpen));
+  const [kitModuleOpen, setKitModuleOpen] = useState(() => Boolean(initialRoute?.kitId ?? initialNavState?.kitModuleOpen));
   const [lightboxItem, setLightboxItem] = useState<LightboxImageItem | null>(null);
   const [statutoryModalId, setStatutoryModalId] = useState<string | null>(null);
   const [helplineOpen, setHelplineOpen] = useState(false);
@@ -135,30 +162,72 @@ export default function App() {
         lang === 'kn'
           ? '.nyayavault — 100% ಗೌಪ್ಯ ಕೇಸ್ ವಾಲ್ಟ್ | ನ್ಯಾಯ ದೇವತೆ'
           : '.nyayavault — 100% Private Local Case Vault | Nyaya Devate';
+      const state = replaceNyayaNavigationState(
+        {
+          tab,
+          toolId: null,
+          wizardId: null,
+          kitId: null,
+          toolModuleOpen: false,
+          wizardModuleOpen: false,
+          kitModuleOpen: false
+        },
+        urlWithPath('/vault/')
+      );
+      setNavIndex((current) => (current === state.navIndex ? current : state.navIndex));
       return;
     }
     const route = findCanonicalSeoRoute({
       tab,
-      activeTool,
-      activeWizard,
-      activeKit,
+      activeTool: toolModuleOpen ? activeTool : null,
+      activeWizard: wizardModuleOpen ? activeWizard : null,
+      activeKit: kitModuleOpen ? activeKit : null,
       currentPath: window.location.pathname
     });
     applySeoMetaToDocument(route, lang);
-    const currentNorm = normalizeSeoPath(window.location.pathname);
-    if (currentNorm !== route.path) {
-      try {
-        window.history.replaceState(null, '', route.path);
-      } catch {
-        // Ignore history restrictions in sandboxed viewers
-      }
-    }
-  }, [tab, activeTool, activeWizard, activeKit, lang]);
+    const state = replaceNyayaNavigationState(
+      {
+        tab,
+        toolId: toolModuleOpen ? activeTool : null,
+        wizardId: wizardModuleOpen ? activeWizard : null,
+        kitId: kitModuleOpen ? activeKit : null,
+        toolModuleOpen,
+        wizardModuleOpen,
+        kitModuleOpen
+      },
+      urlWithPath(route.path)
+    );
+    setNavIndex((current) => (current === state.navIndex ? current : state.navIndex));
+  }, [tab, activeTool, activeWizard, activeKit, toolModuleOpen, wizardModuleOpen, kitModuleOpen, lang]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const onPopState = () => {
+    const onPopState = (event: PopStateEvent) => {
       const p = window.location.pathname;
+      const navState = readNyayaNavigationState(event.state);
+      if (navState) {
+        setNavIndex(navState.navIndex);
+        const stateTab =
+          typeof navState.tab === 'string' && NAV_TABS.has(navState.tab)
+            ? (navState.tab as NavTab)
+            : null;
+        if (stateTab) setTab(stateTab);
+        const matched = resolveSeoRouteFromPath(p);
+        if (stateTab === 'tools') {
+          setToolModuleOpen(Boolean(navState.toolModuleOpen ?? matched?.toolId));
+          if (matched?.toolId) setActiveTool(matched.toolId);
+        }
+        if (stateTab === 'wizards') {
+          setWizardModuleOpen(Boolean(navState.wizardModuleOpen ?? matched?.wizardId));
+          if (matched?.wizardId) setActiveWizard(matched.wizardId);
+        }
+        if (stateTab === 'kits') {
+          setKitModuleOpen(Boolean(navState.kitModuleOpen ?? matched?.kitId));
+          if (matched?.kitId) setActiveKit(matched.kitId);
+        }
+        return;
+      }
+      setNavIndex(0);
       if (normalizeSeoPath(p) === '/vault/') {
         setTab('vault');
         return;
@@ -166,9 +235,18 @@ export default function App() {
       const matched = resolveSeoRouteFromPath(p);
       if (matched) {
         setTab(matched.tab);
-        if (matched.toolId) setActiveTool(matched.toolId);
-        if (matched.wizardId) setActiveWizard(matched.wizardId);
-        if (matched.kitId) setActiveKit(matched.kitId);
+        if (matched.tab === 'tools') {
+          setToolModuleOpen(Boolean(matched.toolId));
+          if (matched.toolId) setActiveTool(matched.toolId);
+        }
+        if (matched.tab === 'wizards') {
+          setWizardModuleOpen(Boolean(matched.wizardId));
+          if (matched.wizardId) setActiveWizard(matched.wizardId);
+        }
+        if (matched.tab === 'kits') {
+          setKitModuleOpen(Boolean(matched.kitId));
+          if (matched.kitId) setActiveKit(matched.kitId);
+        }
       }
     };
     window.addEventListener('popstate', onPopState);
@@ -176,32 +254,130 @@ export default function App() {
   }, []);
 
   const navigateTo = (next: NavTab) => {
-    if (next !== tab) {
-      setHistory((prev) => [...prev.slice(-9), tab]);
-      setTab(next);
+    const targetPath =
+      next === 'vault'
+        ? '/vault/'
+        : findCanonicalSeoRoute({
+            tab: next,
+            activeTool: null,
+            activeWizard: null,
+            activeKit: null,
+            currentPath: window.location.pathname
+          }).path;
+    const currentNav = readNyayaNavigationState();
+    const sameHub =
+      currentNav?.tab === next &&
+      currentNav.toolModuleOpen !== true &&
+      currentNav.wizardModuleOpen !== true &&
+      currentNav.kitModuleOpen !== true &&
+      currentNav.studyModule == null &&
+      currentNav.guideSection == null &&
+      currentNav.guideDetail == null &&
+      currentNav.calculatorTab == null &&
+      currentNav.kjsMode == null;
+    if (!sameHub || normalizeSeoPath(window.location.pathname) !== normalizeSeoPath(targetPath)) {
+      const state = pushNyayaNavigationState(
+        {
+          tab: next,
+          toolId: activeTool,
+          wizardId: activeWizard,
+          kitId: activeKit,
+          toolModuleOpen: false,
+          wizardModuleOpen: false,
+          kitModuleOpen: false,
+          studyModule: null,
+          guideSection: null,
+          guideDetail: null,
+          calculatorTab: null,
+          kjsMode: null,
+          mythView: 'game'
+        },
+        urlWithPath(targetPath)
+      );
+      setNavIndex(state.navIndex);
     }
+    setTab(next);
+    setToolModuleOpen(false);
+    setWizardModuleOpen(false);
+    setKitModuleOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleGoBack = () => {
-    if (history.length > 0) {
-      const prevTab = history[history.length - 1];
-      setHistory((prev) => prev.slice(0, -1));
-      setTab(prevTab);
-    } else {
-      setTab('home');
+    const current = readNyayaNavigationState();
+    if (current && current.navIndex > 0) {
+      window.history.back();
+      return;
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (tab !== 'home') navigateTo('home');
   };
 
   const openTool = (id: ToolId) => {
+    if (tab !== 'tools' || toolModuleOpen) navigateTo('tools');
+    const route = findCanonicalSeoRoute({
+      tab: 'tools',
+      activeTool: id,
+      activeWizard: null,
+      activeKit: null,
+      currentPath: window.location.pathname
+    });
+    const state = pushNyayaNavigationState(
+      {
+        tab: 'tools',
+        toolId: id,
+        wizardId: null,
+        kitId: null,
+        toolModuleOpen: true,
+        wizardModuleOpen: false,
+        kitModuleOpen: false,
+        studyModule: null,
+        guideSection: null,
+        guideDetail: null,
+        calculatorTab: null,
+        kjsMode: null,
+        mythView: 'game'
+      },
+      urlWithPath(route.path)
+    );
+    setNavIndex(state.navIndex);
+    setTab('tools');
     setActiveTool(id);
-    navigateTo('tools');
+    setToolModuleOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openKit = (id: Phase2ModuleId) => {
+    if (tab !== 'kits' || kitModuleOpen) navigateTo('kits');
+    const route = findCanonicalSeoRoute({
+      tab: 'kits',
+      activeTool: null,
+      activeWizard: null,
+      activeKit: id,
+      currentPath: window.location.pathname
+    });
+    const state = pushNyayaNavigationState(
+      {
+        tab: 'kits',
+        toolId: null,
+        wizardId: null,
+        kitId: id,
+        toolModuleOpen: false,
+        wizardModuleOpen: false,
+        kitModuleOpen: true,
+        studyModule: null,
+        guideSection: null,
+        guideDetail: null,
+        calculatorTab: null,
+        kjsMode: null,
+        mythView: 'game'
+      },
+      urlWithPath(route.path)
+    );
+    setNavIndex(state.navIndex);
+    setTab('kits');
     setActiveKit(id);
-    navigateTo('kits');
+    setKitModuleOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleGuideAction = (target: GuideActionTarget) => {
@@ -225,8 +401,70 @@ export default function App() {
   };
 
   const openWizard = (id: WizardId) => {
+    if (tab !== 'wizards' || wizardModuleOpen) navigateTo('wizards');
+    const route = findCanonicalSeoRoute({
+      tab: 'wizards',
+      activeTool: null,
+      activeWizard: id,
+      activeKit: null,
+      currentPath: window.location.pathname
+    });
+    const state = pushNyayaNavigationState(
+      {
+        tab: 'wizards',
+        toolId: null,
+        wizardId: id,
+        kitId: null,
+        toolModuleOpen: false,
+        wizardModuleOpen: true,
+        kitModuleOpen: false,
+        studyModule: null,
+        guideSection: null,
+        guideDetail: null,
+        calculatorTab: null,
+        kjsMode: null,
+        mythView: 'game'
+      },
+      urlWithPath(route.path)
+    );
+    setNavIndex(state.navIndex);
+    setTab('wizards');
     setActiveWizard(id);
-    navigateTo('wizards');
+    setWizardModuleOpen(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const backToModuleHub = (hubTab: 'tools' | 'wizards' | 'kits') => {
+    const current = readNyayaNavigationState();
+    if (current && current.navIndex > 0) {
+      window.history.back();
+      return;
+    }
+    const route = findCanonicalSeoRoute({
+      tab: hubTab,
+      activeTool: null,
+      activeWizard: null,
+      activeKit: null,
+      currentPath: window.location.pathname
+    });
+    const state = replaceNyayaNavigationState(
+      {
+        tab: hubTab,
+        toolId: null,
+        wizardId: null,
+        kitId: null,
+        toolModuleOpen: false,
+        wizardModuleOpen: false,
+        kitModuleOpen: false
+      },
+      urlWithPath(route.path)
+    );
+    setNavIndex(state.navIndex);
+    setTab(hubTab);
+    setToolModuleOpen(false);
+    setWizardModuleOpen(false);
+    setKitModuleOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const openPassSection = () => {
@@ -562,24 +800,49 @@ export default function App() {
         )}
 
         {/* Slow-Motion Petal Unfold Wrapper */}
-        <div key={viewKey} className="page-unfold space-y-7 md:space-y-8">
+        <div
+          key={viewKey}
+          data-script={tab === 'home' ? lang : undefined}
+          className={tab === 'home' ? 'page-unfold home-civic' : 'page-unfold space-y-7 md:space-y-8'}
+        >
           {tab === 'vault' ? (
             <VaultView lang={lang} />
           ) : tab === 'tools' ? (
-            <>
-              <StatutoryContextBar lang={lang} entryId={activeTool} onOpenReader={setStatutoryModalId} />
-              <ToolsHub lang={lang} activeTool={activeTool} onSelectTool={setActiveTool} />
-            </>
+            <ToolsHub
+              lang={lang}
+              activeTool={activeTool}
+              moduleOpen={toolModuleOpen}
+              onSelectTool={openTool}
+              onBackToHub={() => backToModuleHub('tools')}
+            >
+              {toolModuleOpen && (
+                <StatutoryContextBar lang={lang} entryId={activeTool} onOpenReader={setStatutoryModalId} />
+              )}
+            </ToolsHub>
           ) : tab === 'wizards' ? (
-            <>
-              <StatutoryContextBar lang={lang} entryId={activeWizard} onOpenReader={setStatutoryModalId} />
-              <WizardsHub lang={lang} activeWizard={activeWizard} onSelectWizard={setActiveWizard} />
-            </>
+            <WizardsHub
+              lang={lang}
+              activeWizard={activeWizard}
+              moduleOpen={wizardModuleOpen}
+              onSelectWizard={openWizard}
+              onBackToHub={() => backToModuleHub('wizards')}
+            >
+              {wizardModuleOpen && (
+                <StatutoryContextBar lang={lang} entryId={activeWizard} onOpenReader={setStatutoryModalId} />
+              )}
+            </WizardsHub>
           ) : tab === 'kits' ? (
-            <>
-              <StatutoryContextBar lang={lang} entryId={activeKit} onOpenReader={setStatutoryModalId} />
-              <Phase2Hub lang={lang} activeModule={activeKit} onSelectModule={setActiveKit} />
-            </>
+            <Phase2Hub
+              lang={lang}
+              activeModule={activeKit}
+              moduleOpen={kitModuleOpen}
+              onSelectModule={openKit}
+              onBackToHub={() => backToModuleHub('kits')}
+            >
+              {kitModuleOpen && (
+                <StatutoryContextBar lang={lang} entryId={activeKit} onOpenReader={setStatutoryModalId} />
+              )}
+            </Phase2Hub>
           ) : tab === 'guides' ? (
             <WeeklyGuidesView lang={lang} onOpenAction={handleGuideAction} onOpenStatutory={setStatutoryModalId} />
           ) : tab === 'study' ? (
@@ -591,37 +854,39 @@ export default function App() {
           ) : (
             <>
               {/* Compact Sovereign Hero — Fits Above the Fold Together with All 4 Petals */}
-              <section className="relative py-1 md:py-2">
-                <div className="grid md:grid-cols-12 gap-5 lg:gap-8 items-center">
+              <section className="home-hero relative py-0.5 md:py-1">
+                <div className="grid md:grid-cols-12 gap-4 lg:gap-8 items-center">
                   {/* Left: Crisp Typography, Trust Strip & Touch-Friendly CTAs */}
-                  <div className="md:col-span-7 space-y-3.5 text-center md:text-left min-w-0">
-                    <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-gold-300">
-                      <span className="w-5 h-[1px] bg-gold-400 hidden md:inline-block" />
-                      {lang === 'kn'
-                        ? 'ಹಕ್ಕುಗಳನ್ನು ತಿಳಿಯಿರಿ • ನ್ಯಾಯ ಪಡೆಯಿರಿ • ನೆಮ್ಮದಿಯಿಂದ ಜೀವಿಸಿರಿ'
-                        : 'KNOW YOUR RIGHTS • SEEK JUSTICE • LIVE BETTER'}
+                  <div className="md:col-span-7 space-y-3 text-center md:text-left min-w-0">
+                    <div className="home-kicker inline-flex max-w-full items-center justify-center md:justify-start gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-pretty">
+                      <span className="w-5 h-[1px] bg-[#B8860B]/80 hidden md:inline-block shrink-0" />
+                      <span className="min-w-0">
+                        {lang === 'kn'
+                          ? 'ಹಕ್ಕುಗಳನ್ನು ತಿಳಿಯಿರಿ • ನ್ಯಾಯ ಪಡೆಯಿರಿ • ನೆಮ್ಮದಿಯಿಂದ ಜೀವಿಸಿರಿ'
+                          : 'Know your rights • Seek justice • Live better'}
+                      </span>
                     </div>
 
                     <h2
                       className={
                         lang === 'kn'
-                          ? 'text-[1.42rem] sm:text-[1.72rem] lg:text-[1.95rem] font-bold tracking-normal space-y-1'
-                          : 'text-[1.72rem] sm:text-[2.1rem] lg:text-[2.35rem] font-serifLegal font-semibold tracking-tight space-y-0.5'
+                          ? 'text-[1.34rem] sm:text-[1.62rem] lg:text-[1.85rem] font-bold tracking-normal space-y-1'
+                          : 'text-[1.65rem] sm:text-[2rem] lg:text-[2.25rem] font-serifLegal font-semibold tracking-tight space-y-0.5'
                       }
                     >
-                      <span className="block leading-[1.42] text-ivory">
+                      <span className={`block text-ivory text-pretty ${lang === 'kn' ? 'leading-[1.62]' : 'leading-[1.28]'}`}>
                         {lang === 'kn'
                           ? 'ಕಾನೂನನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ.'
                           : 'Understand the Law Clearly.'}
                       </span>
-                      <span className="block leading-[1.42] gold-text-gradient">
+                      <span className={`block text-ivory text-pretty ${lang === 'kn' ? 'leading-[1.62]' : 'leading-[1.28]'}`}>
                         {lang === 'kn'
                           ? 'ದಾಖಲೆಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಸಿದ್ಧಪಡಿಸಿ.'
                           : 'Prepare Your Records Privately.'}
                       </span>
                     </h2>
 
-                    <p className="text-slateMuted leading-[1.72] text-[13.5px] sm:text-sm max-w-xl mx-auto md:mx-0">
+                    <p className={`text-slateMuted text-pretty max-w-xl mx-auto md:mx-0 ${lang === 'kn' ? 'text-[13.5px] sm:text-[14.5px] leading-[1.68]' : 'text-[13.5px] sm:text-sm leading-[1.65]'}`}>
                       {lang === 'kn'
                         ? 'ಅಧಿಕೃತ ಕಾನೂನು ಮೂಲ, BNS/BNSS/BSA ಅನ್ವಯಿಕತೆ ಮತ್ತು ಕನ್ನಡ–ಇಂಗ್ಲಿಷ್ ಅರ್ಜಿ ಕರಡುಗಳು — 100% ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ, ಶೂನ್ಯ ಸರ್ವರ್ ಅಪ್‌ಲೋಡ್.'
                         : 'Verified statutory references, BNS/BNSS/BSA applicability, and bilingual filing drafts — processed 100% locally on your device.'}
@@ -781,29 +1046,37 @@ export default function App() {
               />
 
               {/* Stitch 3-Second Quick Hub: 4 Distinct Pastel-Tinted Core Cards + Compact ₹99 Pass Banner */}
-              <section id="stitch-core-grid" className="space-y-4" aria-label={lang === 'kn' ? 'ಮುಖ್ಯ ಕಾನೂನು ಸೇವೆಗಳು' : 'Core legal modules'}>
+              <section id="stitch-core-grid" className="home-hub space-y-3 sm:space-y-3.5 min-w-0" aria-label={lang === 'kn' ? 'ಮುಖ್ಯ ಕಾನೂನು ಸೇವೆಗಳು' : 'Core legal modules'}>
+                <div className="flex items-end justify-between gap-3 min-w-0 px-0.5">
+                  <h3 className={`font-bold text-ivory text-pretty min-w-0 ${lang === 'kn' ? 'text-[15px] sm:text-base leading-[1.58]' : 'text-[15px] sm:text-base leading-snug'}`}>
+                    {lang === 'kn' ? 'ಒಂದು ಟ್ಯಾಪ್‌ನಲ್ಲಿ ಆರಂಭಿಸಿ' : 'Start with one tap'}
+                  </h3>
+                  <span className="home-gold-badge shrink-0 text-[11px] font-bold px-2.5 py-1">
+                    {lang === 'kn' ? '4 ಸೇವೆಗಳು' : '4 services'}
+                  </span>
+                </div>
                 <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 items-stretch">
                   <button
                     type="button"
                     onClick={() => navigateTo('wizards')}
-                    className="stitch-card rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3 transition hover:border-gold-400 tactile-press"
+                    className="stitch-card home-hub-card h-full min-w-0 rounded-[20px] p-3.5 sm:p-5 text-left flex flex-col justify-between gap-3 tactile-press"
                   >
-                    <div className="space-y-2.5">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl stitch-tint-draft flex items-center justify-center shrink-0">
+                    <div className="flex flex-col gap-3 min-w-0 flex-1">
+                      <div className="w-11 h-11 rounded-2xl stitch-tint-draft flex items-center justify-center shrink-0">
                         <FileText className="w-5 h-5" />
                       </div>
-                      <div className="space-y-1">
-                        <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <h3 className={`font-bold text-ivory text-pretty ${lang === 'kn' ? 'text-[13.5px] sm:text-[15px] leading-[1.6]' : 'text-sm sm:text-[15px] leading-[1.4]'}`}>
                           {lang === 'kn' ? 'ದಾಖಲೆ & ಪತ್ರ ಬರೆಯಿರಿ' : 'Draft Letters & Notices'}
                         </h3>
-                        <p className="text-[11.5px] sm:text-xs text-slateMuted leading-relaxed">
+                        <p className={`text-slateMuted text-pretty ${lang === 'kn' ? 'text-[12.5px] sm:text-[13px] leading-[1.66]' : 'text-[12.5px] sm:text-xs leading-[1.6]'}`}>
                           {lang === 'kn'
                             ? '11 Wizards: BNSS 173 FIR, e-Jagriti, RTI, ಬಾಡಿಗೆ, ಚೆಕ್ 138, ಪೌತಿ ಖಾತಾ, ವಿಲ್ & POA.'
                             : '11 Wizards: BNSS 173 FIR, e-Jagriti, RTI, Rental, Sec. 138, Pauthi Khata, Will & POA.'}
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-semibold text-gold-300 pt-2 border-t border-ivory/10">
+                    <span className={`font-semibold text-slateMuted pt-2.5 border-t border-ivory/10 ${lang === 'kn' ? 'text-[12px] leading-[1.55]' : 'text-[11.5px] leading-snug'}`}>
                       PDF &amp; Word .DOCX
                     </span>
                   </button>
@@ -811,24 +1084,24 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => openTool('calculators')}
-                    className="stitch-card rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3 transition hover:border-gold-400 tactile-press"
+                    className="stitch-card home-hub-card h-full min-w-0 rounded-[20px] p-3.5 sm:p-5 text-left flex flex-col justify-between gap-3 tactile-press"
                   >
-                    <div className="space-y-2.5">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl stitch-tint-tool flex items-center justify-center shrink-0">
+                    <div className="flex flex-col gap-3 min-w-0 flex-1">
+                      <div className="w-11 h-11 rounded-2xl stitch-tint-tool flex items-center justify-center shrink-0">
                         <Calculator className="w-5 h-5" />
                       </div>
-                      <div className="space-y-1">
-                        <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <h3 className={`font-bold text-ivory text-pretty ${lang === 'kn' ? 'text-[13.5px] sm:text-[15px] leading-[1.6]' : 'text-sm sm:text-[15px] leading-[1.4]'}`}>
                           {lang === 'kn' ? 'ಕಾನೂನು ಸಾಧನ & ಕ್ಯಾಲ್ಕುಲೇಟರ್' : 'Legal Tools & Calculators'}
                         </h3>
-                        <p className="text-[11.5px] sm:text-xs text-slateMuted leading-relaxed">
+                        <p className={`text-slateMuted text-pretty ${lang === 'kn' ? 'text-[12.5px] sm:text-[13px] leading-[1.66]' : 'text-[12.5px] sm:text-xs leading-[1.6]'}`}>
                           {lang === 'kn'
                             ? '6 ಸಾಧನ + 5 ಕ್ಯಾಲ್ಕುಲೇಟರ್: BNS/BSA 2024, ನಕಲಿ ನೋಟೀಸ್, 31 ಜಿಲ್ಲೆ DLSA, ಸ್ಟ್ಯಾಂಪ್ ಡ್ಯೂಟಿ.'
                             : '6 Tools + 5 Calculators: BNS/BSA 2024, Fake Notice Check, 31-District DLSA, Stamp Duty.'}
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-semibold text-gold-300 pt-2 border-t border-ivory/10">
+                    <span className={`font-semibold text-slateMuted pt-2.5 border-t border-ivory/10 ${lang === 'kn' ? 'text-[12px] leading-[1.55]' : 'text-[11.5px] leading-snug'}`}>
                       {lang === 'kn' ? '11 ಆಫ್‌ಲೈನ್ ಸಾಧನಗಳು' : '11 Offline Utilities'}
                     </span>
                   </button>
@@ -836,24 +1109,24 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo('study')}
-                    className="stitch-card rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3 transition hover:border-gold-400 tactile-press"
+                    className="stitch-card home-hub-card h-full min-w-0 rounded-[20px] p-3.5 sm:p-5 text-left flex flex-col justify-between gap-3 tactile-press"
                   >
-                    <div className="space-y-2.5">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl stitch-tint-study flex items-center justify-center shrink-0">
+                    <div className="flex flex-col gap-3 min-w-0 flex-1">
+                      <div className="w-11 h-11 rounded-2xl stitch-tint-study flex items-center justify-center shrink-0">
                         <GraduationCap className="w-5 h-5" />
                       </div>
-                      <div className="space-y-1">
-                        <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <h3 className={`font-bold text-ivory text-pretty ${lang === 'kn' ? 'text-[13.5px] sm:text-[15px] leading-[1.6]' : 'text-sm sm:text-[15px] leading-[1.4]'}`}>
                           {lang === 'kn' ? 'ಕಿಟ್‌ಗಳು & ಅಧ್ಯಯನ ಕೇಂದ್ರ' : 'Citizen Kits & Study Hub'}
                         </h3>
-                        <p className="text-[11.5px] sm:text-xs text-slateMuted leading-relaxed">
+                        <p className={`text-slateMuted text-pretty ${lang === 'kn' ? 'text-[12.5px] sm:text-[13px] leading-[1.66]' : 'text-[12.5px] sm:text-xs leading-[1.6]'}`}>
                           {lang === 'kn'
                             ? 'NI 138 ಟ್ರ್ಯಾಕರ್, WhatsApp BSA 63, 500 ಪದಕೋಶ, AIBE 50 MCQ, ವಾರದ ಗೈಡ್‌ಗಳು.'
                             : 'NI 138 Tracker, WhatsApp BSA 63, 500 Glossary, AIBE 50 MCQ, Weekly Guides.'}
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-semibold text-emerald-300 pt-2 border-t border-ivory/10">
+                    <span className={`font-semibold text-emerald-300 pt-2.5 border-t border-ivory/10 ${lang === 'kn' ? 'text-[12px] leading-[1.55]' : 'text-[11.5px] leading-snug'}`}>
                       {lang === 'kn' ? 'ನಾಗರಿಕರು & ವಿದ್ಯಾರ್ಥಿಗಳು' : 'Citizens & Law Students'}
                     </span>
                   </button>
@@ -861,35 +1134,35 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => navigateTo('vault')}
-                    className="stitch-card rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between gap-3 transition hover:border-gold-400 tactile-press"
+                    className="stitch-card home-hub-card h-full min-w-0 rounded-[20px] p-3.5 sm:p-5 text-left flex flex-col justify-between gap-3 tactile-press"
                   >
-                    <div className="space-y-2.5">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl stitch-tint-vault flex items-center justify-center shrink-0">
+                    <div className="flex flex-col gap-3 min-w-0 flex-1">
+                      <div className="w-11 h-11 rounded-2xl stitch-tint-vault flex items-center justify-center shrink-0">
                         <Lock className="w-5 h-5" />
                       </div>
-                      <div className="space-y-1">
-                        <h3 className="text-[14px] sm:text-[15px] font-bold text-ivory leading-snug">
+                      <div className="space-y-1.5 min-w-0 flex-1">
+                        <h3 className={`font-bold text-ivory text-pretty ${lang === 'kn' ? 'text-[13.5px] sm:text-[15px] leading-[1.6]' : 'text-sm sm:text-[15px] leading-[1.4]'}`}>
                           {lang === 'kn' ? 'ಖಾಸಗಿ ಕೇಸ್ ವಾಲ್ಟ್' : 'Private Case Vault'}
                         </h3>
-                        <p className="text-[11.5px] sm:text-xs text-slateMuted leading-relaxed">
+                        <p className={`text-slateMuted text-pretty ${lang === 'kn' ? 'text-[12.5px] sm:text-[13px] leading-[1.66]' : 'text-[12.5px] sm:text-xs leading-[1.6]'}`}>
                           {lang === 'kn'
                             ? '.nyayavault — 100% AES-256 ಫೋನ್‌ನಲ್ಲೇ, .ics ಡೆಡ್‌ಲೈನ್, ಟೈಮ್‌ಲೈನ್ & ವಕೀಲರ PDF.'
                             : '.nyayavault — 100% AES-256 on-device, .ics alerts, Timeline & Advocate PDF.'}
                         </p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-semibold text-gold-300 pt-2 border-t border-ivory/10">
+                    <span className={`font-semibold text-slateMuted pt-2.5 border-t border-ivory/10 ${lang === 'kn' ? 'text-[12px] leading-[1.55]' : 'text-[11.5px] leading-snug'}`}>
                       {lang === 'kn' ? 'AES-256 ಆಫ್‌ಲೈನ್' : 'AES-256 On-Device'}
                     </span>
                   </button>
                 </div>
 
-                <div className="stitch-card rounded-2xl px-4 sm:px-5 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 min-w-0">
-                    <span className="inline-flex items-center px-3 py-1 rounded-full stitch-tint-tool text-xs font-bold shrink-0">
+                <div className="stitch-card home-pass rounded-[20px] px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 min-w-0">
+                  <div className="flex flex-col items-start gap-2 min-w-0 flex-1">
+                    <span className="home-gold-badge inline-flex items-center px-3 py-1 text-[12px] font-bold shrink-0">
                       {lang === 'kn' ? '₹0 ಉಚಿತ ಸಾಧನಗಳು' : '₹0 Free Tools'}
                     </span>
-                    <p className="text-xs sm:text-sm text-ivory">
+                    <p className={`text-ivory text-pretty max-w-prose ${lang === 'kn' ? 'text-[13px] sm:text-[14px] leading-[1.68]' : 'text-[13px] sm:text-sm leading-[1.6]'}`}>
                       {lang === 'kn'
                         ? 'Word .DOCX, BSA 63 ಫಾರ್ಮ್ಯಾಟರ್ & ಅನಿಯಮಿತ ವಾಲ್ಟ್‌ಗಾಗಿ ₹99/ವರ್ಷ ಪಾಸ್ (ಒಮ್ಮೆ ಪಾವತಿ, Auto-debit ಇಲ್ಲ)'
                         : 'Upgrade to ₹99/yr Pass (One-time, no auto-debit) for Word .DOCX, BSA 63 Formatter & Unlimited Vault'}
@@ -898,7 +1171,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={openPassSection}
-                    className="btn-gold-luxury px-4 py-2 rounded-full text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
+                    className="btn-gold-luxury w-full sm:w-auto px-4 py-2.5 rounded-full text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
                   >
                     <CreditCard className="w-3.5 h-3.5" />
                     {lang === 'kn' ? '₹99/ವರ್ಷ ಪಾಸ್ ಪಡೆಯಿರಿ' : 'Get ₹99/yr Pass'}
@@ -941,7 +1214,7 @@ export default function App() {
                   </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+                <div className="home-petal-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-stretch">
                   {citizenSituations.map((card) => {
                     const Icon = card.icon;
                     return (
@@ -949,25 +1222,25 @@ export default function App() {
                         key={card.id}
                         type="button"
                         onClick={card.onClick}
-                        className="group petal-card p-4 sm:p-5 min-h-[148px] text-left flex flex-col justify-between gap-3.5 h-full tactile-press"
+                        className="group petal-card home-petal p-4 sm:p-5 min-h-[148px] min-w-0 text-left flex flex-col justify-between gap-3.5 h-full tactile-press"
                       >
-                        <div className="space-y-2.5 min-w-0">
-                          <div className="flex items-center justify-between">
-                            <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${card.accent}`}>
+                        <div className="space-y-2.5 min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className={`w-10 h-10 rounded-2xl border flex items-center justify-center shrink-0 ${card.accent}`}>
                               <Icon className="w-4 h-4" />
                             </div>
-                            <span className="text-xs font-serifLegal font-semibold tracking-widest text-gold-400/70 group-hover:text-gold-300 transition">
+                            <span className="home-gold-badge text-[11px] font-serifLegal font-semibold tracking-[0.14em] px-2 py-0.5">
                               {card.num}
                             </span>
                           </div>
-                          <h4 className="text-[15px] sm:text-sm font-bold text-ivory leading-[1.4] group-hover:text-gold-300 transition break-words">
+                          <h4 className={`font-bold text-ivory text-pretty break-words ${lang === 'kn' ? 'text-[15px] leading-[1.62]' : 'text-[14.5px] sm:text-sm leading-[1.4]'}`}>
                             {lang === 'kn' ? card.titleKn : card.titleEn}
                           </h4>
-                          <p className="text-[13px] sm:text-xs text-slateMuted leading-[1.68] break-words">
+                          <p className={`text-slateMuted text-pretty break-words ${lang === 'kn' ? 'text-[13px] leading-[1.68]' : 'text-[13px] sm:text-xs leading-[1.62]'}`}>
                             {lang === 'kn' ? card.descKn : card.descEn}
                           </p>
                         </div>
-                        <span className="inline-flex items-center gap-1.5 text-[13px] sm:text-xs font-bold text-gold-300 group-hover:translate-x-1 transition duration-200 pt-1">
+                        <span className={`inline-flex items-center gap-1.5 font-bold text-[#B8860B] group-hover:translate-x-0.5 transition duration-200 pt-1 ${lang === 'kn' ? 'text-[13px] leading-[1.55]' : 'text-[13px] sm:text-xs leading-snug'}`}>
                           {lang === 'kn' ? card.ctaKn : card.ctaEn}
                           <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                         </span>
@@ -1238,7 +1511,7 @@ export default function App() {
 
       <FloatingNavDock
         lang={lang}
-        canGoBack={history.length > 0}
+        canGoBack={navIndex > 0}
         isHome={tab === 'home'}
         onBack={handleGoBack}
         onHome={() => navigateTo('home')}

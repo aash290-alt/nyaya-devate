@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { Layers, CalendarClock, Landmark, Home, MessageSquareText, ShieldCheck, FileCheck2, ClipboardList, ScanSearch, FileWarning, BookMarked } from 'lucide-react';
 import type { Lang } from '../i18n/config';
@@ -10,13 +11,17 @@ import { ClientIntakeTool } from './ClientIntakeTool';
 import { NoticeXrayTool } from './NoticeXrayTool';
 import { ContractRedFlagTool } from './ContractRedFlagTool';
 import { CitationExplainerTool } from './CitationExplainerTool';
+import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
 
 export type Phase2ModuleId = 'ni138' | 'ka-property' | 'blr-rental' | 'wa-exhibit' | 'draft-grader' | 'client-intake' | 'notice-xray' | 'contract-redflag' | 'citation-ai';
 
 interface Phase2HubProps {
   lang: Lang;
   activeModule?: Phase2ModuleId;
+  moduleOpen: boolean;
   onSelectModule?: (id: Phase2ModuleId) => void;
+  onBackToHub: () => void;
+  children?: ReactNode;
 }
 
 const CITIZEN_KIT_MODULES = [
@@ -75,17 +80,32 @@ const CITIZEN_KIT_MODULES = [
     en: 'Citation-Locked Legal Explainer (BNS/BNSS/BSA)'
   }
 ];
+const CITIZEN_KIT_IDS: readonly Phase2ModuleId[] = [
+  'ni138',
+  'ka-property',
+  'blr-rental',
+  'wa-exhibit',
+  'draft-grader',
+  'client-intake',
+  'notice-xray',
+  'contract-redflag',
+  'citation-ai'
+];
 
-export function Phase2Hub({ lang, activeModule, onSelectModule }: Phase2HubProps) {
+export function Phase2Hub({ lang, activeModule, moduleOpen, onSelectModule, onBackToHub, children }: Phase2HubProps) {
   const [localActive, setLocalActive] = useState<Phase2ModuleId>('ni138');
+  const [lastVisited, rememberVisited] = useLastVisitedHubItem('nyaya-last-kits', CITIZEN_KIT_IDS);
   const active = activeModule ?? localActive;
   const setActive = (id: Phase2ModuleId) => {
+    rememberVisited(id);
     setLocalActive(id);
     onSelectModule?.(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
     <div className="space-y-6">
+      {!moduleOpen ? (
       <section className="surface-panel p-4 sm:p-5 space-y-3.5 overflow-hidden min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 text-gold-300 font-bold text-[15px] sm:text-lg min-w-0">
@@ -107,22 +127,22 @@ export function Phase2Hub({ lang, activeModule, onSelectModule }: Phase2HubProps
         <div className="lg:hidden flex items-center justify-between text-[11.5px] text-slateMuted px-0.5">
           <span>{lang === 'kn' ? '9 ಪ್ರಾಯೋಗಿಕ ಕಿಟ್‌ಗಳು' : '9 practical action kits'}</span>
           <span className="text-gold-300/90 font-semibold">
-            {lang === 'kn' ? 'ಬಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ →' : 'Swipe right →'}
+            {lang === 'kn' ? 'ಕಿಟ್ ಆಯ್ಕೆಮಾಡಿ' : 'Choose a kit'}
           </span>
         </div>
 
         <div className="relative min-w-0">
-          <div className="snap-rail lg:grid lg:grid-cols-3 lg:overflow-visible gap-2.5 no-scrollbar pb-1 lg:pb-0 pr-8 lg:pr-0 w-full min-w-0">
+          <div className="snap-rail lg:grid lg:grid-cols-3 lg:overflow-visible gap-2.5 no-scrollbar pb-1 lg:pb-0 pr-8 lg:pr-0 w-full min-w-0 hub-spoke-grid">
             {CITIZEN_KIT_MODULES.map((m, idx) => {
               const Icon = m.icon;
-              const isSelected = active === m.id;
+              const isSelected = moduleOpen && active === m.id;
               return (
                 <button
                   key={m.id}
                   type="button"
                   aria-pressed={isSelected}
                   onClick={() => setActive(m.id)}
-                  className={`snap-rail-item lg:flex-shrink min-w-[210px] lg:min-w-0 min-h-[56px] h-full flex flex-col justify-between gap-2 p-3 rounded-xl text-left border tactile-press ${
+                  className={`hub-spoke-card snap-rail-item lg:flex-shrink min-w-0 lg:min-w-0 min-h-[56px] h-full flex flex-col justify-between gap-2 p-3 rounded-xl text-left border tactile-press ${
                     isSelected
                       ? 'bg-gold-500 text-navy-950 border-gold-300 shadow-lg shadow-gold-500/20'
                       : 'bg-navy-950/85 text-ivory/90 border-gold-500/20 hover:border-gold-400/50 hover:bg-navy-800/90'
@@ -150,17 +170,26 @@ export function Phase2Hub({ lang, activeModule, onSelectModule }: Phase2HubProps
                   <span className="text-[13px] lg:text-xs font-semibold leading-snug break-words">
                     {lang === 'kn' ? m.kn : m.en}
                   </span>
+                  {lastVisited === m.id && (
+                    <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>
+                  )}
                 </button>
               );
             })}
           </div>
           <div
             aria-hidden="true"
-            className="lg:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-9 bg-gradient-to-l from-navy-900 to-transparent"
+            className="hub-spoke-fade lg:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-9 bg-gradient-to-l from-navy-900 to-transparent"
           />
         </div>
       </section>
 
+      ) : (
+      <>
+      <button type="button" onClick={onBackToHub} className="hub-spoke-back tactile-press">
+        {lang === 'kn' ? '← ಹಿಂದಕ್ಕೆ' : '← Back to Citizen Kits'}
+      </button>
+      {children}
       {active === 'ni138' && <Ni138TrackerTool lang={lang} />}
       {active === 'ka-property' && <KaPropertyDecoderTool lang={lang} />}
       {active === 'blr-rental' && <BlrRentalGuideTool lang={lang} />}
@@ -170,6 +199,8 @@ export function Phase2Hub({ lang, activeModule, onSelectModule }: Phase2HubProps
       {active === 'notice-xray' && <NoticeXrayTool lang={lang} />}
       {active === 'contract-redflag' && <ContractRedFlagTool lang={lang} />}
       {active === 'citation-ai' && <CitationExplainerTool lang={lang} />}
+      </>
+      )}
     </div>
   );
 }

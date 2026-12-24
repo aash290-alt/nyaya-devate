@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import {
   FileText,
@@ -8,8 +9,6 @@ import {
   ExternalLink,
   PenLine,
   Eye,
-  ChevronDown,
-  ChevronUp
 } from 'lucide-react';
 import { BRAND, BRAND_ASSETS, PHASE1_MODULES, type Lang } from '../i18n/config';
 import { AdvocateBriefPanel } from '../components/AdvocateBriefPanel';
@@ -45,11 +44,15 @@ import { Phase4cWizardForms } from './Phase4cWizardForms';
 import { WEEK2_WIZARDS, buildMoneyRecoveryNoticeDoc, buildPauthiKhataDoc } from './week2Templates';
 import { Week2WizardForms } from './Week2WizardForms';
 import { buildPrintPageCss, DOCUMENT_LAYOUT_SPECS, inferDefaultLayout, type DocumentLayoutMode, downloadDocumentAsDocx } from './docxExporter';
+import { useLastVisitedHubItem } from '../hooks/useLastVisitedHubItem';
 
 interface WizardsHubProps {
   lang: Lang;
   activeWizard: WizardId;
+  moduleOpen: boolean;
   onSelectWizard: (id: WizardId) => void;
+  onBackToHub: () => void;
+  children?: ReactNode;
 }
 
 const DEFAULT_DISTRICT = { kn: 'ಬೆಂಗಳೂರು ನಗರ', en: 'Bengaluru Urban' } as const;
@@ -60,8 +63,7 @@ const DEFAULT_RTI_FEE = {
   en: '₹10 Indian Postal Order No. ____'
 } as const;
 
-export function WizardsHub({ lang, activeWizard, onSelectWizard }: WizardsHubProps) {
-  const [wizardsExpanded, setWizardsExpanded] = useState(false);
+export function WizardsHub({ lang, activeWizard, moduleOpen, onSelectWizard, onBackToHub, children }: WizardsHubProps) {
   const [exporting, setExporting] = useState(false);
   const [layoutMode, setLayoutMode] = useState<DocumentLayoutMode>('standard');
   const [mobilePane, setMobilePane] = useState<'form' | 'preview'>('form');
@@ -291,6 +293,10 @@ export function WizardsHub({ lang, activeWizard, onSelectWizard }: WizardsHubPro
     ...PHASE4C_WIZARDS,
     ...WEEK2_WIZARDS
   ];
+  const [lastVisited, rememberVisited] = useLastVisitedHubItem(
+    'nyaya-last-wizards',
+    allWizardTabs.map((wizard) => wizard.id)
+  );
 
   const generated =
     activeWizard === 'police-bnss'
@@ -332,11 +338,10 @@ export function WizardsHub({ lang, activeWizard, onSelectWizard }: WizardsHubPro
     setLayoutMode(inferDefaultLayout(generated));
   }, [generated.fileStem, generated.statutoryBasis]);
 
-  const activeWizardIdx = Math.max(0, allWizardTabs.findIndex((w) => w.id === activeWizard));
-
   return (
     <div className="space-y-6">
-      {/* Wizard Selector Bar (11 Bilingual Wizards — Snap-Rail on Mobile, 3-Col Grid on Desktop) */}
+      {!moduleOpen && (
+      /* Wizard Selector Bar (11 Bilingual Wizards — Snap-Rail on Mobile, 3-Col Grid on Desktop) */
       <div className="no-print surface-panel p-4 sm:p-5 space-y-3.5 overflow-hidden min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 text-gold-300 font-bold text-[15px] sm:text-lg min-w-0">
@@ -352,37 +357,23 @@ export function WizardsHub({ lang, activeWizard, onSelectWizard }: WizardsHubPro
           </span>
         </div>
 
-        {/* Mobile Active Wizard Indicator + Swipe Cue */}
-        <div className="md:hidden flex items-center justify-between gap-2 text-[11.5px] text-slateMuted px-0.5">
-          <span className="font-semibold text-gold-200 truncate">
-            {String(activeWizardIdx + 1).padStart(2, '0')}/{allWizardTabs.length} •{' '}
-            {lang === 'kn' ? allWizardTabs[activeWizardIdx]?.kn : allWizardTabs[activeWizardIdx]?.en}
-          </span>
-          <span className="text-gold-300/90 font-semibold shrink-0">
-            {lang === 'kn' ? 'ಸ್ವೈಪ್ →' : 'Swipe →'}
-          </span>
-        </div>
-
-        {/* 11 Balanced Cards Grid on Desktop, Horizontal Snap-Rail on Mobile */}
+        {/* 11 numbered wizard cards */}
         <div className="relative min-w-0">
-          <div className="snap-rail md:grid md:grid-cols-3 md:overflow-visible gap-2.5 no-scrollbar pb-1 md:pb-0 pr-8 md:pr-0 w-full min-w-0">
+          <div className="snap-rail md:grid md:grid-cols-3 md:overflow-visible gap-2.5 no-scrollbar pb-1 md:pb-0 pr-8 md:pr-0 w-full min-w-0 hub-spoke-grid">
             {allWizardTabs.map((w, idx) => {
-              const active = activeWizard === w.id;
+              const active = moduleOpen && activeWizard === w.id;
               const numLabel = String(idx + 1).padStart(2, '0');
-              const isDesktopVisible =
-                wizardsExpanded || (activeWizardIdx < 3 ? idx < 3 : idx < 2 || idx === activeWizardIdx);
               return (
                 <button
                   key={w.id}
                   type="button"
                   aria-pressed={active}
                   onClick={() => {
+                    rememberVisited(w.id);
                     onSelectWizard(w.id);
-                    setWizardsExpanded(false);
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
                   }}
-                  className={`snap-rail-item md:flex-shrink min-w-[208px] md:min-w-0 min-h-[52px] h-full flex items-center gap-2.5 p-3 rounded-xl text-left border tactile-press ${
-                    isDesktopVisible ? '' : 'md:hidden'
-                  } ${
+                  className={`hub-spoke-card snap-rail-item md:flex-shrink min-w-0 md:min-w-0 min-h-[52px] h-full flex items-center gap-2.5 p-3 rounded-xl text-left border tactile-press ${
                     active
                       ? 'bg-gold-500 text-navy-950 border-gold-300 shadow-lg shadow-gold-500/20'
                       : 'bg-navy-950/85 text-ivory/90 border-gold-500/20 hover:border-gold-400/50 hover:bg-navy-800/90'
@@ -400,44 +391,27 @@ export function WizardsHub({ lang, activeWizard, onSelectWizard }: WizardsHubPro
                   <span className="text-[13px] md:text-xs font-semibold leading-snug break-words">
                     {lang === 'kn' ? w.kn : w.en}
                   </span>
+                  {lastVisited === w.id && (
+                    <span className="last-visited-pill">{lang === 'kn' ? 'ಕೊನೆಯದು' : 'Last'}</span>
+                  )}
                 </button>
               );
             })}
           </div>
           <div
             aria-hidden="true"
-            className="md:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-9 bg-gradient-to-l from-navy-900 to-transparent"
+            className="hub-spoke-fade md:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-9 bg-gradient-to-l from-navy-900 to-transparent"
           />
         </div>
+      </div>
+      )}
 
-        {/* Desktop 1-Row Expand/Collapse Toggle (Saves vertical space for Form & Live Preview) */}
-        {allWizardTabs.length > 3 && (
-          <div className="hidden md:flex justify-center pt-0.5">
-            <button
-              type="button"
-              onClick={() => setWizardsExpanded((v) => !v)}
-              aria-expanded={wizardsExpanded}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-navy-950/80 hover:bg-navy-800 border border-gold-500/30 hover:border-gold-400/60 text-xs font-semibold text-gold-300 transition tactile-press"
-            >
-              {wizardsExpanded ? (
-                <>
-                  <span>{lang === 'kn' ? 'ಕಡಿಮೆ ತೋರಿಸಿ' : 'Show Less'}</span>
-                  <ChevronUp className="w-3.5 h-3.5" />
-                </>
-              ) : (
-                <>
-                  <span>
-                    {lang === 'kn'
-                      ? `ಇನ್ನಷ್ಟು (+${allWizardTabs.length - 3})`
-                      : `More (+${allWizardTabs.length - 3})`}
-                  </span>
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </>
-              )}
-            </button>
-          </div>
-        )}
-
+      {moduleOpen && (
+      <>
+        <button type="button" onClick={onBackToHub} className="hub-spoke-back tactile-press">
+          {lang === 'kn' ? '← ಹಿಂದಕ್ಕೆ' : '← Back to Document Wizards'}
+        </button>
+        {children}
         {/* Mobile Segmented Switcher: Form <-> Live Preview */}
         <div
           role="tablist"
@@ -473,7 +447,6 @@ export function WizardsHub({ lang, activeWizard, onSelectWizard }: WizardsHubPro
             <span>{lang === 'kn' ? '2. ಪೂರ್ವವೀಕ್ಷಣೆ' : '2. Preview'}</span>
           </button>
         </div>
-      </div>
       {/* Main Split Workspace */}
       <div className="no-print grid lg:grid-cols-12 gap-6 items-start">
         <div
@@ -1091,6 +1064,8 @@ export function WizardsHub({ lang, activeWizard, onSelectWizard }: WizardsHubPro
           {BRAND.knName} ({BRAND.enName}) — {generated.disclaimer}
         </p>
       </div>
+      </>
+      )}
     </div>
   );
 }
