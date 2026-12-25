@@ -5,6 +5,7 @@ export const ANNUAL_PLAN_INR = 99;
 export const PLAN_VALIDITY_DAYS = 365;
 export const SUPPORT_EMAIL = 'nyayadevate@gmail.com';
 export const SUBSCRIPTION_STORAGE_KEY = 'nyaya-devate-subscription-v1';
+export const SUBSCRIPTION_CHANGE_EVENT = 'nyaya:subscription-change';
 
 export type PaymentProvider = 'razorpay' | 'cashfree' | 'upi_utr';
 export type VerificationTier = 'SERVER_SIGNED' | 'LOCAL_UNVERIFIED' | 'DEMO_PREVIEW';
@@ -191,6 +192,9 @@ export function saveLocalSubscription(receipt: SubscriptionReceipt): void {
   } catch {
     // ignore restricted browser storage
   }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(SUBSCRIPTION_CHANGE_EVENT));
+  }
 }
 
 export function clearLocalSubscription(): void {
@@ -200,6 +204,9 @@ export function clearLocalSubscription(): void {
     }
   } catch {
     // ignore restricted browser storage
+  }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(SUBSCRIPTION_CHANGE_EVENT));
   }
 }
 

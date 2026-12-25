@@ -1,13 +1,13 @@
 {
-    "name":  "ನ್ಯಾಯ ದೇವತೆ — Nyaya Devate",
-    "short_name":  "ನ್ಯಾಯ ದೇವತೆ",
+    "name":  "ನ್ಯಾಯದೇವತೆ",
+    "short_name":  "ನ್ಯಾಯದೇವತೆ",
     "description":  "ಕರ್ನಾಟಕದ ನಾಗರಿಕರಿಗಾಗಿ 100% ಖಾಸಗಿ, ಆಫ್‌ಲೈನ್-ಸಾಮರ್ಥ್ಯದ ಕನ್ನಡ-ಇಂಗ್ಲಿಷ್ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿ ಮತ್ತು ದಾಖಲೆ ವೇದಿಕೆ.",
     "start_url":  "/",
     "scope":  "/",
     "display":  "standalone",
     "orientation":  "portrait-primary",
-    "background_color":  "#0b132b",
-    "theme_color":  "#0b132b",
+    "background_color":  "#F8F7F4",
+    "theme_color":  "#121D33",
     "lang":  "kn-IN",
     "icons":  [
                   {
@@ -28,5 +28,46 @@
                       "sizes":  "any",
                       "src":  "/pwa-icon.svg"
                   }
-              ]
+              ],
+    "shortcuts": [
+        {
+            "name": "ಅರ್ಜಿ ಕರಡು",
+            "short_name": "ಕರಡು",
+            "description": "ಕನ್ನಡ ಮತ್ತು ಇಂಗ್ಲಿಷ್ ಅರ್ಜಿ ಕರಡುಗಳನ್ನು ರಚಿಸಿ",
+            "url": "/wizards/",
+            "icons": [
+                {
+                    "src": "/pwa-icon-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "ಕಾನೂನು ಸಾಧನಗಳು",
+            "short_name": "ಸಾಧನಗಳು",
+            "description": "ಕಾನೂನು ಪರಿಶೀಲನೆ ಮತ್ತು ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳನ್ನು ತೆರೆಯಿರಿ",
+            "url": "/tools/",
+            "icons": [
+                {
+                    "src": "/pwa-icon-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        },
+        {
+            "name": "ನ್ಯಾಯಾಲಯಗಳು & ನಿಯಮಗಳು",
+            "short_name": "ನ್ಯಾಯಾಲಯಗಳು",
+            "description": "ಕರ್ನಾಟಕದ ಜಿಲ್ಲಾ ನ್ಯಾಯಾಲಯಗಳು ಮತ್ತು ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ಗಳು",
+            "url": "/legal/",
+            "icons": [
+                {
+                    "src": "/pwa-icon-192.png",
+                    "sizes": "192x192",
+                    "type": "image/png"
+                }
+            ]
+        }
+    ]
 }

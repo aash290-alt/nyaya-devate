@@ -21,8 +21,8 @@ export default {
         slateMuted: 'rgb(var(--color-slate-muted) / <alpha-value>)'
       },
       fontFamily: {
-        kannada: ['"Noto Sans Kannada"', 'Inter', 'system-ui', 'sans-serif'],
-        sans: ['Inter', '"Noto Sans Kannada"', 'system-ui', 'sans-serif'],
+        kannada: ['"Noto Sans Kannada"', '"Nirmala UI"', 'Tunga', 'system-ui', 'sans-serif'],
+        sans: ['system-ui', '"Noto Sans Kannada"', '"Nirmala UI"', 'sans-serif'],
         serifLegal: ['"Noto Serif"', 'Georgia', 'serif']
       },
       boxShadow: {

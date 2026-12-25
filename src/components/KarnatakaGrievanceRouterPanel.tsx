@@ -66,8 +66,8 @@ export function KarnatakaGrievanceRouterPanel({
   if (active) {
     return (
       <FullScreenSpokeView
+        lang={lang}
         title={lang === 'kn' ? active.titleKn : active.titleEn}
-        backLabel={isKn ? 'ದೂರು ಆಯ್ಕೆಗಳಿಗೆ' : 'Back to Grievance Topics'}
         onBack={backToTracks}
       >
         <section className="w-full max-w-full min-w-0 rounded-2xl bg-navy-950/85 border border-gold-500/30 p-4 sm:p-6 space-y-4">
@@ -200,8 +200,8 @@ export function KarnatakaGrievanceRouterPanel({
 
   return (
     <FullScreenSpokeView
+      lang={lang}
       title={isKn ? 'ಕರ್ನಾಟಕ ಸರ್ಕಾರಿ ದೂರು ರೂಟರ್' : 'Karnataka Grievance Router'}
-      backLabel={isKn ? 'ಕಾನೂನು ಮಾರ್ಗದರ್ಶನಕ್ಕೆ' : 'Back to Legal Guidance'}
       onBack={onBackToHub}
     >
       <section className="w-full max-w-full min-w-0 surface-panel p-4 sm:p-6 space-y-5">

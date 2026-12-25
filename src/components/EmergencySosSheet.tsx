@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useDocumentScrollLock } from '../hooks/useDocumentScrollLock';
 import {
   AlertTriangle,
   HeartHandshake,
@@ -98,6 +99,7 @@ function renderSosIcon(kind: SosCardItem['icon']) {
 
 export function EmergencySosSheet({ open, lang, onClose }: EmergencySosSheetProps) {
   const isKn = lang === 'kn';
+  useDocumentScrollLock(open);
 
   useEffect(() => {
     if (!open) return;

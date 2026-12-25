@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { X, ZoomIn } from 'lucide-react';
 import type { Lang } from '../i18n/config';
+import { useDocumentScrollLock } from '../hooks/useDocumentScrollLock';
 
 export interface LightboxImageItem {
   src: string;
@@ -21,11 +22,11 @@ export function BrandLightbox({ item, lang, onClose }: BrandLightboxProps) {
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
+  useDocumentScrollLock(item !== null);
+
   useEffect(() => {
     if (!item) return;
     previousFocusRef.current = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     closeBtnRef.current?.focus();
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -35,7 +36,6 @@ export function BrandLightbox({ item, lang, onClose }: BrandLightboxProps) {
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = prevOverflow;
       previousFocusRef.current?.focus();
     };
   }, [item, onClose]);

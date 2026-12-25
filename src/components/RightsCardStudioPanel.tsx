@@ -101,6 +101,8 @@ export function RightsCardStudioPanel({ lang }: RightsCardStudioPanelProps) {
     <CollapsibleSection
       id="kannada-rights-cards"
       lang={lang}
+      fullScreenOnOpen
+      backToHome
       defaultOpen={false}
       icon={<Palette className="w-5 h-5 text-gold-300" />}
       title={

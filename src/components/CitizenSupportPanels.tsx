@@ -133,8 +133,8 @@ export function ForumTriageCard({
 
         {selectedDomain && (
         <FullScreenSpokeView
+          lang={lang}
           title={isKn ? result.primaryForumKn : result.primaryForumEn}
-          backLabel={isKn ? 'ವೇದಿಕೆ ಆಯ್ಕೆಗಳಿಗೆ' : 'Back to Forum Options'}
           onBack={backToForumOptions}
         >
         <div className="w-full max-w-full min-w-0 surface-card p-4 sm:p-5 space-y-4">
@@ -361,7 +361,7 @@ export function KarnatakaDlsaDirectoryPanel({
           </div>
         </div>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 max-h-[380px] overflow-y-auto pr-1">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pr-1">
           {filteredDistricts.map((d) => (
             <div
               key={d.id}

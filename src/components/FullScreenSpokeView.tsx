@@ -1,35 +1,35 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft } from 'lucide-react';
+import type { Lang } from '../i18n/config';
+import { useDocumentScrollLock } from '../hooks/useDocumentScrollLock';
+import { SubPageTopBar } from './SubPageTopBar';
 
 interface FullScreenSpokeViewProps {
+  lang: Lang;
   title: string;
-  backLabel: string;
   onBack: () => void;
   children: ReactNode;
+  backToHome?: boolean;
   showBack?: boolean;
   className?: string;
 }
 
 export function FullScreenSpokeView({
+  lang,
   title,
-  backLabel,
   onBack,
   children,
+  backToHome = false,
   showBack = true,
   className = ''
 }: FullScreenSpokeViewProps) {
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
 
+  useDocumentScrollLock(true);
+
   useEffect(() => {
-    const body = document.body;
-    const previousOverflow = body.style.overflow;
-    body.style.overflow = 'hidden';
-    setPortalRoot(body);
-    window.scrollTo(0, 0);
-    return () => {
-      body.style.overflow = previousOverflow;
-    };
+    setPortalRoot(document.body);
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, []);
 
   const view = (
@@ -37,18 +37,16 @@ export function FullScreenSpokeView({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className={`fullscreen-spoke ${className}`}
+      className={`fullscreen-spoke nd-view-enter ${className}`}
     >
       {showBack && (
-        <header className="fullscreen-spoke-header">
-          <button type="button" onClick={onBack} className="hub-spoke-back tactile-press">
-            <ArrowLeft className="w-4 h-4 shrink-0" />
-            <span>{backLabel}</span>
-          </button>
-          <h1 className="min-w-0 break-words text-base sm:text-lg font-bold leading-[1.65] text-gold-300">
-            {title}
-          </h1>
-        </header>
+        <SubPageTopBar
+          lang={lang}
+          title={title}
+          onBack={onBack}
+          backToHome={backToHome}
+          fullScreen
+        />
       )}
       <div className="fullscreen-spoke-content">{children}</div>
     </div>

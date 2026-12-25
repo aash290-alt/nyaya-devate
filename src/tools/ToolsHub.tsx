@@ -52,8 +52,8 @@ export function ToolsHub({ lang, activeTool, moduleOpen, onSelectTool, onBackToH
                 : '6 Free Evergreen Legal Tools & Calculators'}
             </h2>
           </div>
-          <span className="self-start shrink-0 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold">
-            <ShieldCheck className="w-3.5 h-3.5" />
+          <span className="self-start shrink-0 inline-flex items-center gap-1.5 pt-1 text-[11px] text-slateMuted">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
             {lang === 'kn' ? '100% ಬ್ರೌಸರ್-ಲೋಕಲ್' : '100% Browser-Local'}
           </span>
         </div>
@@ -116,10 +116,10 @@ export function ToolsHub({ lang, activeTool, moduleOpen, onSelectTool, onBackToH
       </div>
       ) : (
         <FullScreenSpokeView
+          lang={lang}
           title={lang === 'kn'
             ? allTabs.find((item) => item.id === activeTool)?.kn ?? 'ಕಾನೂನು ಸಾಧನ'
             : allTabs.find((item) => item.id === activeTool)?.en ?? 'Legal Tool'}
-          backLabel={lang === 'kn' ? 'ಸಾಧನಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Tools'}
           onBack={onBackToHub}
         >
           {children}

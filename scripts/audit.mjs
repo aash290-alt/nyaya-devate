@@ -401,8 +401,9 @@ check(
   wgView4d.includes('ForumTriageCard') && wgView4d.includes('FAMILY_SENIOR_LABOUR')
 );
 check(
-  'Phase 4D KarnatakaDlsaDirectoryPanel (31 Districts & Helplines) wired into LegalAidTool.tsx',
-  legalAid4d.includes('KarnatakaDlsaDirectoryPanel') &&
+  'Phase 4D KarnatakaDlsaDirectoryPanel (31 Districts & Helplines) rendered once in LegalHubView.tsx',
+  (legalHub.match(/<KarnatakaDlsaDirectoryPanel\b/g) ?? []).length === 1 &&
+    !legalAid4d.includes('KarnatakaDlsaDirectoryPanel') &&
     supData4d.includes('vijayanagara') &&
     supData4d.includes('14567') &&
     supData4d.includes('1915')

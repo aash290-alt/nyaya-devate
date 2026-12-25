@@ -344,7 +344,7 @@ export function ClientIntakeTool({ lang }: { lang: Lang }) {
             <span className="text-[11px] font-semibold text-emerald-300">{todayFormatted}</span>
           </div>
 
-          <pre className="whitespace-pre-wrap font-sans text-xs text-ivory/90 bg-navy-950/75 border border-gold-500/20 rounded-xl p-3.5 leading-relaxed max-h-[380px] overflow-y-auto">
+          <pre className="whitespace-pre-wrap font-sans text-xs text-ivory/90 bg-navy-950/75 border border-gold-500/20 rounded-xl p-3.5 leading-relaxed">
             {summaryText}
           </pre>
 

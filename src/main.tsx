@@ -28,10 +28,26 @@ if ('serviceWorker' in navigator) {
     }
   } else if (import.meta.env.PROD) {
     window.addEventListener('load', () => {
+      let hasControlledClient = Boolean(navigator.serviceWorker.controller);
+      let isRefreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!hasControlledClient) {
+          hasControlledClient = true;
+          return;
+        }
+        if (isRefreshing) return;
+        isRefreshing = true;
+        window.location.reload();
+      });
+
       navigator.serviceWorker
         .register('/sw.js', { updateViaCache: 'none' })
-        .then((reg) => reg.update().catch(() => {}))
-        .catch(() => {});
+        .then((reg) => reg.update().catch((error: unknown) => {
+          console.warn('Nyaya Devate service worker update check failed.', error);
+        }))
+        .catch((error: unknown) => {
+          console.warn('Nyaya Devate service worker registration failed.', error);
+        });
     });
   }
 }

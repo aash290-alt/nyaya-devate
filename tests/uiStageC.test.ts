@@ -9,6 +9,7 @@ describe('UI Refinement Stage C — Mobile Snap-Rail Triage, Crisp Hero & 4 Situ
     'utf8'
   );
   const appSrc = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
+  const stylesSrc = fs.readFileSync(path.join(root, 'src/index.css'), 'utf8');
 
   it('uses horizontal snap-scroll rail on mobile (<sm) and wraps naturally on sm+', () => {
     expect(triageSrc).toContain('snap-rail sm:flex-wrap');
@@ -33,11 +34,30 @@ describe('UI Refinement Stage C — Mobile Snap-Rail Triage, Crisp Hero & 4 Situ
     expect(/\bfetch\s*\(|XMLHttpRequest|axios/i.test(triageSrc)).toBe(false);
   });
 
-  it('renders a compact mobile Hero emblem, trust strip (Offline/Zero-Upload/BCI Rule 36) & full-width mobile CTAs', () => {
-    expect(appSrc).toContain('w-[168px] h-[168px]');
-    expect(appSrc).toContain('Zero-Upload');
-    expect(appSrc).toContain('BCI Rule 36');
-    expect(appSrc).toContain('w-full sm:w-auto inline-flex items-center justify-center');
+  it('renders the compact redesigned Hero with the requested title and trust pill', () => {
+    expect(appSrc).toContain('w-[152px] h-[152px]');
+    expect(appSrc).toContain('ಅರಿವೇ ರಕ್ಷೆ • ನ್ಯಾಯವೇ ಗುರಿ');
+    expect(appSrc).toContain('Awareness is Protection • Justice is the Goal');
+    expect(appSrc).toContain('100% ಖಾಸಗಿ • ಆಫ್‌ಲೈನ್ • BCI Rule 36');
+    expect(appSrc).not.toContain('Zero-Upload');
+    expect(appSrc).not.toContain('ಕಾನೂನನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ.');
+    expect(appSrc).not.toContain('Understand the Law Clearly.');
+    expect(appSrc).toContain('grid grid-cols-2 gap-2.5 w-full max-w-md mx-auto md:mx-0');
+    expect(appSrc).toContain("lang === 'kn' ? 'ಸಾಧನಗಳು' : 'Legal Tools'");
+    expect(appSrc).toContain("lang === 'kn' ? 'ಖಾಸಗಿ ವಾಲ್ಟ್' : 'Case Vault'");
+    expect(appSrc).toContain("onClick={() => navigateTo('vault')}");
+    expect(appSrc).toContain('hero-tools-cta');
+    expect(stylesSrc).toContain('.home-civic .home-hero .hero-tools-cta');
+    expect(stylesSrc).toContain('color: #0b1426;');
+  });
+
+  it('keeps Home triage to a compact title/count header and removes the redundant free/offline badge', () => {
+    expect(triageSrc).toContain('p-3.5 sm:p-4');
+    expect(triageSrc).toContain('flex items-center justify-between gap-2');
+    expect(triageSrc).toContain("'ನನಗೇನಾಯಿತು?' : 'What happened?'");
+    expect(triageSrc).toContain("'10 ಸನ್ನಿವೇಶಗಳು' : '10 Situations'");
+    expect(triageSrc).not.toContain('100% ಆಫ್‌ಲೈನ್ • ₹0');
+    expect(triageSrc).not.toContain('ಸಮಸ್ಯೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಕೆಳಗಿನ ಚಿಪ್ ಒತ್ತಿ');
   });
 
   it('keeps SituationTriageWidget above the 4 Situation Cards and polishes card grid & readability', () => {

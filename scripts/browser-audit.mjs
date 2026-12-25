@@ -18,7 +18,6 @@ const TABS = [
   'kits',
   'guides',
   'study',
-  'glossary',
   'vault',
   'legal'
 ];

@@ -36,7 +36,13 @@ import {
 const INPUT_CLS =
   'w-full rounded-xl bg-navy-950/85 border border-gold-500/25 px-3 py-2 text-xs text-ivory placeholder:text-slateMuted/70 focus:outline-none focus:border-gold-400';
 
-export function SubscriptionBillingPanel({ lang }: { lang: Lang }) {
+export function SubscriptionBillingPanel({
+  lang,
+  defaultOpen = false
+}: {
+  lang: Lang;
+  defaultOpen?: boolean;
+}) {
   const isKn = lang === 'kn';
   const [receipt, setReceipt] = useState<SubscriptionReceipt | null>(() => loadLocalSubscription());
   const [mode, setMode] = useState<'signed_token' | 'local_receipt'>('signed_token');
@@ -166,38 +172,10 @@ export function SubscriptionBillingPanel({ lang }: { lang: Lang }) {
       }
       badge={badgeText}
       badgeClassName={badgeCls}
+      defaultOpen={defaultOpen}
     >
       <div className="grid lg:grid-cols-2 gap-5">
         <div className="no-print rounded-2xl bg-navy-950/65 border border-ivory/10 p-4 space-y-3.5">
-                    <div id="free-vs-paid-compare" className="grid sm:grid-cols-2 gap-2.5 text-[11.5px]">
-            <div className="rounded-xl bg-navy-900/80 border border-ivory/15 p-3 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-ivory">{isKn ? '₹0 ಉಚಿತ ಆವೃತ್ತಿ' : '₹0 Free Tier'}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 font-semibold">
-                  {isKn ? 'ಸದಾ ಉಚಿತ' : 'Always Free'}
-                </span>
-              </div>
-              <ul className="space-y-1 text-slateMuted leading-snug">
-                <li>• {isKn ? 'ಎಲ್ಲಾ ಕಾನೂನು ಗೈಡ್‌ಗಳು & BNS/BNSS/BSA ಕನ್ವರ್ಟರ್' : 'All legal guides & BNS/BNSS/BSA converter'}</li>
-                <li>• {isKn ? '500 ಪದಕೋಶ & 5 ಉಚಿತ ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು' : '500-term glossary & 5 free calculators'}</li>
-                <li>• {isKn ? '11 ದಾಖಲೆಗಳ ಸ್ಕ್ರೀನ್ ಪ್ರಿವ್ಯೂ & DLSA ಸಹಾಯವಾಣಿ' : '11 draft previews & Karnataka DLSA helplines'}</li>
-              </ul>
-            </div>
-
-            <div className="rounded-xl bg-gold-500/10 border border-gold-400/45 p-3 space-y-1.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-gold-300">{isKn ? `₹${ANNUAL_PLAN_INR}/ವರ್ಷ ಪಾಸ್` : `₹${ANNUAL_PLAN_INR}/Year Pass`}</span>
-                <span className="text-[10px] px-2 py-0.5 rounded-full bg-gold-500/20 text-gold-200 font-semibold">
-                  {isKn ? '365 ದಿನ' : '365 Days'}
-                </span>
-              </div>
-              <ul className="space-y-1 text-ivory/90 leading-snug">
-                <li>• {isKn ? 'ಕೋರ್ಟ್-ರೆಡಿ Word (.DOCX) & ಕ್ಲೀನ್ PDF ರಫ್ತು' : 'Court-ready Word (.DOCX) & clean PDF export'}</li>
-                <li>• {isKn ? 'WhatsApp ಸಾಕ್ಷ್ಯ ಫಾರ್ಮ್ಯಾಟರ್ (BSA 63) & Notice X-Ray' : 'WhatsApp Evidence Formatter (BSA 63) & Notice X-Ray'}</li>
-                <li>• {isKn ? 'ಅನಿಯಮಿತ ಕೇಸ್ ವಾಲ್ಟ್, Case PDF & AIBE 50 ಮಾಕ್ ಟೆಸ್ಟ್' : 'Unlimited Case Vault, Case PDF & AIBE 50 mock tests'}</li>
-              </ul>
-            </div>
-          </div>
           <RazorpayCheckoutBox
             lang={lang}
             serverVerified={serverVerified}

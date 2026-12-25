@@ -59,7 +59,12 @@ export function findCanonicalSeoRoute(state: {
       if (state.tab === 'tools' && current.toolId === state.activeTool) return current;
       if (state.tab === 'wizards' && current.wizardId === state.activeWizard) return current;
       if (state.tab === 'kits' && current.kitId === state.activeKit) return current;
-      if (state.tab === 'glossary' && current.path === '/kannada-courtroom-phrasebook/') return current;
+      if (
+        state.tab === 'study' &&
+        (current.path === '/glossary/' || current.path === '/kannada-courtroom-phrasebook/')
+      ) {
+        return current;
+      }
     }
   }
 

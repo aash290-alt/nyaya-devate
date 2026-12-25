@@ -60,8 +60,13 @@ export function SituationTriageWidget({
   }, []);
 
   function syncSituationHistory(id: string) {
-    if (readNyayaNavigationState()?.homeSituation === id) return;
-    pushNyayaNavigationState({ homeSituation: id });
+    const current = readNyayaNavigationState();
+    if (current?.homeSituation === id) return;
+    if (current?.homeSituation) {
+      replaceNyayaNavigationState({ homeSituation: id });
+    } else {
+      pushNyayaNavigationState({ homeSituation: id });
+    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
@@ -87,6 +92,8 @@ export function SituationTriageWidget({
   }
 
   function triggerTarget(target: TriageActionTarget) {
+    replaceNyayaNavigationState({ homeSituation: null });
+    setSelectedId(null);
     if (target.kind === 'wizard') {
       onOpenWizard(target.id);
     } else if (target.kind === 'tool') {
@@ -100,34 +107,21 @@ export function SituationTriageWidget({
     <section
       id="what-happened-triage"
       aria-label={isKn ? 'ನನಗೇನಾಯಿತು? ಕಾನೂನು ಮಾರ್ಗದರ್ಶಕ' : 'What Happened to Me? Situation Triage'}
-      className="surface-panel home-triage p-4 sm:p-6 border-gold-500/25 space-y-4 overflow-hidden min-w-0"
+      className="surface-panel home-triage p-3.5 sm:p-4 border-gold-500/25 space-y-2.5 overflow-hidden min-w-0"
     >
       {/* Compact Header */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2.5 min-w-0">
-        <div className="flex items-start gap-3 min-w-0 flex-1">
-          <div className="w-10 h-10 rounded-2xl bg-gold-500/12 border border-[#B8860B]/35 flex items-center justify-center shrink-0 mt-0.5">
-            <Compass className="w-5 h-5 text-[#B8860B]" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <h2 className={`font-bold text-ivory break-words text-pretty ${isKn ? 'text-[15px] sm:text-[17px] leading-[1.62]' : 'text-[15.5px] sm:text-lg leading-[1.35]'}`}>
-              {isKn
-                ? 'ನನಗೇನಾಯಿತು? — 10 ಸೆಕೆಂಡ್‌ನಲ್ಲಿ ಸರಿಯಾದ ಕಾನೂನು ದಾರಿ ಹುಡುಕಿ'
-                : 'What Happened to Me? — Find the Right Legal Path in 10 Seconds'}
-            </h2>
-            <p className={`text-slateMuted mt-1 break-words text-pretty ${isKn ? 'text-[13px] sm:text-[13.5px] leading-[1.68]' : 'text-[13px] sm:text-sm leading-[1.6]'}`}>
-              {isKn
-                ? 'ಸಮಸ್ಯೆಯನ್ನು ಟೈಪ್ ಮಾಡಿ ಅಥವಾ ಕೆಳಗಿನ ಚಿಪ್ ಒತ್ತಿ — ಆಯ್ಕೆ ಮಾಡಿದಾಗ ಮಾತ್ರ ಪೂರ್ಣ ಮಾರ್ಗದರ್ಶನ ತೆರೆಯುತ್ತದೆ.'
-                : 'Type your issue or tap a chip below — step-by-step guidance opens only when you pick a situation.'}
-            </p>
-          </div>
-        </div>
-        <span className="self-start text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-200 font-semibold shrink-0 leading-[1.45]">
-          {isKn ? '100% ಆಫ್‌ಲೈನ್ • ₹0' : '100% Offline • Free'}
+      <div className="flex items-center justify-between gap-2 min-w-0">
+        <h2 className={`flex min-w-0 items-center gap-1.5 font-bold text-ivory ${isKn ? 'text-[15px] leading-[1.5]' : 'text-[15px] leading-[1.35]'}`}>
+          <Compass className="w-4 h-4 shrink-0 text-[#B8860B]" />
+          <span className="truncate">{isKn ? 'ನನಗೇನಾಯಿತು?' : 'What happened?'}</span>
+        </h2>
+        <span className="shrink-0 text-[11px] opacity-75">
+          {isKn ? '10 ಸನ್ನಿವೇಶಗಳು' : '10 Situations'}
         </span>
       </div>
 
       {/* Plain-Language Symptom Search + Browser-Local Kannada/English Voice Input */}
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="mt-2.5 flex items-center gap-2 min-w-0">
         <div className="relative flex-1 min-w-0">
           <Search className="w-4 h-4 text-gold-400/80 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
@@ -168,16 +162,7 @@ export function SituationTriageWidget({
       </div>
 
       {/* Situation Chips: Horizontal Snap-Rail on Mobile (< sm), Wrapped Grid on sm+ */}
-      <div className="space-y-1.5 min-w-0">
-        {matches.length > 0 && (
-          <div className="sm:hidden flex items-center justify-between text-[11px] text-slateMuted px-0.5">
-            <span>{isKn ? `${matches.length} ಸಾಮಾನ್ಯ ಸನ್ನಿವೇಶಗಳು` : `${matches.length} everyday situations`}</span>
-            <span className="text-gold-300/90 font-semibold">
-              {isKn ? 'ಬಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ →' : 'Swipe right →'}
-            </span>
-          </div>
-        )}
-
+      <div className="min-w-0">
         <div className="relative min-w-0">
           {matches.length > 0 ? (
             <>
@@ -223,9 +208,10 @@ export function SituationTriageWidget({
       {/* Details open ONLY when user selects a chip */}
       {active && (
         <FullScreenSpokeView
+          lang={lang}
           title={isKn ? 'ನನಗೇನಾಯಿತು? ಕಾನೂನು ಮಾರ್ಗದರ್ಶನ' : 'Situation Guidance'}
-          backLabel={isKn ? 'ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to Home'}
           onBack={backToSituations}
+          backToHome
         >
         <div className="collapsible-reveal w-full max-w-full min-w-0 rounded-2xl bg-navy-950/85 border border-gold-500/35 p-4 sm:p-5 space-y-4">
           <div className="flex items-start justify-between gap-3 pb-3 border-b border-ivory/10">

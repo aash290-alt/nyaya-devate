@@ -12,9 +12,12 @@ import {
   Trash2,
   Clock,
   Scale,
-  Sparkles
+  Sparkles,
+  Printer
 } from 'lucide-react';
 import type { Lang } from '../i18n/config';
+import { requestProPassView } from '../navigationHistory';
+import { useProPassEntitlement } from '../hooks/useProPassEntitlement';
 import {
   analyzeLegalNotice,
   extractTextFromLocalPdfBuffer
@@ -45,6 +48,7 @@ interface BrowserTextDetector {
 
 export function NoticeXrayTool({ lang }: { lang: Lang }) {
   const isKn = lang === 'kn';
+  const hasProPass = useProPassEntitlement();
   const [noticeText, setNoticeText] = useState('');
   const [fileStatus, setFileStatus] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -189,7 +193,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
     <div className="w-full max-w-full min-w-0 space-y-4 pb-14">
       <div className="grid w-full min-w-0 grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Left: File Input, Samples & Text Paste */}
-        <div className="w-full max-w-full min-w-0 lg:col-span-7 surface-panel p-5 space-y-3.5 flex flex-col">
+        <div className="no-print w-full max-w-full min-w-0 lg:col-span-7 surface-panel p-5 space-y-3.5 flex flex-col">
           <div className="space-y-1 min-w-0">
             <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
               <h3 className="w-full flex-1 min-w-0 flex items-center gap-2 text-base font-bold text-gold-300 break-words whitespace-normal leading-[1.65]">
@@ -421,6 +425,28 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
                 ))}
               </ul>
             </div>
+
+            {result.verdict !== 'empty' && (
+              <button
+                type="button"
+                onClick={() => (hasProPass ? window.print() : requestProPassView())}
+                className="no-print inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-500/15 dark:text-amber-200"
+              >
+                <Printer className="h-4 w-4" />
+                {hasProPass
+                  ? isKn
+                    ? 'ಪೂರ್ಣ X-Ray PDF ವರದಿ ಡೌನ್‌ಲೋಡ್'
+                    : 'Download Full X-Ray PDF Report'
+                  : isKn
+                    ? 'ಪೂರ್ಣ PDF ವರದಿ'
+                    : 'Full PDF Report'}
+                {!hasProPass && (
+                  <span className="rounded-full border border-amber-500/30 px-2 py-0.5 text-[10px] font-bold">
+                    Pro ₹99
+                  </span>
+                )}
+              </button>
+            )}
           </div>
 
           <p className="text-[10.5px] text-slateMuted border-t border-gold-500/15 pt-2.5 leading-snug">

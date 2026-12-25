@@ -67,7 +67,7 @@
   },
   {
     "path": "/glossary/",
-    "tab": "glossary",
+    "tab": "study",
     "priority": "0.85",
     "changefreq": "weekly",
     "titleKn": "500+ ಕನ್ನಡ–ಇಂಗ್ಲಿಷ್ ಕಾನೂನು ಶಬ್ದಕೋಶ & 60 ನ್ಯಾಯಾಲಯ ಕನ್ನಡ ವಾಕ್ಯಗಳು | ನ್ಯಾಯ ದೇವತೆ",
@@ -413,7 +413,7 @@
   },
   {
     "path": "/kannada-courtroom-phrasebook/",
-    "tab": "glossary",
+    "tab": "study",
     "priority": "0.85",
     "changefreq": "weekly",
     "titleKn": "ನ್ಯಾಯಾಲಯ ಕನ್ನಡ ಪದಕೋಶ — 60 ಅಸಲಿ ಕರ್ನಾಟಕ ಕೋರ್ಟ್ ವಾಕ್ಯಗಳು | ನ್ಯಾಯ ದೇವತೆ",

@@ -13,6 +13,8 @@ import { BRAND } from '../i18n/config';
 import type { GeneratedDocument } from './types';
 
 export type DocumentLayoutMode = 'standard' | 'court' | 'estamp';
+export const FREE_SAMPLE_NOTICE =
+  'NYAYA DEVATE — FREE SAMPLE / ಮಾದರಿ ಪ್ರತಿ — ನ್ಯಾಯಾಲಯದ ಸಲ್ಲಿಕೆಗೆ Pro ಪಡೆಯಿರಿ';
 
 export interface DocumentLayoutSpec {
   id: DocumentLayoutMode;
@@ -131,7 +133,8 @@ function isSignatureBlock(text: string): boolean {
 
 export async function generateDocxBytes(
   docData: GeneratedDocument,
-  layout: DocumentLayoutMode = 'standard'
+  layout: DocumentLayoutMode = 'standard',
+  options: { freeSample?: boolean } = {}
 ): Promise<Uint8Array<ArrayBuffer>> {
   const spec = DOCUMENT_LAYOUT_SPECS[layout];
   const font = 'Noto Sans Kannada';
@@ -148,6 +151,25 @@ export async function generateDocxBytes(
         })
       );
     }
+  }
+
+  if (options.freeSample) {
+    children.push(
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        keepNext: true,
+        spacing: { after: 180 },
+        children: [
+          new TextRun({
+            text: FREE_SAMPLE_NOTICE,
+            bold: true,
+            font,
+            size: 16,
+            color: '8A8A8A'
+          })
+        ]
+      })
+    );
   }
 
   children.push(
@@ -325,17 +347,19 @@ export async function generateDocxBytes(
 
 export async function downloadDocumentAsDocx(
   docData: GeneratedDocument,
-  layout: DocumentLayoutMode = 'standard'
+  layout: DocumentLayoutMode = 'standard',
+  options: { freeSample?: boolean } = {}
 ): Promise<void> {
-  const bytes = await generateDocxBytes(docData, layout);
+  const bytes = await generateDocxBytes(docData, layout, options);
   const blob = new Blob([bytes], {
     type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
   });
-  const suffix = layout === 'standard' ? '' : `-${layout}`;
+  const layoutSuffix = layout === 'standard' ? '' : `-${layout}`;
+  const sampleSuffix = options.freeSample ? '-free-sample' : '';
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${docData.fileStem}${suffix}.docx`;
+  a.download = `${docData.fileStem}${layoutSuffix}${sampleSuffix}.docx`;
   a.click();
   URL.revokeObjectURL(url);
 }

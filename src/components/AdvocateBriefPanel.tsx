@@ -265,7 +265,7 @@ export function AdvocateBriefPanel({ lang }: { lang: Lang }) {
               </select>
             </div>
 
-            <pre className="rounded-xl bg-navy-900/90 border border-ivory/10 p-3 text-[11px] text-ivory/90 font-mono whitespace-pre-wrap break-words max-h-80 overflow-y-auto leading-relaxed">
+            <pre className="rounded-xl bg-navy-900/90 border border-ivory/10 p-3 text-[11px] text-ivory/90 font-mono whitespace-pre-wrap break-words leading-relaxed">
               {buildAdvocateBriefText(generatedBrief)}
             </pre>
           </div>

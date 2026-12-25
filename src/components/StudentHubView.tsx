@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Award,
   BookOpen,
@@ -30,12 +30,23 @@ import {
 } from '../data/studentHubData';
 import { GLOSSARY_TOTAL_COUNT } from '../data/glossary';
 import { AIBE_MCQ_QUESTIONS } from '../data/studyPracticeData';
+import { GlossaryView } from './GlossaryView';
 import { AibeTimedQuizPanel, GlossaryFlashcardsPanel } from './StudyPracticePanels';
 import { KjsPracticeHubPanel, MythBusterGamePanel } from './KjsAndMythBusterPanels';
 import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
 import { FullScreenSpokeView } from './FullScreenSpokeView';
+import { normalizeSeoPath } from '../data/seoRoutes';
+import { readNyayaNavigationState } from '../navigationHistory';
 
-type StudentSubTab = 'bare-act' | 'case-briefs' | 'ratio-drills' | 'flashcards' | 'aibe-quiz' | 'kjs-hub' | 'myth-buster';
+type StudentSubTab =
+  | 'bare-act'
+  | 'case-briefs'
+  | 'ratio-drills'
+  | 'flashcards'
+  | 'aibe-quiz'
+  | 'kjs-hub'
+  | 'myth-buster'
+  | 'glossary';
 const STUDENT_SUBTABS: readonly StudentSubTab[] = [
   'bare-act',
   'case-briefs',
@@ -43,7 +54,8 @@ const STUDENT_SUBTABS: readonly StudentSubTab[] = [
   'flashcards',
   'aibe-quiz',
   'kjs-hub',
-  'myth-buster'
+  'myth-buster',
+  'glossary'
 ];
 
 interface StudentHubViewProps {
@@ -52,7 +64,24 @@ interface StudentHubViewProps {
 
 export function StudentHubView({ lang }: StudentHubViewProps) {
   const isKn = lang === 'kn';
-  const [subTab, setSubTab, returnToHub] = useNyayaHistoryValue('studyModule', STUDENT_SUBTABS);
+  const isGlossaryDeepLink =
+    typeof window !== 'undefined' &&
+    ['/glossary/', '/kannada-courtroom-phrasebook/'].includes(
+      normalizeSeoPath(window.location.pathname)
+    );
+  const initializedGlossaryDeepLink = useRef(false);
+  const [subTab, setSubTab, returnToHub] = useNyayaHistoryValue(
+    'studyModule',
+    STUDENT_SUBTABS
+  );
+
+  useEffect(() => {
+    if (!isGlossaryDeepLink || initializedGlossaryDeepLink.current) return;
+    initializedGlossaryDeepLink.current = true;
+    if (readNyayaNavigationState()?.studyModule !== 'glossary') {
+      setSubTab('glossary', { replace: true });
+    }
+  }, [isGlossaryDeepLink, setSubTab]);
 
   const openModule = (module: StudentSubTab) => {
     setSubTab(module);
@@ -136,6 +165,29 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
             : 'Complete offline study hub for law students, judiciary/AIBE aspirants, and citizens — side-by-side IPC/CrPC/IEA vs BNS/BNSS/BSA comparisons, case brief summaries, and Ratio Decidendi practice.'}
         </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => openModule('glossary')}
+          className="group w-full rounded-2xl border border-gold-500/25 bg-navy-950/55 hover:bg-gold-500/10 hover:border-gold-400/45 p-4 flex items-center gap-3 text-left transition tactile-press"
+        >
+          <span className="w-10 h-10 rounded-xl bg-gold-500/15 border border-gold-500/30 flex items-center justify-center shrink-0">
+            <BookOpen className="w-5 h-5 text-gold-300" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold text-ivory leading-snug">
+              {isKn ? 'ಕಾನೂನು ಶಬ್ದಕೋಶ' : 'Legal Glossary'}
+            </span>
+            <span className="block text-xs text-slateMuted leading-relaxed truncate">
+              {isKn
+                ? 'ಕನ್ನಡ–ಇಂಗ್ಲಿಷ್ ಕಾನೂನು ಪದಗಳನ್ನು ಹುಡುಕಿ'
+                : 'Search Kannada–English legal terms'}
+            </span>
+          </span>
+          <span className="shrink-0 rounded-full border border-gold-500/25 bg-gold-500/10 px-2.5 py-1 text-[11px] font-semibold text-gold-200">
+            {GLOSSARY_TOTAL_COUNT}+ {isKn ? 'ಪದಗಳು' : 'terms'}
+          </span>
+        </button>
 
         {/* Sub-Navigation Pills */}
         <div
@@ -233,6 +285,7 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
 
     {subTab && (
       <FullScreenSpokeView
+        lang={lang}
         title={{
           'bare-act': isKn ? 'ಬೇರ್ ಆಕ್ಟ್ ತುಲನೆ' : 'Bare Act Comparator',
           'case-briefs': isKn ? 'ಮಾರ್ಗದರ್ಶಿತ ಕೇಸ್ ಬ್ರೀಫ್‌ಗಳು' : 'Guided Case Briefs',
@@ -240,11 +293,11 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
           flashcards: 'Flashcards',
           'aibe-quiz': isKn ? 'AIBE MCQ ಕ್ವಿಜ್' : 'AIBE MCQ Quiz',
           'kjs-hub': isKn ? 'KJS ಕನ್ನಡ ಹಬ್' : 'KJS Kannada Hub',
-          'myth-buster': 'Myth-Buster'
+          'myth-buster': 'Myth-Buster',
+          glossary: isKn ? 'ಕಾನೂನು ಶಬ್ದಕೋಶ' : 'Legal Glossary'
         }[subTab]}
-        backLabel={isKn ? 'ಅಧ್ಯಯನ ಕೇಂದ್ರಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Back to Study Hub'}
         onBack={returnToHub}
-        showBack={subTab !== 'myth-buster'}
+        showBack={subTab !== 'myth-buster' && subTab !== 'kjs-hub'}
       >
       <section className="space-y-6">
       {/* TAB 1: BARE ACT COMPARATOR */}
@@ -669,10 +722,14 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
       {/* TAB 4: 500+ GLOSSARY FLASHCARDS */}
       {subTab === 'flashcards' && <GlossaryFlashcardsPanel lang={lang} />}
 
+      {subTab === 'glossary' && <GlossaryView lang={lang} />}
+
       {/* TAB 5: AIBE-STYLE TIMED MCQ QUIZ */}
       {subTab === 'aibe-quiz' && <AibeTimedQuizPanel lang={lang} />}
 
-      {subTab === 'kjs-hub' && <KjsPracticeHubPanel lang={lang} />}
+      {subTab === 'kjs-hub' && (
+        <KjsPracticeHubPanel lang={lang} onBackToHub={returnToHub} />
+      )}
 
       {subTab === 'myth-buster' && (
         <MythBusterGamePanel lang={lang} onBackToHub={returnToHub} />

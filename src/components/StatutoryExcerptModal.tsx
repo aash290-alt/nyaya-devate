@@ -98,8 +98,8 @@ export function StatutoryExcerptModal({ entryId, lang, onClose }: StatutoryExcer
 
   return (
     <FullScreenSpokeView
+      lang={lang}
       title={lang === 'kn' ? entry.actTitleKn : entry.actTitleEn}
-      backLabel={lang === 'kn' ? 'ಹಿಂದಕ್ಕೆ' : 'Back'}
       onBack={onClose}
       className="no-print"
     >

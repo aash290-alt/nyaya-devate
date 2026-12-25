@@ -206,10 +206,10 @@ export function CalculatorsHubView({ lang, initialTab }: CalculatorsHubViewProps
 
       {activeTab !== null && (
       <FullScreenSpokeView
+        lang={lang}
         title={lang === 'kn'
           ? tabs.find((item) => item.id === activeTab)?.kn ?? 'ಕ್ಯಾಲ್ಕುಲೇಟರ್'
           : tabs.find((item) => item.id === activeTab)?.en ?? 'Calculator'}
-        backLabel={lang === 'kn' ? 'ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Calculators'}
         onBack={backToCalculators}
       >
       {/* 1. KARNATAKA STAMP DUTY */}

@@ -241,7 +241,7 @@ export function BsaEvidencePackager({ lang }: { lang: Lang }) {
           </div>
         </div>
 
-        <pre className="rounded-xl bg-navy-950/95 border border-ivory/10 p-3.5 text-[11px] text-ivory/90 font-mono whitespace-pre-wrap break-words max-h-72 overflow-y-auto leading-relaxed">
+        <pre className="rounded-xl bg-navy-950/95 border border-ivory/10 p-3.5 text-[11px] text-ivory/90 font-mono whitespace-pre-wrap break-words leading-relaxed">
           {certDraft}
         </pre>
 

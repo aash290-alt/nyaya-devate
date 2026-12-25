@@ -49,6 +49,20 @@ describe('Sankranti Upgrade Step 6 — Multi-URL Kannada SEO, Pre-Rendering & Ex
     expect(prop?.kitId).toBe('ka-property');
   });
 
+  it('routes glossary and courtroom phrasebook deep links into the Study Hub', () => {
+    expect(resolveSeoRouteFromPath('/glossary/')?.tab).toBe('study');
+    expect(resolveSeoRouteFromPath('/kannada-courtroom-phrasebook/')?.tab).toBe('study');
+    expect(
+      findCanonicalSeoRoute({
+        tab: 'study',
+        activeTool: null,
+        activeWizard: null,
+        activeKit: null,
+        currentPath: '/glossary/'
+      }).path
+    ).toBe('/glossary/');
+  });
+
   it('preserves specialty landing URLs (like /ipc-420-to-bns-318/) without overwriting canonical state', () => {
     const kept = findCanonicalSeoRoute({
       tab: 'tools',

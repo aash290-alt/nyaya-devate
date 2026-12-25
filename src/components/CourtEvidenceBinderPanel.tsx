@@ -20,6 +20,8 @@ import { CollapsibleSection } from './CollapsibleSection';
 import { ReadAloudButton } from './VoiceControls';
 import { formatNarrationScript } from '../utils/voiceAssistant';
 import { sha256Hex } from '../vault/crypto';
+import { requestProPassView } from '../navigationHistory';
+import { useProPassEntitlement } from '../hooks/useProPassEntitlement';
 import {
   buildMasterIndexText,
   computeBinderPagination,
@@ -54,6 +56,7 @@ function renumberExhibits(list: BinderExhibitInput[]): BinderExhibitInput[] {
 
 export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
   const isKn = lang === 'kn';
+  const hasProPass = useProPassEntitlement();
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const [meta, setMeta] = useState<CourtBinderMeta>({
@@ -190,6 +193,10 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
   }
 
   async function handleDownloadPdf() {
+    if (!hasProPass) {
+      requestProPassView();
+      return;
+    }
     if (exhibits.length === 0) {
       setStatusMsg(
         isKn
@@ -216,6 +223,14 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  function handlePrintPdf() {
+    if (!hasProPass) {
+      requestProPassView();
+      return;
+    }
+    window.print();
   }
 
   async function handleCopyIndex() {
@@ -569,9 +584,18 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
                 ? 'A4 PDF ಬೈಂಡರ್ ಸಿದ್ಧವಾಗುತ್ತಿದೆ...'
                 : 'Building A4 PDF Binder...'
               : isKn
-                ? 'ಒಂದೇ PDF ಕಡತ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'
-                : 'Download Paginated A4 PDF Binder'}
+                ? hasProPass
+                  ? 'ಒಂದೇ PDF ಕಡತ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ'
+                  : 'ಪೂರ್ಣ Court Binder PDF'
+                : hasProPass
+                  ? 'Download Paginated A4 PDF Binder'
+                  : 'Complete Court Binder PDF'}
           </span>
+          {!hasProPass && (
+            <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+              Pro ₹99
+            </span>
+          )}
         </button>
 
         <button
@@ -594,11 +618,17 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
 
         <button
           type="button"
-          onClick={() => window.print()}
-          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-navy-950 border border-ivory/20 hover:border-gold-400/50 text-ivory text-xs font-semibold inline-flex items-center justify-center gap-2 tactile-press"
+          disabled={exhibits.length === 0}
+          onClick={handlePrintPdf}
+          className="min-h-[44px] px-4 py-2.5 rounded-xl bg-navy-950 border border-ivory/20 hover:border-gold-400/50 text-ivory text-xs font-semibold inline-flex items-center justify-center gap-2 tactile-press disabled:opacity-50"
         >
           <Printer className="w-4 h-4 shrink-0" />
           <span>{isKn ? 'ಪ್ರಿಂಟ್ / Searchable PDF' : 'Print / Searchable PDF'}</span>
+          {!hasProPass && (
+            <span className="rounded-full border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-200">
+              Pro ₹99
+            </span>
+          )}
         </button>
 
         <ReadAloudButton
@@ -638,8 +668,8 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
         <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0 mt-0.5" />
         <span>
           {isKn
-            ? 'e-Filing 3.0 & BCI Rule 36 ಸೂಚನೆ: ಈ PDF ನಲ್ಲಿ ಯಾವುದೇ ವಾಟರ್‌ಮಾರ್ಕ್ ಅಥವಾ ಎನ್‌ಕ್ರಿಪ್ಷನ್ ಇರುವುದಿಲ್ಲ ಹಾಗೂ ಫೈಲ್ ಹೆಸರು 45 ಅಕ್ಷರದೊಳಗಿರುತ್ತದೆ. ಸ್ಕ್ಯಾನ್ ಮಾಡಿದ ಎಲ್ಲಾ ಮೂಲ ದಾಖಲೆಗಳನ್ನು ನ್ಯಾಯಾಲಯದ ಪರಿಶೀಲನೆಗೆ ಸುರಕ್ಷಿತವಾಗಿ ಇಡಿ; ಸಲ್ಲಿಕೆಯ ಮುನ್ನ ವಕೀಲರಿಂದ ಪರಿಶೀಲಿಸಿ.'
-            : 'e-Filing 3.0 & BCI Rule 36 Notice: Output PDF is unencrypted, un-watermarked, and named within 45 characters. Preserve all original documents for Bench inspection and have your advocate verify before court filing.'}
+            ? 'ಉಚಿತವಾಗಿ SHA-256 ಪರಿಶೀಲನೆ ಮತ್ತು ಸೂಚ್ಯಂಕ ಪೂರ್ವವೀಕ್ಷಣೆ ಬಳಸಿ. ಪೂರ್ಣ Court Binder PDF ಪ್ಯಾಕೇಜ್ Pro ₹99 ನಲ್ಲಿ ಲಭ್ಯ. e-Filing 3.0 & BCI Rule 36: ಸಲ್ಲಿಸುವ ಮುನ್ನ ವಕೀಲರಿಂದ ಪರಿಶೀಲಿಸಿ.'
+            : 'SHA-256 checks and the index preview are free. The complete Court Binder PDF package is included with Pro ₹99. e-Filing 3.0 & BCI Rule 36: have your advocate review before filing.'}
         </span>
       </div>
 

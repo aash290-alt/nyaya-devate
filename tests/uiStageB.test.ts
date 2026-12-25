@@ -18,12 +18,13 @@ describe('UI Refinement Stage B — Thumb-Zone Bottom Dock, More Sheet & 1-Tap S
     expect(mob).toContain('safe-bottom-pad');
   });
 
-  it('exposes Guides, Study/AIBE, Glossary, .nyayavault & Legal inside the More bottom sheet with Escape support', () => {
+  it('exposes Guides, Study/AIBE, .nyayavault & Legal in More without a standalone Glossary tile', () => {
     expect(mob).toContain("handleNav('guides')");
     expect(mob).toContain("handleNav('study')");
-    expect(mob).toContain("handleNav('glossary')");
     expect(mob).toContain("handleNav('vault')");
     expect(mob).toContain("handleNav('legal')");
+    expect(mob).not.toContain("handleNav('glossary')");
+    expect(app).not.toMatch(/\['glossary',\s*'ಶಬ್ದಕೋಶ'/);
     expect(mob).toContain("e.key === 'Escape'");
   });
 

@@ -1,22 +1,12 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowUp, Home } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import type { Lang } from '../i18n/config';
 
 interface FloatingNavDockProps {
   lang: Lang;
-  canGoBack: boolean;
-  isHome: boolean;
-  onBack: () => void;
-  onHome: () => void;
 }
 
-export function FloatingNavDock({
-  lang,
-  canGoBack,
-  isHome,
-  onBack,
-  onHome
-}: FloatingNavDockProps) {
+export function FloatingNavDock({ lang }: FloatingNavDockProps) {
   const [showDock, setShowDock] = useState(false);
   const [progress, setProgress] = useState(0);
 
@@ -59,30 +49,6 @@ export function FloatingNavDock({
             : 'opacity-0 translate-y-4 pointer-events-none'
         }`}
       >
-        {canGoBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            title={lang === 'kn' ? 'ಹಿಂದಿನ ಪುಟ' : 'Go Back'}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-navy-800/90 hover:bg-navy-700 text-ivory text-xs font-medium transition"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-gold-300" />
-            <span className="hidden sm:inline">{lang === 'kn' ? 'ಹಿಂದೆ' : 'Back'}</span>
-          </button>
-        )}
-
-        {!isHome && (
-          <button
-            type="button"
-            onClick={onHome}
-            title={lang === 'kn' ? 'ಮುಖ್ಯ ಮೆನು' : 'Main Menu'}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-navy-800/90 hover:bg-navy-700 text-gold-200 text-xs font-medium transition"
-          >
-            <Home className="w-3.5 h-3.5 text-gold-300" />
-            <span className="hidden sm:inline">{lang === 'kn' ? 'ಮುಖಪುಟ' : 'Main'}</span>
-          </button>
-        )}
-
         <button
           type="button"
           onClick={scrollToTop}

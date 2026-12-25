@@ -6,14 +6,12 @@ import {
   Wrench,
   Lock,
   Languages,
-  Home,
   BookOpen,
   Scale,
   ShieldAlert,
   Landmark,
   FileSearch,
   ArrowRight,
-  ArrowLeft,
   CheckCircle2,
   Mail,
   Copy,
@@ -22,7 +20,8 @@ import {
   Moon,
   Calculator,
   GraduationCap,
-  CreditCard
+  CreditCard,
+  X
 } from 'lucide-react';
 import {
   BRAND,
@@ -37,7 +36,6 @@ import { ToolsHub, type ToolId } from './tools/ToolsHub';
 import { WizardsHub } from './wizards/WizardsHub';
 import type { WizardId } from './wizards/types';
 import { PHASE4C_WIZARDS } from './wizards/phase4cTemplates';
-import { GlossaryView } from './components/GlossaryView';
 import { GLOSSARY_TOTAL_COUNT } from './data/glossary';
 import { StudentHubView } from './components/StudentHubView';
 import { DailyLegalFactCard } from './components/DailyLegalFactCard';
@@ -54,6 +52,8 @@ import type { DailyFactTarget } from './data/studyPracticeData';
 import { WeeklyGuidesView } from './components/WeeklyGuidesView';
 import type { GuideActionTarget } from './data/weeklyLegalGuides';
 import { LegalHubView } from './components/LegalHubView';
+import { ProPassView } from './components/ProPassView';
+import { SubPageTopBar } from './components/SubPageTopBar';
 import { Phase2Hub, type Phase2ModuleId } from './phase2/Phase2Hub';
 import { BrandLightbox, type LightboxImageItem } from './components/BrandLightbox';
 import { StatutoryContextBar, StatutoryExcerptModal } from './components/StatutoryExcerptModal';
@@ -61,8 +61,9 @@ import { MobileBottomNav, type NavTab } from './components/MobileBottomNav';
 import { EmergencySosSheet } from './components/EmergencySosSheet';
 import { FloatingNavDock } from './components/FloatingNavDock';
 import { useNyayaHistoryValue } from './hooks/useNyayaHistoryValue';
-import { CollapsibleSection } from './components/CollapsibleSection';
+import { CollapsibleSection, CollapsibleSectionProvider } from './components/CollapsibleSection';
 import {
+  PRO_PASS_REQUEST_EVENT,
   pushNyayaNavigationState,
   readNyayaNavigationState,
   replaceNyayaNavigationState,
@@ -114,9 +115,12 @@ export default function App() {
       : undefined;
 
   const [tab, setTab] = useState<NavTab>(
-    () => (initialIsVault ? 'vault' : initialRoute?.tab ?? initialStateTab ?? 'home')
+    () =>
+      initialIsVault
+        ? 'vault'
+        : initialRoute?.tab ?? (initialStateTab === 'glossary' ? 'study' : initialStateTab) ?? 'home'
   );
-  const [navIndex, setNavIndex] = useState(() => initialNavState?.navIndex ?? 0);
+  const [, setNavIndex] = useState(() => initialNavState?.navIndex ?? 0);
   const [activeTool, setActiveTool] = useState<ToolId>(() => initialRoute?.toolId ?? 'bns-converter');
   const [activeWizard, setActiveWizard] = useState<WizardId>(() => initialRoute?.wizardId ?? 'police-bnss');
   const [activeKit, setActiveKit] = useState<Phase2ModuleId>(() => initialRoute?.kitId ?? 'ni138');
@@ -128,9 +132,17 @@ export default function App() {
     'statutoryReader',
     null
   );
+  const [proPassView, setProPassView, backFromProPass] = useNyayaHistoryValue(
+    'proPassView',
+    ['open'] as const
+  );
   const [helplineOpen, setHelplineOpen] = useState(false);
   const [largeText, setLargeText] = useState(false);
   const [emailCopied, setEmailCopied] = useState(false);
+  const [offline, setOffline] = useState(
+    () => typeof navigator !== 'undefined' && navigator.onLine === false
+  );
+  const [offlineDismissed, setOfflineDismissed] = useState(false);
 
   const alts = lang === 'kn' ? BRAND_ASSETS.altKn : BRAND_ASSETS.altEn;
 
@@ -142,6 +154,29 @@ export default function App() {
       // ignore storage errors in strict private modes
     }
   }, [theme]);
+
+  useEffect(() => {
+    const onOnline = () => {
+      setOffline(false);
+      setOfflineDismissed(false);
+    };
+    const onOffline = () => {
+      setOffline(true);
+      setOfflineDismissed(false);
+    };
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onProPassRequest = () => setProPassView('open');
+    window.addEventListener(PRO_PASS_REQUEST_EVENT, onProPassRequest);
+    return () => window.removeEventListener(PRO_PASS_REQUEST_EVENT, onProPassRequest);
+  }, [setProPassView]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('text-scale-lg', largeText);
@@ -215,7 +250,7 @@ export default function App() {
           typeof navState.tab === 'string' && NAV_TABS.has(navState.tab)
             ? (navState.tab as NavTab)
             : null;
-        if (stateTab) setTab(stateTab);
+        if (stateTab) setTab(stateTab === 'glossary' ? 'study' : stateTab);
         const matched = resolveSeoRouteFromPath(p);
         if (stateTab === 'tools') {
           setToolModuleOpen(Boolean(navState.toolModuleOpen ?? matched?.toolId));
@@ -490,11 +525,9 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const openPassSection = () => {
-    navigateTo('legal');
-    window.setTimeout(() => {
-      document.getElementById('subscription-verify-receipt')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 200);
+  const openProPass = () => {
+    setProPassView('open');
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   const handleCopyEmail = async () => {
@@ -542,7 +575,7 @@ export default function App() {
       icon: ShieldCheck,
       titleKn: '100% ಸ್ಥಳೀಯ ಗೌಪ್ಯತೆ',
       titleEn: '100% Local Privacy',
-      subKn: 'AES-256-GCM • ಸರ್ವರ್ ಅಪ್‌ಲೋಡ್ ಇಲ್ಲ',
+      subKn: 'AES-256-GCM • ಅಪ್‌ಲೋಡ್ ಅಗತ್ಯವಿಲ್ಲ',
       subEn: 'AES-256-GCM • Zero Server Upload'
     },
     {
@@ -626,7 +659,29 @@ export default function App() {
   const viewKey = `${tab}-${tab === 'tools' ? activeTool : tab === 'wizards' ? activeWizard : 'main'}`;
 
   return (
+    <CollapsibleSectionProvider>
     <div className="relative min-h-screen text-ivory flex flex-col">
+      {offline && !offlineDismissed && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print relative z-50 flex min-h-9 items-center justify-center gap-2 border-b border-amber-500/20 bg-[#F8F7F4] px-3 py-1.5 text-center text-[11px] font-medium leading-relaxed text-slate-700 dark:bg-[#121D33] dark:text-amber-100"
+        >
+          <span>
+            {lang === 'kn'
+              ? 'ಆಫ್‌ಲೈನ್ ಮೋಡ್ — ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿ & ಅರ್ಜಿ ಕರಡುಗಳು ಈಗಲೂ ಸುರಕ್ಷಿತವಾಗಿ ಕೆಲಸ ಮಾಡುತ್ತವೆ'
+              : 'Offline Mode — Legal guides & drafts still work privately on your device'}
+          </span>
+          <button
+            type="button"
+            aria-label={lang === 'kn' ? 'ಆಫ್‌ಲೈನ್ ಸೂಚನೆ ಮುಚ್ಚಿ' : 'Dismiss offline notice'}
+            onClick={() => setOfflineDismissed(true)}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-amber-500/10"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
       {/* Subtle Institutional Seal Watermark on all inner pages (hidden on Home & Print) */}
       {tab !== 'home' && (
         <div
@@ -691,7 +746,6 @@ export default function App() {
                 ['kits', 'ಕಿಟ್‌ಗಳು', 'Kits'],
                 ['guides', 'ಮಾರ್ಗದರ್ಶಿಗಳು', 'Guides'],
                 ['study', 'ಅಧ್ಯಯನ', 'Study'],
-                ['glossary', 'ಶಬ್ದಕೋಶ', 'Glossary'],
                 ['vault', '.nyayavault', '.nyayavault'],
                 ['legal', 'ನಿಯಮಗಳು', 'Legal']
               ] as const
@@ -795,38 +849,21 @@ export default function App() {
 
       {/* Main Content — Balanced First-Screen Rhythm */}
       <main className="relative z-10 flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3 pb-24 md:pt-5 lg:pb-12" data-inner-glass={tab !== 'home' ? 'true' : undefined}>
-        {/* Inner Page Back & Main Menu Bar */}
+        {/* Contextual sub-page navigation */}
         {tab !== 'home' && (
-          <div className="no-print mb-5 flex flex-wrap items-center justify-between gap-3 pb-3.5 border-b border-gold-500/20 soft-fade">
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleGoBack}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-900 hover:bg-navy-800 border border-gold-500/25 text-xs font-medium text-ivory transition"
-              >
-                <ArrowLeft className="w-3.5 h-3.5 text-gold-300" />
-                {lang === 'kn' ? 'ಹಿಂದೆ' : 'Back'}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateTo('home')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-900/70 hover:bg-navy-800 border border-gold-500/15 text-xs font-medium text-gold-300 transition"
-              >
-                <Home className="w-3.5 h-3.5" />
-                {lang === 'kn' ? 'ಮುಖ್ಯ ಮೆನು' : 'Main Menu'}
-              </button>
-            </div>
-            <span className="text-xs font-medium text-slateMuted">
-              {lang === 'kn' ? TAB_LABELS[tab].kn : TAB_LABELS[tab].en}
-            </span>
-          </div>
+          <SubPageTopBar
+            lang={lang}
+            title={lang === 'kn' ? TAB_LABELS[tab].kn : TAB_LABELS[tab].en}
+            onBack={handleGoBack}
+            className="app-subpage-top-bar no-print mb-5"
+          />
         )}
 
         {/* Slow-Motion Petal Unfold Wrapper */}
         <div
           key={viewKey}
           data-script={tab === 'home' ? lang : undefined}
-          className={tab === 'home' ? 'page-unfold home-civic' : 'page-unfold space-y-7 md:space-y-8'}
+          className={tab === 'home' ? 'nd-view-enter home-civic' : 'nd-view-enter space-y-7 md:space-y-8'}
         >
           {tab === 'vault' ? (
             <VaultView lang={lang} />
@@ -875,10 +912,8 @@ export default function App() {
             />
           ) : tab === 'study' ? (
             <StudentHubView lang={lang} />
-          ) : tab === 'glossary' ? (
-            <GlossaryView lang={lang} />
           ) : tab === 'legal' ? (
-            <LegalHubView lang={lang} />
+            <LegalHubView lang={lang} onOpenProPass={openProPass} />
           ) : (
             <>
               {/* Compact Sovereign Hero — Fits Above the Fold Together with All 4 Petals */}
@@ -886,83 +921,52 @@ export default function App() {
                 <div className="grid md:grid-cols-12 gap-4 lg:gap-8 items-center">
                   {/* Left: Crisp Typography, Trust Strip & Touch-Friendly CTAs */}
                   <div className="md:col-span-7 space-y-3 text-center md:text-left min-w-0">
-                    <div className="home-kicker inline-flex max-w-full items-center justify-center md:justify-start gap-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-pretty">
-                      <span className="w-5 h-[1px] bg-[#B8860B]/80 hidden md:inline-block shrink-0" />
-                      <span className="min-w-0">
-                        {lang === 'kn'
-                          ? 'ಹಕ್ಕುಗಳನ್ನು ತಿಳಿಯಿರಿ • ನ್ಯಾಯ ಪಡೆಯಿರಿ • ನೆಮ್ಮದಿಯಿಂದ ಜೀವಿಸಿರಿ'
-                          : 'Know your rights • Seek justice • Live better'}
-                      </span>
-                    </div>
-
-                    <h2
-                      className={
-                        lang === 'kn'
-                          ? 'text-[1.34rem] sm:text-[1.62rem] lg:text-[1.85rem] font-bold tracking-normal space-y-1'
-                          : 'text-[1.65rem] sm:text-[2rem] lg:text-[2.25rem] font-serifLegal font-semibold tracking-tight space-y-0.5'
-                      }
-                    >
-                      <span className={`block text-ivory text-pretty ${lang === 'kn' ? 'leading-[1.62]' : 'leading-[1.28]'}`}>
-                        {lang === 'kn'
-                          ? 'ಕಾನೂನನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಅರ್ಥಮಾಡಿಕೊಳ್ಳಿ.'
-                          : 'Understand the Law Clearly.'}
-                      </span>
-                      <span className={`block text-ivory text-pretty ${lang === 'kn' ? 'leading-[1.62]' : 'leading-[1.28]'}`}>
-                        {lang === 'kn'
-                          ? 'ದಾಖಲೆಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಸಿದ್ಧಪಡಿಸಿ.'
-                          : 'Prepare Your Records Privately.'}
-                      </span>
-                    </h2>
-
-                    <p className={`text-slateMuted text-pretty max-w-xl mx-auto md:mx-0 ${lang === 'kn' ? 'text-[13.5px] sm:text-[14.5px] leading-[1.68]' : 'text-[13.5px] sm:text-sm leading-[1.65]'}`}>
+                    <h1 className={`font-bold text-gold-300 text-pretty ${lang === 'kn' ? 'text-[1.05rem] sm:text-[1.5rem] leading-[1.5]' : 'text-[1.1rem] sm:text-[1.55rem] leading-[1.3] font-serifLegal'}`}>
                       {lang === 'kn'
-                        ? 'ಅಧಿಕೃತ ಕಾನೂನು ಮೂಲ, BNS/BNSS/BSA ಅನ್ವಯಿಕತೆ ಮತ್ತು ಕನ್ನಡ–ಇಂಗ್ಲಿಷ್ ಅರ್ಜಿ ಕರಡುಗಳು — 100% ನಿಮ್ಮ ಸಾಧನದಲ್ಲೇ, ಶೂನ್ಯ ಸರ್ವರ್ ಅಪ್‌ಲೋಡ್.'
-                        : 'Verified statutory references, BNS/BNSS/BSA applicability, and bilingual filing drafts — processed 100% locally on your device.'}
+                        ? 'ಅರಿವೇ ರಕ್ಷೆ • ನ್ಯಾಯವೇ ಗುರಿ'
+                        : 'Awareness is Protection • Justice is the Goal'}
+                    </h1>
+
+                    <p className={`text-slateMuted text-pretty max-w-2xl mx-auto md:mx-0 ${lang === 'kn' ? 'text-[12.5px] sm:text-[14.5px] leading-[1.55]' : 'text-[12.5px] sm:text-sm leading-[1.5]'}`}>
+                      {lang === 'kn'
+                        ? 'ಹೊಸ BNS/BNSS/BSA ಕಾನೂನು ಅರಿವು, ಕನ್ನಡ-ಇಂಗ್ಲಿಷ್ ಅರ್ಜಿ ಕರಡು ಮತ್ತು ಕರ್ನಾಟಕದ ಕೋರ್ಟ್ ಮಾಹಿತಿ — ನಿಮ್ಮ ಫೋನ್‌ನಲ್ಲೇ 100% ಸುರಕ್ಷಿತ.'
+                        : 'New BNS/BNSS/BSA legal awareness, Kannada-English application drafts, and Karnataka court information — 100% private on your phone.'}
                     </p>
 
-                    {/* Calm Trust Strip */}
-                    <div className="inline-flex flex-wrap items-center justify-center md:justify-start gap-x-2.5 gap-y-1 px-3 py-1.5 rounded-full bg-navy-900/80 border border-gold-500/25 text-[11.5px] font-semibold text-gold-200/95">
-                      <span className="inline-flex items-center gap-1 text-emerald-300">
-                        <Lock className="w-3 h-3 shrink-0" />
-                        {lang === 'kn' ? '100% ಆಫ್‌ಲೈನ್' : '100% Offline'}
+                    <div className="inline-flex max-w-full items-center justify-center gap-1.5 px-3 py-1.5 rounded-full bg-navy-900/80 border border-gold-500/25 text-[10.5px] sm:text-[11.5px] font-semibold text-gold-200/95">
+                      <Lock className="w-3 h-3 shrink-0 text-emerald-300" />
+                      <span className="text-pretty">
+                        {lang === 'kn'
+                          ? '100% ಖಾಸಗಿ • ಆಫ್‌ಲೈನ್ • BCI Rule 36'
+                          : '100% Private • Offline • BCI Rule 36'}
                       </span>
-                      <span aria-hidden="true" className="text-gold-500/60">•</span>
-                      <span>Zero-Upload</span>
-                      <span aria-hidden="true" className="text-gold-500/60">•</span>
-                      <span>BCI Rule 36</span>
                     </div>
 
-                    <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center justify-center md:justify-start gap-2.5 pt-1">
+                    <div className="grid grid-cols-2 gap-2.5 w-full max-w-md mx-auto md:mx-0 pt-0.5">
                       <button
                         type="button"
                         onClick={() => openTool('bns-converter')}
-                        className="btn-gold-luxury w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-[13.5px] sm:text-sm"
+                        className="hero-tools-cta h-11 w-full inline-flex items-center justify-center gap-1.5 px-2 rounded-xl text-[13px] sm:text-sm font-bold whitespace-nowrap tactile-press"
                       >
                         <Wrench className="w-4 h-4 shrink-0" />
-                        {lang === 'kn' ? 'ಸಾಧನಗಳನ್ನು ತೆರೆಯಿರಿ' : 'Explore Tools'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => openWizard('police-bnss')}
-                        className="w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-navy-900 hover:bg-navy-800 border border-gold-500/35 hover:border-gold-400/70 text-gold-200 font-semibold text-[13.5px] sm:text-sm tactile-press"
-                      >
-                        <FileText className="w-4 h-4 text-gold-400 shrink-0" />
-                        {lang === 'kn' ? 'ಅರ್ಜಿ ಕರಡು ರಚಿಸಿ' : 'Draft a Filing'}
+                        {lang === 'kn' ? 'ಸಾಧನಗಳು' : 'Legal Tools'}
                       </button>
                       <button
                         type="button"
                         onClick={() => navigateTo('vault')}
-                        className="w-full md:w-auto min-h-[46px] md:min-h-[44px] inline-flex items-center justify-center gap-2 md:gap-1.5 px-4 py-2.5 md:px-3 md:py-2 rounded-xl bg-emerald-950/65 border border-emerald-400/45 shadow-sm md:bg-transparent md:border-transparent md:shadow-none text-emerald-200 md:text-emerald-300 hover:bg-emerald-900/60 md:hover:bg-emerald-950/35 text-[13px] md:text-sm font-bold md:font-semibold tactile-press"
+                        className={`h-11 w-full inline-flex items-center justify-center gap-1.5 px-2 rounded-xl border border-emerald-400/40 bg-emerald-500/15 hover:bg-emerald-500/25 text-[13px] sm:text-sm font-semibold whitespace-nowrap tactile-press ${
+                          theme === 'light' ? 'text-emerald-900' : 'text-emerald-200'
+                        }`}
                       >
-                        <Lock className="w-4 h-4 md:w-3.5 md:h-3.5 shrink-0 text-emerald-300" /><span>.nyayavault<span className="md:hidden">{lang === 'kn' ? ' — ಖಾಸಗಿ ಕೇಸ್ ವಾಲ್ಟ್' : ' — Private Case Vault'}</span></span>
-                        <ArrowRight className="w-3.5 h-3.5 shrink-0" />
+                        <Lock className="w-4 h-4 shrink-0" />
+                        {lang === 'kn' ? 'ಖಾಸಗಿ ವಾಲ್ಟ್' : 'Case Vault'}
                       </button>
                     </div>
                   </div>
 
                   {/* Right: Circular Sovereign Medallion with Ornate Gold Prabhavali & Radiating Prabhe */}
                   <div className="md:col-span-5 flex items-center justify-center py-0.5 sm:py-1">
-                    <div className="relative flex items-center justify-center w-[168px] h-[168px] sm:w-[216px] sm:h-[216px] md:w-[240px] md:h-[240px]">
+                    <div className="relative flex items-center justify-center w-[152px] h-[152px] sm:w-[216px] sm:h-[216px] md:w-[240px] md:h-[240px]">
                       {/* Layer 1: Wide Spreading Golden Aura (Prabhe) */}
                       <div
                         aria-hidden="true"
@@ -1192,17 +1196,17 @@ export default function App() {
                     </span>
                     <p className={`text-ivory text-pretty max-w-prose ${lang === 'kn' ? 'text-[13px] sm:text-[14px] leading-[1.68]' : 'text-[13px] sm:text-sm leading-[1.6]'}`}>
                       {lang === 'kn'
-                        ? 'Word .DOCX, BSA 63 ಫಾರ್ಮ್ಯಾಟರ್ & ಅನಿಯಮಿತ ವಾಲ್ಟ್‌ಗಾಗಿ ₹99/ವರ್ಷ ಪಾಸ್ (ಒಮ್ಮೆ ಪಾವತಿ, Auto-debit ಇಲ್ಲ)'
-                        : 'Upgrade to ₹99/yr Pass (One-time, no auto-debit) for Word .DOCX, BSA 63 Formatter & Unlimited Vault'}
+                        ? 'ವಾಟರ್‌ಮಾರ್ಕ್ ಇಲ್ಲದ ಕೋರ್ಟ್-ರೆಡಿ ಅರ್ಜಿ ಕರಡುಗಳು, ಸಂಪೂರ್ಣ PDF ವರದಿಗಳು ಮತ್ತು BSA Sec. 63 Court Binder — ₹99/ವರ್ಷ, ಒಮ್ಮೆ ಮಾತ್ರ ಪಾವತಿ.'
+                        : 'Watermark-free court-ready drafts, full PDF reports, and a BSA Sec. 63 Court Binder — ₹99/year, one-time payment.'}
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={openPassSection}
+                    onClick={openProPass}
                     className="btn-gold-luxury w-full sm:w-auto px-4 py-2.5 rounded-full text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
                   >
                     <CreditCard className="w-3.5 h-3.5" />
-                    {lang === 'kn' ? '₹99/ವರ್ಷ ಪಾಸ್ ಪಡೆಯಿರಿ' : 'Get ₹99/yr Pass'}
+                    {lang === 'kn' ? '₹99 Pro ಪಾಸ್ ಪಡೆಯಿರಿ' : 'Get the ₹99 Pro Pass'}
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -1211,6 +1215,8 @@ export default function App() {
               <CollapsibleSection
                 id="home-situations-daily"
                 lang={lang}
+                fullScreenOnOpen
+                backToHome
                 icon={<BookOpen className="w-4 h-4 text-gold-300" />}
                 title={lang === 'kn' ? 'ತ್ವರಿತ ಕಾನೂನು ಪರಿಸ್ಥಿತಿಗಳು & ಇಂದಿನ ಕಾನೂನು' : 'Quick Legal Situations & Daily Legal Fact'}
                 subtitle={lang === 'kn' ? 'FIR, ಸೈಬರ್ ವಂಚನೆ, ಗ್ರಾಹಕ ದೂರು, RTI ಮತ್ತು ದಿನದ ಕಾನೂನು ಅರಿವು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.' : 'Tap to view FIR, Cyber Scam, Consumer, RTI quick cards and Daily Legal Fact.'}
@@ -1234,7 +1240,7 @@ export default function App() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigateTo('glossary')}
+                    onClick={() => navigateTo('study')}
                     className="min-h-[44px] px-2.5 py-1.5 rounded-xl text-xs font-semibold text-gold-300 hover:bg-navy-900/70 hover:underline inline-flex items-center gap-1.5 tactile-press"
                   >
                     <BookOpen className="w-3.5 h-3.5 shrink-0" />
@@ -1297,6 +1303,8 @@ export default function App() {
                             <CollapsibleSection
                 id="home-full-directory"
                 lang={lang}
+                              fullScreenOnOpen
+                              backToHome
                 icon={<Wrench className="w-4 h-4 text-gold-300" />}
                 title={lang === 'kn' ? 'ಎಲ್ಲಾ 17+ ಸಾಧನಗಳು, ದಾಖಲೆ ಪಟ್ಟಿ & ಭರವಸೆಗಳು' : 'Explore All 17+ Tools, Wizards & Guarantees'}
                 subtitle={lang === 'kn' ? '6 ಉಚಿತ ಕಾನೂನು ಸಾಧನಗಳು, 11 ದಾಖಲೆ Wizards ಮತ್ತು 5 ಮೂಲಭೂತ ಪ್ರಶ್ನೆಗಳನ್ನು ನೋಡಲು ಟ್ಯಾಪ್ ಮಾಡಿ.' : 'Tap to expand the full directory of 6 tools, 11 document wizards, and platform guarantees.'}
@@ -1478,7 +1486,7 @@ export default function App() {
                   <button type="button" onClick={() => navigateTo('study')} className="hover:underline">
                     {lang === 'kn' ? 'ಅಧ್ಯಯನ ಕೇಂದ್ರ' : 'Study Hub'}
                   </button>
-                  <button type="button" onClick={() => navigateTo('glossary')} className="hover:underline">
+                  <button type="button" onClick={() => navigateTo('study')} className="hover:underline">
                     {lang === 'kn' ? 'ಕಾನೂನು ಶಬ್ದಕೋಶ' : 'Glossary'}
                   </button>
                   <button type="button" onClick={() => navigateTo('legal')} className="hover:underline">
@@ -1539,14 +1547,12 @@ export default function App() {
 
       <FloatingNavDock
         lang={lang}
-        canGoBack={navIndex > 0}
-        isHome={tab === 'home'}
-        onBack={handleGoBack}
-        onHome={() => navigateTo('home')}
       />
       <MobileBottomNav lang={lang} activeTab={tab} onSelectTab={navigateTo} />
       <BrandLightbox item={lightboxItem} lang={lang} onClose={() => setLightboxItem(null)} />
       <StatutoryExcerptModal entryId={statutoryModalId} lang={lang} onClose={backFromStatutory} />
+      {proPassView === 'open' && <ProPassView lang={lang} onBack={backFromProPass} />}
     </div>
+    </CollapsibleSectionProvider>
   );
 }

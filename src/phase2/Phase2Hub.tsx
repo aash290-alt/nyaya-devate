@@ -111,8 +111,8 @@ export function Phase2Hub({
                 : 'Citizen Legal Kits & Guides'}
             </h2>
           </div>
-          <span className="self-start shrink-0 inline-flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-semibold">
-            <ShieldCheck className="w-3.5 h-3.5" />
+          <span className="self-start shrink-0 inline-flex items-center gap-1.5 pt-1 text-[11px] text-slateMuted">
+            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-300" />
             {lang === 'kn' ? '100% ಬ್ರೌಸರ್-ಲೋಕಲ್' : '100% Browser-Local'}
           </span>
         </div>
@@ -150,15 +150,6 @@ export function Phase2Hub({
                       <Icon className="w-3.5 h-3.5" />
                       0{idx + 1}
                     </span>
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
-                        isSelected
-                          ? 'bg-navy-950/20 text-navy-950'
-                          : 'bg-emerald-500/20 text-emerald-300'
-                      }`}
-                    >
-                      {lang === 'kn' ? 'ಸಕ್ರಿಯ' : 'ACTIVE'}
-                    </span>
                   </div>
                   <span className="text-[13px] lg:text-xs font-semibold leading-snug break-words">
                     {lang === 'kn' ? m.kn : m.en}
@@ -176,10 +167,10 @@ export function Phase2Hub({
 
       ) : (
       <FullScreenSpokeView
+        lang={lang}
         title={lang === 'kn'
           ? CITIZEN_KIT_MODULES.find((item) => item.id === active)?.kn ?? 'ನಾಗರಿಕ ಕಿಟ್'
           : CITIZEN_KIT_MODULES.find((item) => item.id === active)?.en ?? 'Citizen Kit'}
-        backLabel={lang === 'kn' ? 'ಕಿಟ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Kits'}
         onBack={onBackToHub}
       >
       {children}

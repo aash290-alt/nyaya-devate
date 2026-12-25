@@ -62,7 +62,13 @@ const PRIMARY_SOURCES = [
 const LEGAL_SECTIONS = ['courts', 'privacy', 'terms', 'plans'] as const;
 type LegalSectionId = (typeof LEGAL_SECTIONS)[number];
 
-export function LegalHubView({ lang }: { lang: Lang }) {
+export function LegalHubView({
+  lang,
+  onOpenProPass
+}: {
+  lang: Lang;
+  onOpenProPass: () => void;
+}) {
   const isKn = lang === 'kn';
   const [activeSection, setActiveSection, backToLegal] = useNyayaHistoryValue(
     'legalSection',
@@ -80,8 +86,8 @@ export function LegalHubView({ lang }: { lang: Lang }) {
   if (activeSection) {
     return (
       <FullScreenSpokeView
+        lang={lang}
         title={activeTitle}
-        backLabel={isKn ? 'ನಿಯಮಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Legal'}
         onBack={backToLegal}
       >
         <div className="w-full max-w-full min-w-0 space-y-5">
@@ -334,7 +340,7 @@ export function LegalHubView({ lang }: { lang: Lang }) {
           <button
             key={id}
             type="button"
-            onClick={() => setActiveSection(id)}
+            onClick={() => (id === 'plans' ? onOpenProPass() : setActiveSection(id))}
             className="petal-card w-full max-w-full min-w-0 min-h-[148px] p-4 sm:p-5 text-left flex flex-col justify-between gap-4 tactile-press"
           >
             <span className="flex items-start gap-3 min-w-0">

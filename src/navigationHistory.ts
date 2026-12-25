@@ -4,6 +4,12 @@ export interface NyayaNavigationState extends Record<string, unknown> {
   tab?: string;
 }
 
+export const PRO_PASS_REQUEST_EVENT = 'nyaya:open-pro-pass';
+
+export function requestProPassView(): void {
+  window.dispatchEvent(new Event(PRO_PASS_REQUEST_EVENT));
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

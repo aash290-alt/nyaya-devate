@@ -95,7 +95,7 @@ export function CourtroomPhrasebookPanel({ lang }: { lang: Lang }) {
             : 'No matching phrases — try another keyword or select "All".'}
         </p>
       ) : (
-        <div className="grid md:grid-cols-2 gap-3 max-h-[540px] overflow-y-auto pr-1">
+        <div className="grid md:grid-cols-2 gap-3 pr-1">
           {items.map((p) => (
             <div
               key={p.id}

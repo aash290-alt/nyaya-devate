@@ -1260,8 +1260,8 @@ export function VaultView({ lang }: VaultViewProps) {
           {/* Selected Case Workspace */}
           {selectedCase && selectedCaseV3 && (
             <FullScreenSpokeView
+            lang={lang}
               title={selectedCase.title}
-              backLabel={lang === 'kn' ? 'ವಾಲ್ಟ್ ಕೇಸ್‌ಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Vault Cases'}
               onBack={backToCases}
               className="no-print"
             >

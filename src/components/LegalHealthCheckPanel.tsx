@@ -142,6 +142,8 @@ export function LegalHealthCheckPanel({
     <CollapsibleSection
       id="legal-health-checkup"
       lang={lang}
+      fullScreenOnOpen
+      backToHome
       defaultOpen={false}
       icon={<ShieldCheck className="w-5 h-5 text-gold-300" />}
       title={

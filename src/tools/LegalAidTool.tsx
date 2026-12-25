@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Scale, CheckCircle2, Info, ExternalLink } from 'lucide-react';
 import type { Lang } from '../i18n/config';
-import { KarnatakaDlsaDirectoryPanel } from '../components/CitizenSupportPanels';
 import {
   evaluateLegalAidEligibility,
   KARNATAKA_INCOME_LIMIT_INR,
@@ -167,8 +166,6 @@ export function LegalAidTool({ lang }: { lang: Lang }) {
           </div>
         </div>
       </div>
-
-      <KarnatakaDlsaDirectoryPanel lang={lang} />
     </div>
   );
 }

@@ -260,7 +260,7 @@ export function WaExhibitFormatterTool({ lang }: { lang: Lang }) {
                 </label>
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-gold-500/20 max-h-96 overflow-y-auto">
+              <div className="overflow-x-auto rounded-xl border border-gold-500/20">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead className="bg-navy-950/90 text-gold-300 sticky top-0">
                     <tr>

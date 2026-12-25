@@ -19,13 +19,22 @@ export function useNyayaHistoryValue<T extends string>(
   key: string,
   allowedValues: readonly T[] | null,
   fallbackValue: T | null = null
-): readonly [T | null, (value: T | null) => void, () => void] {
+): readonly [
+  T | null,
+  (value: T | null, options?: { replace?: boolean }) => void,
+  () => void
+] {
   const [value, setValue] = useState<T | null>(() =>
     readValue(readNyayaNavigationState()?.[key], allowedValues, fallbackValue)
   );
 
   const navigate = useCallback(
-    (nextValue: T | null) => {
+    (nextValue: T | null, options?: { replace?: boolean }) => {
+      if (options?.replace) {
+        replaceNyayaNavigationState({ [key]: nextValue });
+        setValue(nextValue);
+        return;
+      }
       const current = readNyayaNavigationState();
       if (current?.[key] === nextValue) {
         setValue(nextValue);

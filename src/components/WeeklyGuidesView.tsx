@@ -118,8 +118,8 @@ export function WeeklyGuidesView({
     return (
       <>
       <FullScreenSpokeView
+        lang={lang}
         title={lang === 'kn' ? 'ವಾರದ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿ' : 'Weekly Legal Guide'}
-        backLabel={lang === 'kn' ? 'ಮಾರ್ಗದರ್ಶಿಗಳಿಗೆ ಹಿಂತಿರುಗಿ' : 'Back to Guides'}
         onBack={closeGuide}
         className="no-print"
       >
@@ -169,7 +169,7 @@ export function WeeklyGuidesView({
                 <Calendar className="w-3 h-3" />
                 {lang === 'kn' ? selectedGuide.weekLabelKn : selectedGuide.weekLabelEn}
               </span>
-              <span className="px-2.5 py-1 rounded-full bg-navy-950/80 border border-gold-500/20 text-slateMuted">
+              <span className="text-slateMuted">
                 {lang === 'kn' ? 'ಪರಿಶೀಲನೆ:' : 'Verified:'} {selectedGuide.lastVerifiedDate}
               </span>
             </div>
@@ -215,7 +215,7 @@ export function WeeklyGuidesView({
             <div className="surface-card p-4 space-y-1.5">
               <div className="font-bold text-gold-300 flex items-center gap-1.5">
                 <Info className="w-4 h-4 shrink-0" />
-                {lang === 'kn' ? 'ಅನ್ವಯಿಕತೆ & ವ್ಯಾಪ್ತಿ' : 'Current Applicability & Scope'}
+                {lang === 'kn' ? 'ಯಾವಾಗ ಅನ್ವಯಿಸುತ್ತದೆ? & ವ್ಯಾಪ್ತಿ' : 'Current Applicability & Scope'}
               </div>
               <p className="text-ivory/90 leading-relaxed">
                 {lang === 'kn' ? selectedGuide.applicabilityKn : selectedGuide.applicabilityEn}
@@ -438,6 +438,7 @@ export function WeeklyGuidesView({
 
       {viewTab !== null && viewTab !== 'grievance' && (
       <FullScreenSpokeView
+        lang={lang}
         title={
           viewTab === 'triage'
             ? lang === 'kn' ? 'ಫೋರಂ ಟ್ರಯಾಜ್' : 'Forum Triage'
@@ -445,7 +446,6 @@ export function WeeklyGuidesView({
               ? lang === 'kn' ? 'ಕುಟುಂಬ ದಾಖಲೆ ಕಿಟ್' : 'Family Records Kit'
               : lang === 'kn' ? 'ವಾರದ ಕಾನೂನು ಮಾರ್ಗದರ್ಶಿಗಳು' : 'Weekly Legal Guides'
         }
-        backLabel={lang === 'kn' ? 'ಕಾನೂನು ಮಾರ್ಗದರ್ಶನಕ್ಕೆ' : 'Back to Legal Guidance'}
         onBack={backToGuidance}
       >
       {viewTab === 'triage' ? (

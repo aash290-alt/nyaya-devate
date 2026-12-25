@@ -13,7 +13,7 @@ import {
   X
 } from 'lucide-react';
 import type { Lang } from '../i18n/config';
-import { GLOSSARY_TOTAL_COUNT } from '../data/glossary';
+import { useDocumentScrollLock } from '../hooks/useDocumentScrollLock';
 
 export type NavTab =
   | 'home'
@@ -35,6 +35,7 @@ interface MobileBottomNavProps {
 export function MobileBottomNav({ lang, activeTab, onSelectTab }: MobileBottomNavProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const isKn = lang === 'kn';
+  useDocumentScrollLock(moreOpen);
   const isMoreActive =
     activeTab === 'guides' ||
     activeTab === 'study' ||
@@ -95,7 +96,7 @@ export function MobileBottomNav({ lang, activeTab, onSelectTab }: MobileBottomNa
                   {isKn ? 'ಹೆಚ್ಚುವರಿ ವಿಭಾಗಗಳು' : 'More Legal Resources'}
                 </span>
                 <span className="text-[11px] text-slateMuted">
-                  {isKn ? 'ವಾಲ್ಟ್, ಮಾರ್ಗದರ್ಶಿ, AIBE, ಶಬ್ದಕೋಶ & ನಿಯಮಗಳು' : 'Vault, Guides, AIBE, Glossary & Legal'}
+                  {isKn ? 'ವಾಲ್ಟ್, ಮಾರ್ಗದರ್ಶಿಗಳು, ಅಧ್ಯಯನ & ನಿಯಮಗಳು' : 'Vault, Guides, Study Hub & Legal'}
                 </span>
               </div>
               <button
@@ -168,26 +169,6 @@ export function MobileBottomNav({ lang, activeTab, onSelectTab }: MobileBottomNa
                   </div>
                   <div className="text-[11px] text-slateMuted mt-0.5 leading-snug">
                     {isKn ? 'ಬೇರ್ ಆಕ್ಟ್ & ಅಭ್ಯಾಸ' : 'Bare Acts & MCQ Drills'}
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleNav('glossary')}
-                className={tileCls('glossary')}
-              >
-                <div className={iconBoxCls('glossary')}>
-                  <BookOpen className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 w-full">
-                  <div className="text-[13px] font-bold leading-snug text-ivory">
-                    {isKn ? 'ಶಬ್ದಕೋಶ & ಕೋರ್ಟ್' : 'Glossary & Court'}
-                  </div>
-                  <div className="text-[11px] text-slateMuted mt-0.5 leading-snug">
-                    {isKn
-                      ? `${GLOSSARY_TOTAL_COUNT}+ ಪದ & 60 ವಾಕ್ಯ`
-                      : `${GLOSSARY_TOTAL_COUNT}+ terms & 60 phrases`}
                   </div>
                 </div>
               </button>

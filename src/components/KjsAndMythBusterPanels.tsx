@@ -10,6 +10,7 @@ import {
   Shuffle,
 } from 'lucide-react';
 import type { Lang } from '../i18n/config';
+import { SubPageTopBar } from './SubPageTopBar';
 import {
   KJS_PRELIMS_MCQS,
   KJS_TRANSLATION_DRILLS,
@@ -22,7 +23,13 @@ import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
 const KJS_MODES = ['prelims', 'mains'] as const;
 const MYTH_VIEWS = ['game', 'library'] as const;
 
-export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
+export function KjsPracticeHubPanel({
+  lang,
+  onBackToHub
+}: {
+  lang: Lang;
+  onBackToHub: () => void;
+}) {
   const isKn = lang === 'kn';
   const [mode, setMode, backToKjsHub] = useNyayaHistoryValue('kjsMode', KJS_MODES);
   const [answers, setAnswers] = useState<Record<string, number>>({});
@@ -33,6 +40,18 @@ export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
 
   return (
     <div className="space-y-5">
+      <SubPageTopBar
+        lang={lang}
+        title={
+          mode === 'prelims'
+            ? isKn ? 'KJS ಪ್ರಿಲಿಮ್ಸ್ MCQ' : 'KJS Prelims MCQs'
+            : mode === 'mains'
+              ? isKn ? 'KJS ಮೇನ್ಸ್ ಭಾಷಾಂತರ' : 'KJS Mains Translation'
+              : isKn ? 'KJS ಕನ್ನಡ ಅಭ್ಯಾಸ ಹಬ್' : 'KJS Kannada Practice Hub'
+        }
+        onBack={mode === null ? onBackToHub : backToKjsHub}
+        fullScreen
+      />
       {mode === null ? (
         <div className="surface-panel p-5 sm:p-6 space-y-4">
           <div className="space-y-1">
@@ -73,9 +92,6 @@ export function KjsPracticeHubPanel({ lang }: { lang: Lang }) {
         </div>
       ) : (
         <>
-        <button type="button" onClick={backToKjsHub} className="hub-spoke-back tactile-press">
-          {isKn ? '← KJS ಅಭ್ಯಾಸ ಹಬ್‌ಗೆ ಹಿಂತಿರುಗಿ' : '← Back to KJS Practice Hub'}
-        </button>
         {mode === 'prelims' && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gold-500/20 text-xs">
             <div className="flex items-center gap-3">
@@ -268,30 +284,24 @@ export function MythBusterGamePanel({
   return (
     <div className={view === 'game' ? 'myth-game-viewport min-h-[calc(100dvh-110px)] flex flex-col gap-3' : 'space-y-4'}>
       {view === 'library' && (
-        <div className="surface-panel p-4 flex flex-wrap items-center justify-between gap-3">
-          <button type="button" onClick={returnToGame} className="hub-spoke-back tactile-press">
-            {isKn ? '← ಆಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : '← Back to Game'}
-          </button>
-          <h3 className="text-sm sm:text-base font-bold text-gold-300">
-            {isKn ? '52 Myth-Busters — ಎಲ್ಲಾ ಹೇಳಿಕೆಗಳು' : '52 Myth-Busters — Browse All'}
-          </h3>
-          <button
-            type="button"
-            aria-pressed={true}
-            onClick={returnToGame}
-            className="px-3 py-2 rounded-xl text-xs font-bold border bg-gold-500 text-navy-950 border-gold-300"
-          >
-            {isKn ? 'ಆಟಕ್ಕೆ ಹಿಂತಿರುಗಿ' : 'Return to Game'}
-          </button>
-        </div>
+        <SubPageTopBar
+          lang={lang}
+          title={isKn ? '52 Myth-Busters — ಎಲ್ಲಾ ಹೇಳಿಕೆಗಳು' : '52 Myth-Busters — Browse All'}
+          onBack={returnToGame}
+          fullScreen
+        />
       )}
 
       {view === 'game' ? (
+        <>
+        <SubPageTopBar
+          lang={lang}
+          title={isKn ? 'Myth-Buster ಆಟ' : 'Myth-Buster Game'}
+          onBack={onBackToHub}
+          fullScreen
+        />
         <div className={`myth-game-screen surface-panel p-3 sm:p-5 border-gold-500/35 ${picked !== null ? 'is-revealed' : ''}`}>
           <div className="myth-game-hud">
-            <button type="button" onClick={onBackToHub} className="myth-game-back tactile-press">
-              {isKn ? '← ಅಧ್ಯಯನ ಕೇಂದ್ರ' : '← Back to Study Hub'}
-            </button>
             <span className="myth-game-progress-count">
               {(gameIdx % LEGAL_MYTH_BUSTERS.length) + 1} / {LEGAL_MYTH_BUSTERS.length}
             </span>
@@ -389,6 +399,7 @@ export function MythBusterGamePanel({
             </div>
           )}
         </div>
+        </>
       ) : (
         <div className="space-y-4">
           <div className="surface-panel p-4 space-y-3">
