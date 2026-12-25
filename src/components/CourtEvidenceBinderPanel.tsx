@@ -513,7 +513,7 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
                         disabled={idx === 0}
                         onClick={() => moveExhibit(idx, -1)}
                         aria-label={isKn ? 'ಮೇಲೆ ಸರಿಸಿ' : 'Move up'}
-                        className="min-w-[36px] min-h-[36px] rounded-lg bg-navy-900 border border-ivory/15 text-ivory/80 flex items-center justify-center disabled:opacity-35"
+                        className="min-w-10 min-h-10 rounded-lg bg-navy-900 border border-ivory/15 text-ivory/80 flex items-center justify-center disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                       >
                         <ArrowUp className="w-3.5 h-3.5" />
                       </button>
@@ -522,7 +522,7 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
                         disabled={idx === exhibits.length - 1}
                         onClick={() => moveExhibit(idx, 1)}
                         aria-label={isKn ? 'ಕೆಳಗೆ ಸರಿಸಿ' : 'Move down'}
-                        className="min-w-[36px] min-h-[36px] rounded-lg bg-navy-900 border border-ivory/15 text-ivory/80 flex items-center justify-center disabled:opacity-35"
+                        className="min-w-10 min-h-10 rounded-lg bg-navy-900 border border-ivory/15 text-ivory/80 flex items-center justify-center disabled:opacity-35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
@@ -530,7 +530,7 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
                         type="button"
                         onClick={() => removeExhibit(ex.id)}
                         aria-label={`Remove ${ex.exhibitCode}`}
-                        className="min-w-[36px] min-h-[36px] rounded-lg bg-navy-900 border border-rose-500/35 text-rose-300 flex items-center justify-center"
+                        className="min-w-10 min-h-10 rounded-lg bg-navy-900 border border-rose-500/35 text-rose-300 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

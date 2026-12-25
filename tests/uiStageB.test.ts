@@ -8,6 +8,7 @@ describe('UI Refinement Stage B — Thumb-Zone Bottom Dock, More Sheet & 1-Tap S
   const sos = fs.readFileSync(path.join(root, 'src/components/EmergencySosSheet.tsx'), 'utf8');
   const app = fs.readFileSync(path.join(root, 'src/App.tsx'), 'utf8');
   const dock = fs.readFileSync(path.join(root, 'src/components/FloatingNavDock.tsx'), 'utf8');
+  const dialogAccessibility = fs.readFileSync(path.join(root, 'src/hooks/useDialogAccessibility.ts'), 'utf8');
 
   it('places Home, Tools, Wizards, Kits & More in the thumb-zone bottom bar with 48px tap targets', () => {
     expect(mob).toContain("['home', Home");
@@ -25,7 +26,22 @@ describe('UI Refinement Stage B — Thumb-Zone Bottom Dock, More Sheet & 1-Tap S
     expect(mob).toContain("handleNav('legal')");
     expect(mob).not.toContain("handleNav('glossary')");
     expect(app).not.toMatch(/\['glossary',\s*'ಶಬ್ದಕೋಶ'/);
-    expect(mob).toContain("e.key === 'Escape'");
+    expect(dialogAccessibility).toContain("event.key === 'Escape'");
+  });
+
+  it('presents the glossary in a balanced, accessible More drawer', () => {
+    expect(mob).toContain("'ಅಧ್ಯಯನ & ಶಬ್ದಕೋಶ'");
+    expect(mob).toContain("'ವಿದ್ಯಾರ್ಥಿ ಹಬ್, 50+ ದೃಷ್ಟಾಂತ & ಕಾನೂನು ಶಬ್ದಕೋಶ'");
+    expect(mob).toContain("'Study & Glossary'");
+    expect(mob).toContain("'Student Hub, 50+ Drills & Legal Glossary'");
+    expect(mob).toContain('col-span-2');
+    expect(mob).toContain('100% ಖಾಸಗಿ');
+    expect(mob).not.toContain('Zero-Upload');
+    expect(mob).toContain('aria-labelledby="mobile-more-heading"');
+    expect(dialogAccessibility).toContain("event.key !== 'Tab'");
+    expect(dialogAccessibility).toContain('previouslyFocused.focus()');
+    expect(dialogAccessibility).toContain('onCloseRef.current()');
+    expect(dialogAccessibility).toContain("window.addEventListener('popstate', onPopState)");
   });
 
   it('provides a panic-proof 1-tap SOS bottom sheet with all 5 verified national helplines', () => {
@@ -41,6 +57,7 @@ describe('UI Refinement Stage B — Thumb-Zone Bottom Dock, More Sheet & 1-Tap S
   it('mounts EmergencySosSheet in App.tsx while preserving desktop header nav & audit selectors', () => {
     expect(app).toContain('<EmergencySosSheet');
     expect(app).toContain('<MobileBottomNav');
+    expect(app).toContain("['study', 'ಅಧ್ಯಯನ & ಶಬ್ದಕೋಶ', 'Study & Glossary']");
     expect(app).toContain("['legal', 'ನಿಯಮಗಳು', 'Legal']");
     expect(app).toContain("lang === 'kn' ? 'English' : 'ಕನ್ನಡ'");
   });

@@ -25,7 +25,7 @@ export function SubPageTopBar({
       <button
         type="button"
         onClick={onBack}
-        className="group inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50"
+        className="group inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:bg-amber-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/50"
       >
         <ArrowLeft className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" />
         <span>{isKn ? (backToHome ? 'ಮುಖಪುಟ' : 'ಹಿಂದಕ್ಕೆ') : (backToHome ? 'Home' : 'Back')}</span>

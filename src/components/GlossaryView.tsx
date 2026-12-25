@@ -220,7 +220,7 @@ export function GlossaryView({ lang }: { lang: Lang }) {
               type="button"
               onClick={() => handleSearch('')}
               aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slateMuted hover:text-ivory flex items-center justify-center tactile-press"
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg text-slateMuted hover:text-ivory flex items-center justify-center tactile-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
               <X className="w-4 h-4" />
             </button>
@@ -327,7 +327,7 @@ export function GlossaryView({ lang }: { lang: Lang }) {
                     type="button"
                     onClick={() => handleCategorySearch('')}
                     aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
-                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg text-slateMuted hover:text-ivory flex items-center justify-center tactile-press"
+                    className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg text-slateMuted hover:text-ivory flex items-center justify-center tactile-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
                   >
                     <X className="w-4 h-4" />
                   </button>

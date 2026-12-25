@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { X, ZoomIn } from 'lucide-react';
 import type { Lang } from '../i18n/config';
 import { useDocumentScrollLock } from '../hooks/useDocumentScrollLock';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 
 export interface LightboxImageItem {
   src: string;
@@ -19,26 +20,11 @@ interface BrandLightboxProps {
 }
 
 export function BrandLightbox({ item, lang, onClose }: BrandLightboxProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useDocumentScrollLock(item !== null);
-
-  useEffect(() => {
-    if (!item) return;
-    previousFocusRef.current = document.activeElement as HTMLElement | null;
-    closeBtnRef.current?.focus();
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      previousFocusRef.current?.focus();
-    };
-  }, [item, onClose]);
+  useDialogAccessibility(item !== null, dialogRef, onClose, closeBtnRef, undefined, true);
 
   if (!item) return null;
 
@@ -47,6 +33,8 @@ export function BrandLightbox({ item, lang, onClose }: BrandLightboxProps) {
       role="dialog"
       aria-modal="true"
       aria-label={lang === 'kn' ? item.titleKn : item.titleEn}
+      ref={dialogRef}
+      tabIndex={-1}
       onClick={onClose}
       className="no-print fixed inset-0 z-50 flex items-center justify-center bg-navy-950/90 backdrop-blur-md p-4 sm:p-6"
     >
@@ -66,7 +54,7 @@ export function BrandLightbox({ item, lang, onClose }: BrandLightboxProps) {
             type="button"
             onClick={onClose}
             aria-label={lang === 'kn' ? 'ಮುಚ್ಚಿ' : 'Close preview'}
-            className="w-8 h-8 rounded-lg bg-navy-800 hover:bg-navy-700 border border-gold-500/30 text-ivory flex items-center justify-center transition shrink-0"
+            className="w-11 h-11 rounded-lg bg-navy-800 hover:bg-navy-700 border border-gold-500/30 text-ivory flex items-center justify-center transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
           >
             <X className="w-4 h-4" />
           </button>

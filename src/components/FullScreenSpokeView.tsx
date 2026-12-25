@@ -1,7 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Lang } from '../i18n/config';
 import { useDocumentScrollLock } from '../hooks/useDocumentScrollLock';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 import { SubPageTopBar } from './SubPageTopBar';
 
 interface FullScreenSpokeViewProps {
@@ -24,8 +25,15 @@ export function FullScreenSpokeView({
   className = ''
 }: FullScreenSpokeViewProps) {
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const returnFocusRef = useRef<HTMLElement | null>(
+    typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+      ? document.activeElement
+      : null
+  );
 
   useDocumentScrollLock(true);
+  useDialogAccessibility(portalRoot !== null, dialogRef, onBack, undefined, returnFocusRef);
 
   useEffect(() => {
     setPortalRoot(document.body);
@@ -37,6 +45,8 @@ export function FullScreenSpokeView({
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      tabIndex={-1}
+      ref={dialogRef}
       className={`fullscreen-spoke nd-view-enter ${className}`}
     >
       {showBack && (

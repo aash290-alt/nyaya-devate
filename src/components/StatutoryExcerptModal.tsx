@@ -41,7 +41,7 @@ export function StatutoryContextBar({ entryId, lang, onOpenReader }: StatutoryCo
       <button
         type="button"
         onClick={() => onOpenReader(entry.id)}
-        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/50 text-xs font-bold text-gold-200 transition shrink-0"
+        className="inline-flex min-h-10 items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/50 text-xs font-bold text-gold-200 transition shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
       >
         <BookOpenCheck className="w-3.5 h-3.5" />
         {lang === 'kn' ? 'ಮೂಲ ಕಲಂ & ಶೆಡ್ಯೂಲ್ ಓದಿ' : 'Read Statutory Text & Schedule'}
@@ -62,13 +62,7 @@ export function StatutoryExcerptModal({ entryId, lang, onClose }: StatutoryExcer
 
   useEffect(() => {
     setCopied(false);
-    if (!entry) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [entry, onClose]);
+  }, [entryId]);
 
   if (!entry) return null;
 
@@ -170,7 +164,7 @@ export function StatutoryExcerptModal({ entryId, lang, onClose }: StatutoryExcer
             <button
               type="button"
               onClick={handleCopyCitation}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 border border-gold-500/30 text-gold-200 font-semibold transition"
+              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-800 hover:bg-navy-700 border border-gold-500/30 text-gold-200 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
               {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               {copied
@@ -186,7 +180,7 @@ export function StatutoryExcerptModal({ entryId, lang, onClose }: StatutoryExcer
               href={entry.officialDeepUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/45 text-gold-300 font-semibold transition"
+              className="inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/45 text-gold-300 font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
               {entry.officialPortalLabel}
               <ExternalLink className="w-3.5 h-3.5" />

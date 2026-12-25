@@ -1,5 +1,6 @@
-import { useEffect } from 'react';
+import { useRef } from 'react';
 import { useDocumentScrollLock } from '../hooks/useDocumentScrollLock';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 import {
   AlertTriangle,
   HeartHandshake,
@@ -99,16 +100,10 @@ function renderSosIcon(kind: SosCardItem['icon']) {
 
 export function EmergencySosSheet({ open, lang, onClose }: EmergencySosSheetProps) {
   const isKn = lang === 'kn';
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
   useDocumentScrollLock(open);
-
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  useDialogAccessibility(open, dialogRef, onClose, closeBtnRef, undefined, true);
 
   if (!open) return null;
 
@@ -117,6 +112,8 @@ export function EmergencySosSheet({ open, lang, onClose }: EmergencySosSheetProp
       role="dialog"
       aria-modal="true"
       aria-label={isKn ? 'ತುರ್ತು ಸಹಾಯವಾಣಿಗಳು (SOS)' : 'Emergency SOS Helplines'}
+      ref={dialogRef}
+      tabIndex={-1}
       onClick={onClose}
       className="no-print fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4 soft-fade"
     >
@@ -147,6 +144,7 @@ export function EmergencySosSheet({ open, lang, onClose }: EmergencySosSheetProp
             </div>
           </div>
           <button
+            ref={closeBtnRef}
             type="button"
             onClick={onClose}
             aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}

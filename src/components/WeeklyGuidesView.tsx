@@ -497,7 +497,7 @@ export function WeeklyGuidesView({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={lang === 'kn' ? 'ಹುಡುಕಾಟ ಅಳಿಸಿ' : 'Clear search'}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-navy-800 hover:bg-navy-700 text-slateMuted hover:text-ivory flex items-center justify-center transition"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg bg-navy-800 hover:bg-navy-700 text-slateMuted hover:text-ivory flex items-center justify-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

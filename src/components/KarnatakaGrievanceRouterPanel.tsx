@@ -248,7 +248,7 @@ export function KarnatakaGrievanceRouterPanel({
                 type="button"
                 onClick={() => setQuery('')}
                 aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
-                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-lg bg-navy-800 hover:bg-navy-700 text-slateMuted hover:text-ivory flex items-center justify-center"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 w-10 h-10 rounded-lg bg-navy-800 hover:bg-navy-700 text-slateMuted hover:text-ivory flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
               >
                 <Search className="w-3.5 h-3.5" />
               </button>

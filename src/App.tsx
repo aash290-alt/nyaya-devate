@@ -186,15 +186,6 @@ export default function App() {
   }, [largeText]);
 
   useEffect(() => {
-    if (!helplineOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setHelplineOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [helplineOpen]);
-
-  useEffect(() => {
     if (typeof window === 'undefined') return;
     if (tab === 'vault') {
       document.title =
@@ -745,7 +736,7 @@ export default function App() {
                 ['wizards', 'Wizards', 'Wizards'],
                 ['kits', 'ಕಿಟ್‌ಗಳು', 'Kits'],
                 ['guides', 'ಮಾರ್ಗದರ್ಶಿಗಳು', 'Guides'],
-                ['study', 'ಅಧ್ಯಯನ', 'Study'],
+                ['study', 'ಅಧ್ಯಯನ & ಶಬ್ದಕೋಶ', 'Study & Glossary'],
                 ['vault', '.nyayavault', '.nyayavault'],
                 ['legal', 'ನಿಯಮಗಳು', 'Legal']
               ] as const
@@ -789,10 +780,10 @@ export default function App() {
               onClick={() => setHelplineOpen(true)}
               aria-label={lang === 'kn' ? 'ತುರ್ತು ಸಹಾಯವಾಣಿಗಳು' : 'Emergency helplines'}
               title={lang === 'kn' ? 'ತುರ್ತು ಸಹಾಯವಾಣಿಗಳು (112, 1930, 181, 14567, 15100)' : 'Emergency SOS Helplines'}
-              className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2 sm:px-2.5 py-1.5 rounded-xl border border-rose-500/45 bg-rose-950/40 hover:bg-rose-900/50 text-rose-200 text-[11px] sm:text-xs font-bold whitespace-nowrap tactile-press"
+              className="inline-flex items-center justify-center gap-1 min-h-10 px-2 sm:px-2.5 py-1.5 rounded-xl border border-rose-500/45 bg-rose-950/40 hover:bg-rose-900/50 text-rose-200 text-[11px] sm:text-xs font-bold whitespace-nowrap tactile-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
             >
               <PhoneCall className="w-3.5 h-3.5 shrink-0" />
-              <span>{lang === 'kn' ? 'SOS' : 'SOS'}</span>
+              <span className="max-[375px]:hidden">SOS</span>
             </button>
 
             <button
@@ -816,7 +807,7 @@ export default function App() {
                     ? 'ಡಾರ್ಕ್ ಮೋಡ್ (ರಾತ್ರಿ)'
                     : 'Dark Mode'
               }
-              className="min-h-[38px] min-w-[38px] rounded-xl border border-gold-500/30 bg-navy-900/90 hover:border-gold-400/60 text-gold-300 flex items-center justify-center tactile-press"
+              className="min-h-10 min-w-10 rounded-xl border border-gold-500/30 bg-navy-900/90 hover:border-gold-400/60 text-gold-300 flex items-center justify-center tactile-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
               {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -826,7 +817,7 @@ export default function App() {
               onClick={() => setLargeText((v) => !v)}
               aria-pressed={largeText}
               title={lang === 'kn' ? 'ಅಕ್ಷರ ಗಾತ್ರ ಬದಲಿಸಿ' : 'Toggle larger reading text'}
-              className={`min-h-[38px] px-2 py-1.5 rounded-xl border text-[11px] sm:text-xs font-bold tactile-press ${
+              className={`min-h-10 min-w-10 px-2 py-1.5 rounded-xl border text-[11px] sm:text-xs font-bold tactile-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
                 largeText
                   ? 'bg-gold-500/20 border-gold-400/55 text-gold-200'
                   : 'bg-navy-900/90 border-gold-500/25 text-slateMuted hover:text-ivory'
@@ -838,9 +829,11 @@ export default function App() {
             <button
               type="button"
               onClick={() => setLang(lang === 'kn' ? 'en' : 'kn')}
-              className="inline-flex items-center justify-center gap-1 min-h-[38px] px-2 sm:px-2.5 py-1.5 rounded-xl border border-gold-500/45 bg-navy-900/90 hover:bg-navy-800 text-gold-200 text-[11px] sm:text-xs font-bold whitespace-nowrap tactile-press"
+              aria-label={lang === 'kn' ? 'Switch to English' : 'ಕನ್ನಡಕ್ಕೆ ಬದಲಿಸಿ'}
+              title={lang === 'kn' ? 'Switch to English' : 'ಕನ್ನಡಕ್ಕೆ ಬದಲಿಸಿ'}
+              className="inline-flex items-center justify-center gap-1 min-h-10 px-2 sm:px-2.5 max-[375px]:px-1.5 py-1.5 rounded-xl border border-gold-500/45 bg-navy-900/90 hover:bg-navy-800 text-gold-200 text-[11px] sm:text-xs font-bold whitespace-nowrap tactile-press focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
             >
-              <Languages className="w-3.5 h-3.5 text-gold-400 shrink-0" />
+              <Languages className="w-3.5 h-3.5 text-gold-400 shrink-0 max-[375px]:hidden" />
               <span>{lang === 'kn' ? 'English' : 'ಕನ್ನಡ'}</span>
             </button>
           </div>
