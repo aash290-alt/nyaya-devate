@@ -57,8 +57,8 @@ export function ProPassView({ lang, onBack }: ProPassViewProps) {
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 <span>
                   {isKn
-                    ? 'ಒಮ್ಮೆ ಮಾತ್ರ • 1 ವರ್ಷದ Pro • ಎಲ್ಲಾ ಡಿವೈಸ್‌ಗಳಲ್ಲಿ ಬಳಸಿ • Auto-Debit ಇಲ್ಲ'
-                    : 'One-time • 1-Year Pro • Use on All Devices • No Auto-Debit'}
+                    ? 'ಒಮ್ಮೆ ಮಾತ್ರ • 1 ವರ್ಷದ Pro • ಗರಿಷ್ಠ 2 ಡಿವೈಸ್‌ಗಳಲ್ಲಿ ಬಳಸಿ (1 ಫೋನ್ + 1 ಕಂಪ್ಯೂಟರ್) • Auto-Debit ಇಲ್ಲ'
+                    : 'One-time • 1-Year Pro • Use on up to 2 Devices (1 Phone + 1 Computer) • No Auto-Debit'}
                 </span>
               </span>
             </div>

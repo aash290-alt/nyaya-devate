@@ -1,13 +1,13 @@
-import { verifySignedEntitlementToken } from './entitlementToken';
-import { extractPassTokenFromInput } from './proPassToken';
+import { getOrCreateDeviceId, DEVICE_ID_STORAGE_KEY } from './deviceId';
 import {
   createReceiptFromServerPass,
-  createReceiptFromSignedPayload,
   hasVerifiedServerEntitlement,
   loadLocalSubscription,
   saveLocalSubscription,
   type SubscriptionReceipt
 } from './subscriptionManager';
+
+export { getOrCreateDeviceId, DEVICE_ID_STORAGE_KEY };
 
 const IDB_NAME = 'nyaya-devate-pro-pass-v1';
 const IDB_STORE = 'entitlement';
@@ -29,14 +29,8 @@ export interface ServerPassResult {
   code?: string;
   receipt?: SubscriptionReceipt;
   passToken?: string;
-  errorKn?: string;
-  errorEn?: string;
-}
-
-export interface StartupMagicLinkResult {
-  found: boolean;
-  ok: boolean;
-  receipt?: SubscriptionReceipt;
+  devicesUsed?: number;
+  maxDevices?: number;
   errorKn?: string;
   errorEn?: string;
 }
@@ -178,20 +172,31 @@ export async function verifyRazorpayCheckout(payload: {
   razorpay_order_id: string;
   razorpay_payment_id: string;
   razorpay_signature: string;
+  deviceId?: string;
 }): Promise<ServerPassResult> {
+  const deviceId = payload.deviceId?.trim() || getOrCreateDeviceId();
+
   try {
     const res = await fetch('/api/razorpay-verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        razorpay_order_id: payload.razorpay_order_id,
+        razorpay_payment_id: payload.razorpay_payment_id,
+        razorpay_signature: payload.razorpay_signature,
+        deviceId
+      })
     });
     const data = await safeParseJson<{
       ok?: boolean;
       valid?: boolean;
+      code?: string;
       paymentId?: string;
       issuedAt?: number;
       expiresAt?: number;
       passToken?: string;
+      devicesUsed?: number;
+      maxDevices?: number;
       email?: string;
       contact?: string;
       error?: string;
@@ -210,8 +215,12 @@ export async function verifyRazorpayCheckout(payload: {
       return {
         ok: false,
         valid: false,
+        code: data?.code,
+        devicesUsed: data?.devicesUsed,
+        maxDevices: data?.maxDevices,
         errorKn:
           data?.errorKn ||
+          data?.error ||
           `ಪಾವತಿ ದೃಢೀಕರಣ ವಿಫಲವಾಯಿತು. Restore Pass ನಲ್ಲಿ Payment ID (${payload.razorpay_payment_id}) ಬಳಸಿ ಅಥವಾ nyayadevate@gmail.com ಗೆ ಕಳುಹಿಸಿ.`,
         errorEn:
           data?.errorEn ||
@@ -226,111 +235,34 @@ export async function verifyRazorpayCheckout(payload: {
       expiresAt: data.expiresAt,
       passToken: data.passToken,
       holderEmail: data.email,
-      holderContact: data.contact
+      holderContact: data.contact,
+      devicesUsed: data.devicesUsed,
+      maxDevices: data.maxDevices
     });
     await persistVerifiedPass(receipt);
-    return { ok: true, valid: true, receipt, passToken: data.passToken };
+    return {
+      ok: true,
+      valid: true,
+      receipt,
+      passToken: data.passToken,
+      devicesUsed: data.devicesUsed,
+      maxDevices: data.maxDevices
+    };
   } catch {
     return {
       ok: false,
       valid: false,
+      code: 'NETWORK_ERROR',
       errorKn: `ನೆಟ್‌ವರ್ಕ್ ದೋಷ. Restore Pass ನಲ್ಲಿ Payment ID (${payload.razorpay_payment_id}) ಬಳಸಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.`,
       errorEn: `Network error during verification. Use Restore Pass with Payment ID ${payload.razorpay_payment_id}.`
     };
   }
 }
 
-export async function restoreProPassWithToken(rawInput: string): Promise<ServerPassResult> {
-  const token = extractPassTokenFromInput(rawInput);
-  if (!token) {
-    return {
-      ok: false,
-      valid: false,
-      code: 'EMPTY',
-      errorKn: 'ದಯವಿಟ್ಟು ಪಾಸ್ ಲಿಂಕ್ ಅಥವಾ ಕೋಡ್ ಪೇಸ್ಟ್ ಮಾಡಿ.',
-      errorEn: 'Please paste your Pro Pass link or code.'
-    };
-  }
-
-  // Legacy ECDSA P-256 NDT1 offline token support
-  if (token.startsWith('NDT1.')) {
-    const verified = await verifySignedEntitlementToken(token);
-    if (!verified.valid || !verified.payload) {
-      return {
-        ok: false,
-        valid: false,
-        code: verified.reason,
-        errorKn: verified.errorKn || 'ತಪ್ಪಾದ Pass Key.',
-        errorEn: verified.errorEn || 'Invalid Pass Key.'
-      };
-    }
-    const receipt = createReceiptFromSignedPayload(verified.payload, token);
-    await persistVerifiedPass(receipt);
-    return { ok: true, valid: true, receipt, passToken: token };
-  }
-
-  try {
-    const res = await fetch('/api/razorpay-restore', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passToken: token })
-    });
-    const data = await safeParseJson<{
-      ok?: boolean;
-      valid?: boolean;
-      code?: string;
-      paymentId?: string;
-      issuedAt?: number;
-      expiresAt?: number;
-      passToken?: string;
-      email?: string;
-      contact?: string;
-      error?: string;
-      errorKn?: string;
-      errorEn?: string;
-    }>(res);
-
-    if (
-      !res.ok ||
-      !data?.valid ||
-      !data.paymentId ||
-      typeof data.issuedAt !== 'number' ||
-      typeof data.expiresAt !== 'number' ||
-      !data.passToken
-    ) {
-      return {
-        ok: false,
-        valid: false,
-        code: data?.code,
-        errorKn: data?.errorKn || 'ಈ ಪಾಸ್ ಲಿಂಕ್ / ಕೋಡ್ ಮಾನ್ಯವಾಗಿಲ್ಲ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ.',
-        errorEn: data?.errorEn || data?.error || 'This Pro Pass link or code is invalid or expired.'
-      };
-    }
-
-    const receipt = createReceiptFromServerPass({
-      paymentId: data.paymentId,
-      issuedAt: data.issuedAt,
-      expiresAt: data.expiresAt,
-      passToken: data.passToken,
-      holderEmail: data.email,
-      holderContact: data.contact
-    });
-    await persistVerifiedPass(receipt);
-    return { ok: true, valid: true, receipt, passToken: data.passToken };
-  } catch {
-    return {
-      ok: false,
-      valid: false,
-      code: 'NETWORK_ERROR',
-      errorKn: 'ಪಾಸ್ ಪರಿಶೀಲಿಸಲು ಇಂಟರ್ನೆಟ್ ಸಂಪರ್ಕ ಅಗತ್ಯ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
-      errorEn: 'Internet connection is required to verify your pass on a new device. Please try again.'
-    };
-  }
-}
-
 export async function restoreProPassWithPaymentId(
   paymentId: string,
-  contact: string
+  contact: string,
+  explicitDeviceId?: string
 ): Promise<ServerPassResult> {
   const cleanId = paymentId.trim();
   const cleanContact = contact.trim();
@@ -345,11 +277,13 @@ export async function restoreProPassWithPaymentId(
     };
   }
 
+  const deviceId = explicitDeviceId?.trim() || getOrCreateDeviceId();
+
   try {
     const res = await fetch('/api/razorpay-restore', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ paymentId: cleanId, contact: cleanContact })
+      body: JSON.stringify({ paymentId: cleanId, contact: cleanContact, deviceId })
     });
     const data = await safeParseJson<{
       ok?: boolean;
@@ -359,6 +293,8 @@ export async function restoreProPassWithPaymentId(
       issuedAt?: number;
       expiresAt?: number;
       passToken?: string;
+      devicesUsed?: number;
+      maxDevices?: number;
       email?: string;
       contact?: string;
       error?: string;
@@ -378,8 +314,16 @@ export async function restoreProPassWithPaymentId(
         ok: false,
         valid: false,
         code: data?.code,
-        errorKn: data?.errorKn || 'ಪಾವತಿ ವಿವರ ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. Payment ID ಮತ್ತು ಮೊಬೈಲ್ ನಂಬರ್ ಪರಿಶೀಲಿಸಿ.',
-        errorEn: data?.errorEn || data?.error || 'Could not verify payment. Please check your Payment ID and phone/email.'
+        devicesUsed: data?.devicesUsed,
+        maxDevices: data?.maxDevices,
+        errorKn:
+          data?.errorKn ||
+          data?.error ||
+          'ಪಾವತಿ ವಿವರ ದೃಢೀಕರಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. Payment ID ಮತ್ತು ಮೊಬೈಲ್ ನಂಬರ್ ಪರಿಶೀಲಿಸಿ.',
+        errorEn:
+          data?.errorEn ||
+          data?.error ||
+          'Could not verify payment. Please check your Payment ID and phone/email.'
       };
     }
 
@@ -389,10 +333,19 @@ export async function restoreProPassWithPaymentId(
       expiresAt: data.expiresAt,
       passToken: data.passToken,
       holderEmail: data.email,
-      holderContact: data.contact
+      holderContact: data.contact,
+      devicesUsed: data.devicesUsed,
+      maxDevices: data.maxDevices
     });
     await persistVerifiedPass(receipt);
-    return { ok: true, valid: true, receipt, passToken: data.passToken };
+    return {
+      ok: true,
+      valid: true,
+      receipt,
+      passToken: data.passToken,
+      devicesUsed: data.devicesUsed,
+      maxDevices: data.maxDevices
+    };
   } catch {
     return {
       ok: false,
@@ -402,28 +355,4 @@ export async function restoreProPassWithPaymentId(
       errorEn: 'Unable to reach verification server. Check your internet connection and try again.'
     };
   }
-}
-
-export async function consumeStartupMagicLink(search: string): Promise<StartupMagicLinkResult> {
-  const params = new URLSearchParams(search);
-  const rawToken = params.get('pro_pass')?.trim() ?? '';
-  if (!rawToken) {
-    return { found: false, ok: false };
-  }
-
-  const res = await restoreProPassWithToken(rawToken);
-  if (!res.ok || !res.receipt) {
-    return {
-      found: true,
-      ok: false,
-      errorKn: res.errorKn || 'ಪಾಸ್ ಲಿಂಕ್ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.',
-      errorEn: res.errorEn || 'Could not verify the Pro Pass link.'
-    };
-  }
-
-  return {
-    found: true,
-    ok: true,
-    receipt: res.receipt
-  };
 }

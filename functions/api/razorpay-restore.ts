@@ -2,14 +2,19 @@ import {
   PRO_PASS_MIN_PAISE,
   PRO_PASS_VALIDITY_MS,
   doesContactMatchPayment,
-  signProPassToken,
-  verifyProPassToken
+  signProPassToken
 } from '../../src/utils/proPassToken';
+import {
+  normalizeDeviceId,
+  registerOrVerifyProDevice,
+  type ProDevicesKvNamespace
+} from '../../src/utils/proDevicesKv';
 
 interface Env {
   RAZORPAY_KEY_ID?: string;
   RAZORPAY_KEY_SECRET?: string;
   PASS_SIGNING_SECRET?: string;
+  PRO_DEVICES_KV?: ProDevicesKvNamespace;
 }
 
 interface PagesContext {
@@ -51,6 +56,7 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     paymentId?: unknown;
     contact?: unknown;
     email?: unknown;
+    deviceId?: unknown;
   };
   try {
     body = (await context.request.json()) as typeof body;
@@ -69,54 +75,28 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   }
 
   const rawPassToken = typeof body.passToken === 'string' ? body.passToken.trim() : '';
-
-  // Mode A — 1-Tap Magic Link / Signed Pass Token (Zero database, zero external API call)
-  if (rawPassToken) {
-    if (!signingSecret) {
-      return json(
-        {
-          ok: false,
-          valid: false,
-          code: 'SERVER_CONFIG',
-          error: 'Pass signing secret is not configured.',
-          errorKn: 'ಪಾಸ್ ಪರಿಶೀಲನೆ ಸರ್ವರ್ ಇನ್ನೂ ಕಾನ್ಫಿಗರ್ ಆಗಿಲ್ಲ.',
-          errorEn: 'Pass verification secret is not configured.'
-        },
-        500
-      );
-    }
-
-    const verified = await verifyProPassToken(rawPassToken, signingSecret, Date.now());
-    if (!verified.valid || !verified.payload || !verified.token) {
-      const status = verified.code === 'EXPIRED' ? 403 : 400;
-      return json(
-        {
-          ok: false,
-          valid: false,
-          code: verified.code ?? 'INVALID_TOKEN',
-          error: verified.errorEn ?? 'Invalid Pro Pass token.',
-          errorKn: verified.errorKn ?? 'ತಪ್ಪಾದ ಅಥವಾ ಅವಧಿ ಮುಗಿದ ಪಾಸ್ ಲಿಂಕ್.',
-          errorEn: verified.errorEn ?? 'Invalid or expired Pro Pass link.'
-        },
-        status
-      );
-    }
-
-    return json({
-      ok: true,
-      valid: true,
-      paymentId: verified.payload.paymentId,
-      issuedAt: verified.payload.issuedAt,
-      expiresAt: verified.payload.expiresAt,
-      passToken: verified.token
-    });
-  }
-
-  // Mode B — Payment ID + Payer Mobile/Email via Razorpay REST API
   const paymentId = typeof body.paymentId === 'string' ? body.paymentId.trim() : '';
   const contactInput =
     (typeof body.contact === 'string' ? body.contact.trim() : '') ||
     (typeof body.email === 'string' ? body.email.trim() : '');
+
+  // Shareable Magic Link / passToken-only restore is strictly disabled for anti-sharing security
+  if (rawPassToken && (!paymentId || !contactInput)) {
+    return json(
+      {
+        ok: false,
+        valid: false,
+        code: 'MAGIC_LINK_DISABLED',
+        error:
+          'Shareable pass link restore is disabled. Please unlock using your Payment ID and the mobile number or email used during payment (max 2 devices).',
+        errorKn:
+          'ಶೇರ್ ಮಾಡಬಹುದಾದ ಪಾಸ್ ಲಿಂಕ್ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು Payment ID ಮತ್ತು ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ / ಇಮೇಲ್ ಬಳಸಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ (ಗರಿಷ್ಠ 2 ಡಿವೈಸ್).',
+        errorEn:
+          'Shareable pass link restore is disabled. Please unlock using your Payment ID and the mobile number or email used during payment (max 2 devices).'
+      },
+      403
+    );
+  }
 
   if (!paymentId || !contactInput) {
     return json(
@@ -124,9 +104,12 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         ok: false,
         valid: false,
         code: 'MISSING_FIELDS',
-        error: 'Please enter both your Payment ID (pay_...) and the mobile number or email used during payment.',
-        errorKn: 'ದಯವಿಟ್ಟು Payment ID (pay_...) ಮತ್ತು ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ ಅಥವಾ ಇಮೇಲ್ ಎರಡನ್ನೂ ನಮೂದಿಸಿ.',
-        errorEn: 'Please enter both your Payment ID (pay_...) and the mobile number or email used during payment.'
+        error:
+          'Please enter both your Payment ID (pay_...) and the mobile number or email used during payment.',
+        errorKn:
+          'ದಯವಿಟ್ಟು Payment ID (pay_...) ಮತ್ತು ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ ಅಥವಾ ಇಮೇಲ್ ಎರಡನ್ನೂ ನಮೂದಿಸಿ.',
+        errorEn:
+          'Please enter both your Payment ID (pay_...) and the mobile number or email used during payment.'
       },
       400
     );
@@ -146,6 +129,21 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     );
   }
 
+  const deviceId = normalizeDeviceId(body.deviceId);
+  if (!deviceId) {
+    return json(
+      {
+        ok: false,
+        valid: false,
+        code: 'INVALID_DEVICE_ID',
+        error: 'A valid deviceId (minimum 8 characters) is required.',
+        errorKn: 'ಮಾನ್ಯ ಡಿವೈಸ್ ಗುರುತು (deviceId) ಲಭ್ಯವಾಗಿಲ್ಲ. ಪುಟವನ್ನು ರಿಫ್ರೆಶ್ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+        errorEn: 'A valid deviceId (minimum 8 characters) is required. Please refresh and try again.'
+      },
+      400
+    );
+  }
+
   if (!keyId || !keySecret || !signingSecret) {
     return json(
       {
@@ -157,6 +155,20 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         errorEn: 'Razorpay server keys are not configured.'
       },
       500
+    );
+  }
+
+  if (!context.env.PRO_DEVICES_KV) {
+    return json(
+      {
+        ok: false,
+        valid: false,
+        code: 'KV_NOT_CONFIGURED',
+        error: 'Device limit storage (PRO_DEVICES_KV) is not configured on the server.',
+        errorKn: 'ಡಿವೈಸ್ ಸುರಕ್ಷತಾ ಸ್ಟೋರೇಜ್ ಸರ್ವರ್‌ನಲ್ಲಿ ಕಾನ್ಫಿಗರ್ ಆಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಪ್ರಯತ್ನಿಸಿ.',
+        errorEn: 'Device limit storage (PRO_DEVICES_KV) is not configured on the server.'
+      },
+      503
     );
   }
 
@@ -249,8 +261,10 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
         valid: false,
         code: 'CONTACT_MISMATCH',
         error: 'Mobile number or email did not match the payment record.',
-        errorKn: 'ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ ಅಥವಾ ಇಮೇಲ್ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪಾವತಿ ಸಮಯದಲ್ಲಿ ಬಳಸಿದ ನಂಬರ್/ಇಮೇಲ್ ನಮೂದಿಸಿ.',
-        errorEn: 'Mobile number or email did not match the payment record. Please enter the phone or email used during checkout.'
+        errorKn:
+          'ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ ಅಥವಾ ಇಮೇಲ್ ಹೊಂದಿಕೆಯಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಪಾವತಿ ಸಮಯದಲ್ಲಿ ಬಳಸಿದ ನಂಬರ್/ಇಮೇಲ್ ನಮೂದಿಸಿ.',
+        errorEn:
+          'Mobile number or email did not match the payment record. Please enter the phone or email used during checkout.'
       },
       403
     );
@@ -289,6 +303,46 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
   }
 
   const resolvedPaymentId = payment.id || paymentId;
+
+  // 5. Enforce strict Maximum 2-Device Limit in Cloudflare KV
+  let deviceCheck;
+  try {
+    deviceCheck = await registerOrVerifyProDevice({
+      kv: context.env.PRO_DEVICES_KV,
+      paymentId: resolvedPaymentId,
+      deviceId,
+      expiresAt
+    });
+  } catch {
+    return json(
+      {
+        ok: false,
+        valid: false,
+        code: 'KV_ERROR',
+        error: 'Could not verify device limit right now. Please try again.',
+        errorKn: 'ಡಿವೈಸ್ ಮಿತಿ ಪರಿಶೀಲಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+        errorEn: 'Could not verify device limit right now. Please try again.'
+      },
+      503
+    );
+  }
+
+  if (!deviceCheck.allowed) {
+    return json(
+      {
+        ok: false,
+        valid: false,
+        code: deviceCheck.code,
+        error: deviceCheck.error,
+        errorKn: deviceCheck.errorKn,
+        errorEn: deviceCheck.errorEn,
+        devicesUsed: deviceCheck.devicesUsed,
+        maxDevices: deviceCheck.maxDevices
+      },
+      403
+    );
+  }
+
   const passToken = await signProPassToken(
     { paymentId: resolvedPaymentId, issuedAt: paidAt, expiresAt },
     signingSecret
@@ -301,6 +355,8 @@ export async function onRequestPost(context: PagesContext): Promise<Response> {
     issuedAt: paidAt,
     expiresAt,
     passToken,
+    devicesUsed: deviceCheck.devicesUsed,
+    maxDevices: deviceCheck.maxDevices,
     email: payment.email ?? undefined,
     contact: payment.contact ?? undefined
   });

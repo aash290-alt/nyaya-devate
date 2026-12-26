@@ -6,7 +6,6 @@ export const PLAN_VALIDITY_DAYS = 365;
 export const SUPPORT_EMAIL = 'nyayadevate@gmail.com';
 export const SUBSCRIPTION_STORAGE_KEY = 'nyaya-devate-subscription-v1';
 export const SUBSCRIPTION_CHANGE_EVENT = 'nyaya:subscription-change';
-export const PRO_PASS_CANONICAL_ORIGIN = 'https://nyayadevate.in';
 
 export type PaymentProvider = 'razorpay' | 'cashfree' | 'upi_utr';
 export type VerificationTier = 'SERVER_SIGNED' | 'LOCAL_UNVERIFIED' | 'DEMO_PREVIEW';
@@ -31,6 +30,8 @@ export interface SubscriptionReceipt {
   expiresAt?: number; // Unix ms
   passToken?: string;
   holderContact?: string;
+  devicesUsed?: number;
+  maxDevices?: number;
 }
 
 export interface StoredProPassSummary {
@@ -39,6 +40,8 @@ export interface StoredProPassSummary {
   expiresAt: number;
   passToken: string;
   validUntilDMY: string;
+  devicesUsed?: number;
+  maxDevices?: number;
 }
 
 export interface PaymentRefValidation {
@@ -175,6 +178,8 @@ export function createReceiptFromServerPass(params: {
   holderName?: string;
   holderEmail?: string;
   holderContact?: string;
+  devicesUsed?: number;
+  maxDevices?: number;
 }): SubscriptionReceipt {
   const cleanPaymentId = params.paymentId.trim();
   const cleanToken = params.passToken.trim();
@@ -199,7 +204,9 @@ export function createReceiptFromServerPass(params: {
     issuedAt: params.issuedAt,
     expiresAt: params.expiresAt,
     passToken: cleanToken,
-    holderContact: params.holderContact?.trim() || undefined
+    holderContact: params.holderContact?.trim() || undefined,
+    devicesUsed: typeof params.devicesUsed === 'number' ? params.devicesUsed : undefined,
+    maxDevices: typeof params.maxDevices === 'number' ? params.maxDevices : undefined
   };
 }
 
@@ -235,27 +242,6 @@ export function formatValidityDateDMY(isoOrMs: string | number): string {
   return `${dd}/${mm}/${yyyy}`;
 }
 
-export function buildProPassMagicLink(
-  passToken: string,
-  origin: string = PRO_PASS_CANONICAL_ORIGIN
-): string {
-  const base = origin.replace(/\/+$/, '');
-  return `${base}/?pro_pass=${encodeURIComponent(passToken.trim())}`;
-}
-
-export function buildWhatsAppPassShareUrl(
-  passToken: string,
-  validUntilDMY: string,
-  lang: Lang
-): string {
-  const magicLink = buildProPassMagicLink(passToken);
-  const text =
-    lang === 'kn'
-      ? `ನ್ಯಾಯ ದೇವತೆ 1 ವರ್ಷದ Pro ಪಾಸ್ (ಮಾನ್ಯತೆ: ${validUntilDMY} ವರೆಗೆ)\nಕಂಪ್ಯೂಟರ್ ಅಥವಾ ಬೇರೆ ಫೋನ್‌ನಲ್ಲಿ ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಈ ಲಿಂಕ್ ತೆರೆಯಿರಿ:\n${magicLink}`
-      : `Nyaya Devate 1-Year Pro Pass (Valid until: ${validUntilDMY})\nOpen this link on your computer or another phone to unlock Pro:\n${magicLink}`;
-  return `https://wa.me/?text=${encodeURIComponent(text)}`;
-}
-
 export function getActiveProPassSummary(
   receipt: SubscriptionReceipt | null,
   nowMs: number = Date.now()
@@ -277,7 +263,9 @@ export function getActiveProPassSummary(
     issuedAt: Number.isNaN(issuedAt) ? Date.now() : issuedAt,
     expiresAt,
     passToken,
-    validUntilDMY: formatValidityDateDMY(expiresAt)
+    validUntilDMY: formatValidityDateDMY(expiresAt),
+    devicesUsed: typeof receipt.devicesUsed === 'number' ? receipt.devicesUsed : undefined,
+    maxDevices: typeof receipt.maxDevices === 'number' ? receipt.maxDevices : undefined
   };
 }
 

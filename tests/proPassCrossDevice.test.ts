@@ -5,29 +5,56 @@ import {
   PRO_PASS_VALIDITY_MS,
   bytesToHex,
   doesContactMatchPayment,
-  extractPassTokenFromInput,
   normalizeIndianPhoneLast10,
   signProPassToken,
   verifyProPassToken,
   verifyRazorpayCheckoutSignature
 } from '../src/utils/proPassToken';
 import {
-  buildProPassMagicLink,
-  buildWhatsAppPassShareUrl,
+  DEVICE_LIMIT_REACHED_ERROR,
+  MAX_KV_TTL_SECONDS,
+  MIN_KV_TTL_SECONDS,
+  computeKvExpirationTtl,
+  type ProDevicesKvNamespace
+} from '../src/utils/proDevicesKv';
+import {
   createReceiptFromServerPass,
   formatValidityDateDMY,
   getActiveProPassSummary,
   hasVerifiedServerEntitlement
 } from '../src/utils/subscriptionManager';
 import {
-  consumeStartupMagicLink,
+  DEVICE_ID_STORAGE_KEY,
+  getOrCreateDeviceId,
   restoreProPassWithPaymentId,
-  restoreProPassWithToken
+  verifyRazorpayCheckout
 } from '../src/utils/proPassClient';
 import { buildUpiFirstRazorpayOptions } from '../src/components/RazorpayCheckoutBox';
 import { onRequestPost as orderPost } from '../functions/api/razorpay-order';
 import { onRequestPost as verifyPost } from '../functions/api/razorpay-verify';
 import { onRequestPost as restorePost } from '../functions/api/razorpay-restore';
+
+interface MockKvEntry {
+  value: string;
+  expirationTtl?: number;
+}
+
+function createMockProDevicesKv(): ProDevicesKvNamespace & {
+  store: Map<string, MockKvEntry>;
+} {
+  const store = new Map<string, MockKvEntry>();
+  return {
+    store,
+    async get(key: string, type: 'json'): Promise<unknown> {
+      const entry = store.get(key);
+      if (!entry) return null;
+      return type === 'json' ? JSON.parse(entry.value) : entry.value;
+    },
+    async put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void> {
+      store.set(key, { value, expirationTtl: options?.expirationTtl });
+    }
+  };
+}
 
 async function computeRazorpayHexSignature(
   orderId: string,
@@ -49,11 +76,17 @@ async function computeRazorpayHexSignature(
   return bytesToHex(new Uint8Array(sig));
 }
 
-describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognition', () => {
+describe('₹99 1-Year Pro Pass — Strict 2-Device Anti-Sharing & UPI-First Checkout', () => {
   const originalFetch = globalThis.fetch;
+  const originalLocalStorage = globalThis.localStorage;
 
   afterEach(() => {
     globalThis.fetch = originalFetch;
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: originalLocalStorage,
+      configurable: true,
+      writable: true
+    });
     vi.restoreAllMocks();
   });
 
@@ -76,13 +109,6 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
       issuedAt,
       expiresAt
     });
-
-    // Extracts token cleanly from full Magic Link URL
-    const magicUrl = buildProPassMagicLink(token);
-    expect(magicUrl).toBe(`https://nyayadevate.in/?pro_pass=${encodeURIComponent(token)}`);
-    expect(extractPassTokenFromInput(magicUrl)).toBe(token);
-    const urlRes = await verifyProPassToken(magicUrl, secret, issuedAt + 60_000);
-    expect(urlRes.valid).toBe(true);
 
     // Rejects tampered payload
     const [prefix, payloadB64, sigB64] = token.split('.');
@@ -114,6 +140,13 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
     expect(doesContactMatchPayment('other@example.com', '+919876543210', 'citizen@example.com')).toBe(false);
   });
 
+  it('clamps Cloudflare KV expirationTtl cleanly between 60 seconds and 366 days', () => {
+    const now = Date.parse('2026-12-26T00:00:00Z');
+    expect(computeKvExpirationTtl(now + 10_000, now)).toBe(MIN_KV_TTL_SECONDS);
+    expect(computeKvExpirationTtl(now + 1000 * 24 * 60 * 60 * 1000, now)).toBe(MAX_KV_TTL_SECONDS);
+    expect(computeKvExpirationTtl(now + 365 * 24 * 60 * 60 * 1000, now)).toBe(365 * 24 * 60 * 60);
+  });
+
   it('creates a ₹99 Razorpay order via /api/razorpay-order with empty {} body (zero pre-checkout form)', async () => {
     const mockFetch = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ id: 'order_ZeroForm01', amount: 9900, currency: 'INR' }), {
@@ -141,17 +174,19 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
     expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
-  it('verifies Razorpay signature via /api/razorpay-verify and mints a 365-day ND1 passToken', async () => {
-    const keySecret = 'rzp_secret_verify_test';
+  it('enforces strict 2-device limit: (a) Device 1 activates 1/2, (b) Device 1 re-check stays 1/2, (c) Device 2 restores 2/2, (d) Device 3 blocked with 403 DEVICE_LIMIT_REACHED', async () => {
+    const kv = createMockProDevicesKv();
+    const keySecret = 'rzp_secret_2device_test';
     const passSecret = 'dedicated_pass_hmac_secret';
-    const orderId = 'order_Verify9901';
-    const paymentId = 'pay_Verify9901';
-    const createdAtSec = Math.floor(Date.now() / 1000) - 10;
+    const orderId = 'order_TwoDev9901';
+    const paymentId = 'pay_TwoDev9901';
+    const createdAtSec = Math.floor((Date.now() - 30 * 24 * 60 * 60 * 1000) / 1000); // 30 days ago
+    const expectedExpiresAt = createdAtSec * 1000 + PRO_PASS_VALIDITY_MS;
     const signature = await computeRazorpayHexSignature(orderId, paymentId, keySecret);
 
     expect(await verifyRazorpayCheckoutSignature(orderId, paymentId, signature, keySecret)).toBe(true);
 
-    globalThis.fetch = vi.fn().mockResolvedValue(
+    globalThis.fetch = vi.fn().mockImplementation(async () =>
       new Response(
         JSON.stringify({
           id: paymentId,
@@ -167,50 +202,170 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
       )
     ) as unknown as typeof fetch;
 
-    const res = await verifyPost({
+    const env = {
+      RAZORPAY_KEY_ID: 'rzp_live_test',
+      RAZORPAY_KEY_SECRET: keySecret,
+      PASS_SIGNING_SECRET: passSecret,
+      PRO_DEVICES_KV: kv
+    };
+
+    const device1 = 'device-phone-1111-aaaa';
+    const device2 = 'device-laptop-2222-bbbb';
+    const device3 = 'device-friend-3333-cccc';
+
+    // (a) 1st device activation via /api/razorpay-verify -> 1/2
+    const res1 = await verifyPost({
       request: new Request('https://nyayadevate.in/api/razorpay-verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           razorpay_order_id: orderId,
           razorpay_payment_id: paymentId,
-          razorpay_signature: signature
+          razorpay_signature: signature,
+          deviceId: device1
         })
       }),
-      env: {
-        RAZORPAY_KEY_ID: 'rzp_live_test',
-        RAZORPAY_KEY_SECRET: keySecret,
-        PASS_SIGNING_SECRET: passSecret
-      }
+      env
     });
 
-    expect(res.status).toBe(200);
-    const data = (await res.json()) as {
+    expect(res1.status).toBe(200);
+    const data1 = (await res1.json()) as {
       ok: boolean;
       valid: boolean;
       paymentId: string;
       issuedAt: number;
       expiresAt: number;
       passToken: string;
+      devicesUsed: number;
+      maxDevices: number;
     };
-    expect(data.ok).toBe(true);
-    expect(data.valid).toBe(true);
-    expect(data.paymentId).toBe(paymentId);
-    expect(data.issuedAt).toBe(createdAtSec * 1000);
-    expect(data.expiresAt).toBe(createdAtSec * 1000 + PRO_PASS_VALIDITY_MS);
-    expect(data.passToken.startsWith('ND1.')).toBe(true);
+    expect(data1.ok).toBe(true);
+    expect(data1.valid).toBe(true);
+    expect(data1.paymentId).toBe(paymentId);
+    expect(data1.issuedAt).toBe(createdAtSec * 1000);
+    expect(data1.expiresAt).toBe(expectedExpiresAt);
+    expect(data1.devicesUsed).toBe(1);
+    expect(data1.maxDevices).toBe(2);
+    expect(data1.passToken.startsWith('ND1.')).toBe(true);
 
-    const check = await verifyProPassToken(data.passToken, passSecret);
-    expect(check.valid).toBe(true);
-    expect(check.payload?.paymentId).toBe(paymentId);
+    const storedAfter1 = kv.store.get(`pro_devices:${paymentId}`);
+    expect(storedAfter1).toBeDefined();
+    expect(JSON.parse(storedAfter1!.value).devices).toEqual([device1]);
+    expect(storedAfter1!.expirationTtl).toBeGreaterThanOrEqual(MIN_KV_TTL_SECONDS);
+    expect(storedAfter1!.expirationTtl).toBeLessThanOrEqual(MAX_KV_TTL_SECONDS);
+
+    // (b) Same Device 1 re-activation via /api/razorpay-restore -> stays 1/2 (no slot wasted!)
+    const res1Again = await restorePost({
+      request: new Request('https://nyayadevate.in/api/razorpay-restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paymentId,
+          contact: '98450-12345',
+          deviceId: device1
+        })
+      }),
+      env
+    });
+
+    expect(res1Again.status).toBe(200);
+    const data1Again = (await res1Again.json()) as {
+      valid: boolean;
+      devicesUsed: number;
+      maxDevices: number;
+      expiresAt: number;
+    };
+    expect(data1Again.valid).toBe(true);
+    expect(data1Again.devicesUsed).toBe(1);
+    expect(data1Again.maxDevices).toBe(2);
+    expect(data1Again.expiresAt).toBe(expectedExpiresAt);
+
+    // (c) 2nd device restore via /api/razorpay-restore -> 2/2 (preserves exact original expiry)
+    const res2 = await restorePost({
+      request: new Request('https://nyayadevate.in/api/razorpay-restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paymentId,
+          contact: 'citizen@nyayadevate.in',
+          deviceId: device2
+        })
+      }),
+      env
+    });
+
+    expect(res2.status).toBe(200);
+    const data2 = (await res2.json()) as {
+      valid: boolean;
+      devicesUsed: number;
+      maxDevices: number;
+      expiresAt: number;
+      passToken: string;
+    };
+    expect(data2.valid).toBe(true);
+    expect(data2.devicesUsed).toBe(2);
+    expect(data2.maxDevices).toBe(2);
+    expect(data2.expiresAt).toBe(expectedExpiresAt);
+    expect(data2.passToken.startsWith('ND1.')).toBe(true);
+
+    const storedAfter2 = kv.store.get(`pro_devices:${paymentId}`);
+    expect(JSON.parse(storedAfter2!.value).devices).toEqual([device1, device2]);
+
+    // (d) 3rd device rejected with HTTP 403 DEVICE_LIMIT_REACHED and exact Kannada error
+    const res3 = await restorePost({
+      request: new Request('https://nyayadevate.in/api/razorpay-restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paymentId,
+          contact: '9845012345',
+          deviceId: device3
+        })
+      }),
+      env
+    });
+
+    expect(res3.status).toBe(403);
+    const data3 = (await res3.json()) as {
+      valid: boolean;
+      code: string;
+      error: string;
+      errorKn: string;
+      devicesUsed: number;
+      maxDevices: number;
+    };
+    expect(data3.valid).toBe(false);
+    expect(data3.code).toBe('DEVICE_LIMIT_REACHED');
+    expect(data3.error).toBe(DEVICE_LIMIT_REACHED_ERROR);
+    expect(data3.errorKn).toBe(DEVICE_LIMIT_REACHED_ERROR);
+    expect(data3.devicesUsed).toBe(2);
+    expect(data3.maxDevices).toBe(2);
+
+    // Existing Device 2 re-check still succeeds even when 2/2 full
+    const res2Again = await restorePost({
+      request: new Request('https://nyayadevate.in/api/razorpay-restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paymentId,
+          contact: '9845012345',
+          deviceId: device2
+        })
+      }),
+      env
+    });
+    expect(res2Again.status).toBe(200);
+    const data2Again = (await res2Again.json()) as { valid: boolean; devicesUsed: number };
+    expect(data2Again.valid).toBe(true);
+    expect(data2Again.devicesUsed).toBe(2);
   });
 
-  it('restores Pro Pass via /api/razorpay-restore Mode A (Magic Link / ND1 token) with zero Razorpay API calls', async () => {
-    const passSecret = 'restore_mode_a_secret';
+  it('(e) rejects old ?pro_pass= / passToken-only restore with HTTP 403 MAGIC_LINK_DISABLED', async () => {
+    const passSecret = 'restore_mode_a_disabled_secret';
     const issuedAt = Date.now() - 5 * 24 * 60 * 60 * 1000;
     const expiresAt = issuedAt + PRO_PASS_VALIDITY_MS;
     const token = await signProPassToken(
-      { paymentId: 'pay_ModeARestore01', issuedAt, expiresAt },
+      { paymentId: 'pay_OldMagicLink01', issuedAt, expiresAt },
       passSecret
     );
 
@@ -221,51 +376,108 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
       request: new Request('https://nyayadevate.in/api/razorpay-restore', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passToken: buildProPassMagicLink(token) })
+        body: JSON.stringify({
+          passToken: `https://nyayadevate.in/?pro_pass=${encodeURIComponent(token)}`
+        })
       }),
-      env: { PASS_SIGNING_SECRET: passSecret }
+      env: {
+        RAZORPAY_KEY_ID: 'rzp_live_test',
+        RAZORPAY_KEY_SECRET: 'rzp_secret',
+        PASS_SIGNING_SECRET: passSecret,
+        PRO_DEVICES_KV: createMockProDevicesKv()
+      }
     });
 
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(403);
     expect(mockFetch).not.toHaveBeenCalled();
-    const data = (await res.json()) as { valid: boolean; paymentId: string; expiresAt: number; passToken: string };
-    expect(data.valid).toBe(true);
-    expect(data.paymentId).toBe('pay_ModeARestore01');
-    expect(data.expiresAt).toBe(expiresAt);
-    expect(data.passToken).toBe(token);
+    const data = (await res.json()) as { valid: boolean; code: string; errorKn: string };
+    expect(data.valid).toBe(false);
+    expect(data.code).toBe('MAGIC_LINK_DISABLED');
+    expect(data.errorKn).toContain('Payment ID');
+  });
 
-    // Expired token returns 403 with polite Kannada expiry error
-    const expiredToken = await signProPassToken(
-      {
-        paymentId: 'pay_OldExpired01',
-        issuedAt: Date.now() - 400 * 24 * 60 * 60 * 1000,
-        expiresAt: Date.now() - 35 * 24 * 60 * 60 * 1000
-      },
-      passSecret
-    );
-    const expRes = await restorePost({
+  it('fails closed with HTTP 503 when PRO_DEVICES_KV is missing in production and rejects invalid deviceId with 400', async () => {
+    const keySecret = 'rzp_kv_missing_secret';
+    const orderId = 'order_NoKv01';
+    const paymentId = 'pay_NoKv01';
+    const signature = await computeRazorpayHexSignature(orderId, paymentId, keySecret);
+
+    // Missing KV on /api/razorpay-verify -> 503
+    const verifyNoKv = await verifyPost({
+      request: new Request('https://nyayadevate.in/api/razorpay-verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          razorpay_order_id: orderId,
+          razorpay_payment_id: paymentId,
+          razorpay_signature: signature,
+          deviceId: 'valid-device-1234'
+        })
+      }),
+      env: {
+        RAZORPAY_KEY_ID: 'rzp_live_test',
+        RAZORPAY_KEY_SECRET: keySecret
+      }
+    });
+    expect(verifyNoKv.status).toBe(503);
+    const verifyNoKvJson = (await verifyNoKv.json()) as { valid: boolean; code: string };
+    expect(verifyNoKvJson.valid).toBe(false);
+    expect(verifyNoKvJson.code).toBe('KV_NOT_CONFIGURED');
+
+    // Missing KV on /api/razorpay-restore -> 503
+    const restoreNoKv = await restorePost({
       request: new Request('https://nyayadevate.in/api/razorpay-restore', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ passToken: expiredToken })
+        body: JSON.stringify({
+          paymentId,
+          contact: '9876543210',
+          deviceId: 'valid-device-1234'
+        })
       }),
-      env: { PASS_SIGNING_SECRET: passSecret }
+      env: {
+        RAZORPAY_KEY_ID: 'rzp_live_test',
+        RAZORPAY_KEY_SECRET: keySecret
+      }
     });
-    expect(expRes.status).toBe(403);
-    const expJson = (await expRes.json()) as { valid: boolean; errorKn: string };
-    expect(expJson.valid).toBe(false);
-    expect(expJson.errorKn).toContain('1 ವರ್ಷದ ಅವಧಿ ಮುಗಿದಿದೆ');
+    expect(restoreNoKv.status).toBe(503);
+    const restoreNoKvJson = (await restoreNoKv.json()) as { valid: boolean; code: string };
+    expect(restoreNoKvJson.valid).toBe(false);
+    expect(restoreNoKvJson.code).toBe('KV_NOT_CONFIGURED');
+
+    // Short/missing deviceId -> 400 INVALID_DEVICE_ID
+    const shortDeviceRes = await restorePost({
+      request: new Request('https://nyayadevate.in/api/razorpay-restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          paymentId,
+          contact: '9876543210',
+          deviceId: 'short'
+        })
+      }),
+      env: {
+        RAZORPAY_KEY_ID: 'rzp_live_test',
+        RAZORPAY_KEY_SECRET: keySecret,
+        PRO_DEVICES_KV: createMockProDevicesKv()
+      }
+    });
+    expect(shortDeviceRes.status).toBe(400);
+    const shortDeviceJson = (await shortDeviceRes.json()) as { code: string };
+    expect(shortDeviceJson.code).toBe('INVALID_DEVICE_ID');
   });
 
-  it('restores Pro Pass via /api/razorpay-restore Mode B (Payment ID + Phone/Email) preserving original expiry and blocking mismatches', async () => {
-    const keySecret = 'rzp_mode_b_secret';
-    const paidAtSec = Math.floor((Date.now() - 100 * 24 * 60 * 60 * 1000) / 1000); // 100 days ago
-    const expectedExpiresAt = paidAtSec * 1000 + PRO_PASS_VALIDITY_MS;
+  it('blocks contact mismatches, uncaptured payments, and payments older than 365 days on /api/razorpay-restore', async () => {
+    const kv = createMockProDevicesKv();
+    const paidAtSec = Math.floor((Date.now() - 100 * 24 * 60 * 60 * 1000) / 1000);
+    const env = {
+      RAZORPAY_KEY_ID: 'rzp_live_modeb',
+      RAZORPAY_KEY_SECRET: 'rzp_mode_b_secret',
+      PRO_DEVICES_KV: kv
+    };
 
-    const env = { RAZORPAY_KEY_ID: 'rzp_live_modeb', RAZORPAY_KEY_SECRET: keySecret };
-
-    // 1. Valid captured payment + matching phone
-    globalThis.fetch = vi.fn().mockImplementation(async () =>
+    // 1. Mismatched phone number -> 403 CONTACT_MISMATCH
+    globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
           id: 'pay_ModeBValid01',
@@ -280,33 +492,15 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
       )
     ) as unknown as typeof fetch;
 
-    const okRes = await restorePost({
-      request: new Request('https://nyayadevate.in/api/razorpay-restore', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paymentId: 'pay_ModeBValid01', contact: '98765-43210' })
-      }),
-      env
-    });
-    expect(okRes.status).toBe(200);
-    const okData = (await okRes.json()) as {
-      valid: boolean;
-      paymentId: string;
-      issuedAt: number;
-      expiresAt: number;
-      passToken: string;
-    };
-    expect(okData.valid).toBe(true);
-    expect(okData.issuedAt).toBe(paidAtSec * 1000);
-    expect(okData.expiresAt).toBe(expectedExpiresAt); // Exact remaining validity, NEVER reset!
-    expect(okData.passToken.startsWith('ND1.')).toBe(true);
-
-    // 2. Mismatched phone number -> 403
     const mismatchRes = await restorePost({
       request: new Request('https://nyayadevate.in/api/razorpay-restore', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paymentId: 'pay_ModeBValid01', contact: '9000000000' })
+        body: JSON.stringify({
+          paymentId: 'pay_ModeBValid01',
+          contact: '9000000000',
+          deviceId: 'device-mismatch-001'
+        })
       }),
       env
     });
@@ -315,7 +509,7 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
     expect(mismatchData.code).toBe('CONTACT_MISMATCH');
     expect(mismatchData.errorKn).toContain('ಮೊಬೈಲ್ ನಂಬರ್');
 
-    // 3. Uncaptured payment -> 400
+    // 2. Uncaptured payment -> 400 PAYMENT_NOT_CAPTURED
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -334,7 +528,11 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
       request: new Request('https://nyayadevate.in/api/razorpay-restore', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paymentId: 'pay_Uncaptured01', contact: '9876543210' })
+        body: JSON.stringify({
+          paymentId: 'pay_Uncaptured01',
+          contact: '9876543210',
+          deviceId: 'device-uncaptured-001'
+        })
       }),
       env
     });
@@ -342,7 +540,7 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
     const failData = (await failRes.json()) as { code: string };
     expect(failData.code).toBe('PAYMENT_NOT_CAPTURED');
 
-    // 4. Payment older than 365 days -> 403 EXPIRED
+    // 3. Payment older than 365 days -> 403 EXPIRED
     const oldPaidSec = Math.floor((Date.now() - 370 * 24 * 60 * 60 * 1000) / 1000);
     globalThis.fetch = vi.fn().mockResolvedValue(
       new Response(
@@ -362,7 +560,11 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
       request: new Request('https://nyayadevate.in/api/razorpay-restore', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paymentId: 'pay_Expired370d', contact: '9876543210' })
+        body: JSON.stringify({
+          paymentId: 'pay_Expired370d',
+          contact: '9876543210',
+          deviceId: 'device-expired-001'
+        })
       }),
       env
     });
@@ -372,7 +574,28 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
     expect(expiredData.errorKn).toContain('1 ವರ್ಷದ ಅವಧಿ ಮುಗಿದಿದೆ');
   });
 
-  it('persists ND1 pass receipts, builds Magic Link / WhatsApp URLs, and handles startup ?pro_pass= restoration', async () => {
+  it('persists anonymous deviceId in localStorage and sends it automatically in verify and restore client calls', async () => {
+    const storageMap = new Map<string, string>();
+    Object.defineProperty(globalThis, 'localStorage', {
+      value: {
+        getItem: (k: string) => storageMap.get(k) ?? null,
+        setItem: (k: string, v: string) => {
+          storageMap.set(k, v);
+        },
+        removeItem: (k: string) => {
+          storageMap.delete(k);
+        }
+      },
+      configurable: true,
+      writable: true
+    });
+
+    const id1 = getOrCreateDeviceId();
+    const id2 = getOrCreateDeviceId();
+    expect(id1.length).toBeGreaterThanOrEqual(8);
+    expect(id2).toBe(id1);
+    expect(storageMap.get(DEVICE_ID_STORAGE_KEY)).toBe(id1);
+
     const issuedAt = Date.parse('2026-12-26T00:00:00Z');
     const expiresAt = issuedAt + PRO_PASS_VALIDITY_MS;
     const token = 'ND1.eyJwYXltZW50SWQiOiJwYXlfQ2xpZW50MDEifQ.mockhmacsig';
@@ -381,7 +604,9 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
       paymentId: 'pay_Client01',
       issuedAt,
       expiresAt,
-      passToken: token
+      passToken: token,
+      devicesUsed: 1,
+      maxDevices: 2
     });
     expect(hasVerifiedServerEntitlement(rec, issuedAt + 1000)).toBe(true);
     expect(hasVerifiedServerEntitlement(rec, expiresAt + 1000)).toBe(false);
@@ -389,36 +614,45 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
     const summary = getActiveProPassSummary(rec, issuedAt + 1000);
     expect(summary?.paymentId).toBe('pay_Client01');
     expect(summary?.validUntilDMY).toBe(formatValidityDateDMY(expiresAt));
+    expect(summary?.devicesUsed).toBe(1);
+    expect(summary?.maxDevices).toBe(2);
 
-    const waUrl = buildWhatsAppPassShareUrl(token, '26/12/2027', 'kn');
-    expect(waUrl.startsWith('https://wa.me/?text=')).toBe(true);
-    expect(decodeURIComponent(waUrl)).toContain('https://nyayadevate.in/?pro_pass=');
-
-    // Mocked startup Magic Link verification
-    globalThis.fetch = vi.fn().mockImplementation(async () =>
-      new Response(
+    const sentBodies: Array<Record<string, unknown>> = [];
+    globalThis.fetch = vi.fn().mockImplementation(async (_url: unknown, init?: RequestInit) => {
+      sentBodies.push(JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>);
+      return new Response(
         JSON.stringify({
           ok: true,
           valid: true,
-          paymentId: 'pay_MagicLink01',
+          paymentId: 'pay_Client01',
           issuedAt,
           expiresAt,
-          passToken: token
+          passToken: token,
+          devicesUsed: 1,
+          maxDevices: 2
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
-      )
-    ) as unknown as typeof fetch;
+      );
+    }) as unknown as typeof fetch;
 
-    const startupRes = await consumeStartupMagicLink(`?pro_pass=${encodeURIComponent(token)}`);
-    expect(startupRes.found).toBe(true);
-    expect(startupRes.ok).toBe(true);
-    expect(startupRes.receipt?.paymentId).toBe('pay_MagicLink01');
+    const verifyRes = await verifyRazorpayCheckout({
+      razorpay_order_id: 'order_Client01',
+      razorpay_payment_id: 'pay_Client01',
+      razorpay_signature: 'deadbeef'
+    });
+    expect(verifyRes.ok).toBe(true);
+    expect(verifyRes.devicesUsed).toBe(1);
+    expect(verifyRes.maxDevices).toBe(2);
+    expect(sentBodies[0].deviceId).toBe(id1);
 
-    const restoreTokenRes = await restoreProPassWithToken(token);
-    expect(restoreTokenRes.ok).toBe(true);
-
-    const restoreIdRes = await restoreProPassWithPaymentId('pay_MagicLink01', '9876543210');
-    expect(restoreIdRes.ok).toBe(true);
+    const restoreRes = await restoreProPassWithPaymentId('pay_Client01', '9876543210');
+    expect(restoreRes.ok).toBe(true);
+    expect(restoreRes.receipt?.devicesUsed).toBe(1);
+    expect(sentBodies[1]).toEqual({
+      paymentId: 'pay_Client01',
+      contact: '9876543210',
+      deviceId: id1
+    });
   });
 
   it('configures Razorpay Checkout UPI-first with Nyaya Devate branding and hides EMI/PayLater', () => {
@@ -439,22 +673,40 @@ describe('₹99 1-Year Pro Pass — UPI-First Checkout & Cross-Device Recognitio
     expect(opts.config?.display?.hide).toEqual([{ method: 'emi' }, { method: 'paylater' }]);
   });
 
-  it('enforces ultra-clean ₹99 ProPassView UI with zero pre-checkout Name/Email form and collapsed restore toggle', () => {
+  it('removes all shareable Magic Link / WhatsApp Pass Link UI and ?pro_pass= auto-unlock while displaying honest 2-device UI copy', () => {
     const proViewSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/ProPassView.tsx'), 'utf8');
     const checkoutSrc = fs.readFileSync(path.join(process.cwd(), 'src/components/RazorpayCheckoutBox.tsx'), 'utf8');
     const appSrc = fs.readFileSync(path.join(process.cwd(), 'src/App.tsx'), 'utf8');
 
-    expect(proViewSrc).toContain('ಒಮ್ಮೆ ಮಾತ್ರ • 1 ವರ್ಷದ Pro • ಎಲ್ಲಾ ಡಿವೈಸ್‌ಗಳಲ್ಲಿ ಬಳಸಿ • Auto-Debit ಇಲ್ಲ');
+    // Honest 2-device badge copy
+    expect(proViewSrc).toContain('ಗರಿಷ್ಠ 2 ಡಿವೈಸ್‌ಗಳಲ್ಲಿ ಬಳಸಿ (1 ಫೋನ್ + 1 ಕಂಪ್ಯೂಟರ್)');
+    expect(proViewSrc).not.toContain('ಎಲ್ಲಾ ಡಿವೈಸ್‌ಗಳಲ್ಲಿ ಬಳಸಿ');
     expect(proViewSrc).not.toContain('SubscriptionBillingPanel');
+
+    // Clean UPI-first checkout, Active Pro status card, and 2-field Restore form
     expect(checkoutSrc).toContain('ಪಾವತಿಸಿ — UPI / GPay / PhonePe');
     expect(checkoutSrc).toContain('ತೆರೆಯುತ್ತಿದೆ...');
+    expect(checkoutSrc).toContain('1 ವರ್ಷದ Pro ಪಾಸ್ ಸಕ್ರಿಯವಾಗಿದೆ ✓');
+    expect(checkoutSrc).toContain('📋 ಕಾಪಿ');
+    expect(checkoutSrc).toContain('ಸಕ್ರಿಯ ಡಿವೈಸ್‌ಗಳು:');
+    expect(checkoutSrc).toContain(
+      '💻 2ನೇ ಡಿವೈಸ್ (ಕಂಪ್ಯೂಟರ್ / ಬೇರೆ ಫೋನ್) ನಲ್ಲಿ ಬಳಸಲು: ನಿಮ್ಮ Payment ID ಮತ್ತು ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ ಬಳಸಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ (ಗರಿಷ್ಠ 2 ಡಿವೈಸ್).'
+    );
     expect(checkoutSrc).toContain('ಈಗಾಗಲೇ ಪಾವತಿಸಿದ್ದೀರಾ? ಬೇರೆ ಡಿವೈಸ್‌ನಲ್ಲಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ (Restore Pass)');
-    expect(checkoutSrc).toContain('💻 ಕಂಪ್ಯೂಟರ್ / ಬೇರೆ ಫೋನ್‌ನಲ್ಲಿ ಬಳಸಿ');
-    expect(checkoutSrc).toContain('📲 WhatsApp ನಲ್ಲಿ ಪಾಸ್ ಲಿಂಕ್ ಉಳಿಸಿ');
-    expect(checkoutSrc).toContain('🔗 ಲಿಂಕ್ ಕಾಪಿ ಮಾಡಿ');
+    expect(checkoutSrc).toContain('Payment ID (pay_...)');
+    expect(checkoutSrc).toContain('ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ / ಇಮೇಲ್');
+
+    // Shareable Magic Link / WhatsApp Pass Link completely removed
+    expect(checkoutSrc).not.toContain('WhatsApp ನಲ್ಲಿ ಪಾಸ್ ಲಿಂಕ್ ಉಳಿಸಿ');
+    expect(checkoutSrc).not.toContain('ಲಿಂಕ್ ಕಾಪಿ ಮಾಡಿ');
+    expect(checkoutSrc).not.toContain('1 ಟ್ಯಾಪ್‌ನಲ್ಲಿ');
+    expect(checkoutSrc).not.toContain('pro_pass');
+    expect(checkoutSrc).not.toContain('ಪಾಸ್ ಲಿಂಕ್ / ಕೋಡ್');
     expect(checkoutSrc).not.toContain('ನಿಮ್ಮ ಪೂರ್ಣ ಹೆಸರು');
     expect(checkoutSrc).not.toContain('ಇಮೇಲ್ ವಿಳಾಸ (ರಸೀದಿಗಾಗಿ)');
-    expect(appSrc).toContain('pro_pass');
-    expect(appSrc).toContain('✓ 1 ವರ್ಷದ Pro ಈ ಡಿವೈಸ್‌ನಲ್ಲೂ ಸಕ್ರಿಯಗೊಂಡಿದೆ!');
+
+    // Startup ?pro_pass= auto-unlock completely removed from App.tsx
+    expect(appSrc).not.toContain('pro_pass');
+    expect(appSrc).not.toContain('consumeStartupMagicLink');
   });
 });

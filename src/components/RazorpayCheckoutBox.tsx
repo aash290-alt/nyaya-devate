@@ -5,12 +5,8 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
-  Copy,
   KeyRound,
-  Laptop,
-  Link2,
   Loader2,
-  MessageCircle,
   Pause,
   ShieldCheck,
   Smartphone
@@ -19,13 +15,10 @@ import type { Lang } from '../i18n/config';
 import {
   requestRazorpayOrder,
   restoreProPassWithPaymentId,
-  restoreProPassWithToken,
   verifyRazorpayCheckout
 } from '../utils/proPassClient';
 import {
   ANNUAL_PLAN_INR,
-  buildProPassMagicLink,
-  buildWhatsAppPassShareUrl,
   getActiveProPassSummary,
   loadLocalSubscription,
   type SubscriptionReceipt
@@ -168,14 +161,11 @@ export function RazorpayCheckoutBox({
   const [justUnlocked, setJustUnlocked] = useState(false);
   const [autoReturnPaused, setAutoReturnPaused] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
 
-  // Collapsed cross-device restore panel state
+  // Collapsed cross-device restore panel state (strictly Payment ID + Mobile/Email only)
   const [restoreOpen, setRestoreOpen] = useState(false);
-  const [restoreTab, setRestoreTab] = useState<'payment' | 'link'>('payment');
   const [restorePaymentId, setRestorePaymentId] = useState('');
   const [restoreContact, setRestoreContact] = useState('');
-  const [restoreLinkInput, setRestoreLinkInput] = useState('');
   const [restoreBusy, setRestoreBusy] = useState(false);
   const [restoreError, setRestoreError] = useState<string | null>(null);
 
@@ -305,50 +295,14 @@ export function RazorpayCheckoutBox({
     }
   };
 
-  const handleRestoreLink = async (e: FormEvent) => {
-    e.preventDefault();
-    setRestoreError(null);
-    setRestoreBusy(true);
-    try {
-      const res = await restoreProPassWithToken(restoreLinkInput);
-      if (!res.ok || !res.receipt || !res.passToken) {
-        setRestoreError(
-          isKn
-            ? res.errorKn || 'ತಪ್ಪಾದ ಅಥವಾ ಅವಧಿ ಮುಗಿದ ಪಾಸ್ ಲಿಂಕ್.'
-            : res.errorEn || 'Invalid or expired pass link.'
-        );
-        return;
-      }
-      setActiveReceipt(res.receipt);
-      setJustUnlocked(true);
-      setAutoReturnPaused(false);
-      setRestoreOpen(false);
-      onVerifiedPass(res.receipt, res.passToken);
-    } finally {
-      setRestoreBusy(false);
-    }
-  };
-
   const handleCopyPaymentId = async () => {
-    if (!passSummary?.paymentId) return;
+    const idToCopy = passSummary?.paymentId || effectiveReceipt?.paymentRef || '';
+    if (!idToCopy) return;
     setAutoReturnPaused(true);
     try {
-      await navigator.clipboard.writeText(passSummary.paymentId);
+      await navigator.clipboard.writeText(idToCopy);
       setCopiedId(true);
       window.setTimeout(() => setCopiedId(false), 2000);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
-
-  const handleCopyMagicLink = async () => {
-    if (!passSummary?.passToken) return;
-    setAutoReturnPaused(true);
-    try {
-      const link = buildProPassMagicLink(passSummary.passToken);
-      await navigator.clipboard.writeText(link);
-      setCopiedLink(true);
-      window.setTimeout(() => setCopiedLink(false), 2200);
     } catch {
       // ignore clipboard errors
     }
@@ -358,10 +312,8 @@ export function RazorpayCheckoutBox({
   if (isActivePro) {
     const validUntilDMY = passSummary?.validUntilDMY || '';
     const paymentId = passSummary?.paymentId || effectiveReceipt?.paymentRef || '';
-    const passToken = passSummary?.passToken || '';
-    const whatsappShareUrl = passToken
-      ? buildWhatsAppPassShareUrl(passToken, validUntilDMY, lang)
-      : '';
+    const devicesUsed = passSummary?.devicesUsed ?? effectiveReceipt?.devicesUsed;
+    const maxDevices = passSummary?.maxDevices ?? effectiveReceipt?.maxDevices ?? 2;
 
     return (
       <div className="rounded-2xl bg-emerald-950/35 border border-emerald-400/40 p-4 space-y-3.5 min-w-0">
@@ -386,6 +338,19 @@ export function RazorpayCheckoutBox({
           </span>
         </div>
 
+        {typeof devicesUsed === 'number' && devicesUsed > 0 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-navy-950/80 border border-gold-500/35 text-gold-200 text-[11px] font-bold">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+              <span>
+                {isKn
+                  ? `ಸಕ್ರಿಯ ಡಿವೈಸ್‌ಗಳು: ${devicesUsed} / ${maxDevices}`
+                  : `Active Devices: ${devicesUsed} / ${maxDevices}`}
+              </span>
+            </span>
+          </div>
+        )}
+
         {paymentId && (
           <div className="flex items-center justify-between gap-2 rounded-xl bg-navy-950/80 border border-ivory/15 px-3 py-2 min-w-0">
             <div className="min-w-0">
@@ -397,63 +362,25 @@ export function RazorpayCheckoutBox({
               onClick={handleCopyPaymentId}
               className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-navy-900 border border-gold-500/35 text-gold-200 text-xs font-semibold hover:border-gold-400 transition"
             >
-              {copiedId ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-              {copiedId ? (isKn ? 'ಕಾಪಿ ✓' : 'Copied') : isKn ? 'ಕಾಪಿ' : 'Copy'}
+              {copiedId ? (
+                <>
+                  <Check className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>{isKn ? 'ಕಾಪಿ ✓' : 'Copied ✓'}</span>
+                </>
+              ) : (
+                <span>{isKn ? '📋 ಕಾಪಿ' : '📋 Copy'}</span>
+              )}
             </button>
           </div>
         )}
 
-        {passToken && (
-          <div className="rounded-xl bg-navy-900/90 border border-gold-500/30 p-3.5 space-y-2.5 min-w-0">
-            <div className="flex items-center gap-2 text-xs font-bold text-gold-300">
-              <Laptop className="w-4 h-4 shrink-0" />
-              <span>
-                {isKn
-                  ? '💻 ಕಂಪ್ಯೂಟರ್ / ಬೇರೆ ಫೋನ್‌ನಲ್ಲಿ ಬಳಸಿ'
-                  : '💻 Use on Computer / Another Phone'}
-              </span>
-            </div>
-            <p className="text-[11.5px] text-slateMuted leading-relaxed">
-              {isKn
-                ? 'ಈ ವೈಯಕ್ತಿಕ ಲಿಂಕ್ ಅನ್ನು ನಿಮ್ಮ WhatsApp ನಲ್ಲಿ ಉಳಿಸಿ — ಕಂಪ್ಯೂಟರ್ ಅಥವಾ ಹೊಸ ಫೋನ್‌ನಲ್ಲಿ 1 ಟ್ಯಾಪ್‌ನಲ್ಲಿ Pro ಅನ್‌ಲಾಕ್ ಆಗುತ್ತದೆ.'
-                : 'Save this personal Magic Link on WhatsApp — 1 tap unlocks Pro on your laptop or any new phone.'}
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <a
-                href={whatsappShareUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => setAutoReturnPaused(true)}
-                className="min-h-[42px] px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 text-center hover:bg-emerald-500/30 transition"
-              >
-                <MessageCircle className="w-4 h-4 shrink-0" />
-                <span>
-                  {isKn ? '📲 WhatsApp ನಲ್ಲಿ ಪಾಸ್ ಲಿಂಕ್ ಉಳಿಸಿ' : '📲 Save Pass Link on WhatsApp'}
-                </span>
-              </a>
-              <button
-                type="button"
-                onClick={handleCopyMagicLink}
-                className="min-h-[42px] px-3 py-2 rounded-xl bg-gold-500/15 border border-gold-400/45 text-gold-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-gold-500/25 transition"
-              >
-                {copiedLink ? (
-                  <Check className="w-4 h-4 shrink-0 text-emerald-300" />
-                ) : (
-                  <Link2 className="w-4 h-4 shrink-0" />
-                )}
-                <span>
-                  {copiedLink
-                    ? isKn
-                      ? 'ಲಿಂಕ್ ಕಾಪಿ ಆಯಿತು ✓'
-                      : 'Magic Link Copied ✓'
-                    : isKn
-                      ? '🔗 ಲಿಂಕ್ ಕಾಪಿ ಮಾಡಿ'
-                      : '🔗 Copy Pass Link'}
-                </span>
-              </button>
-            </div>
-          </div>
-        )}
+        <div className="rounded-xl bg-navy-900/90 border border-gold-500/30 px-3.5 py-2.5 min-w-0">
+          <p className="text-[11.5px] text-ivory/90 leading-relaxed">
+            {isKn
+              ? '💻 2ನೇ ಡಿವೈಸ್ (ಕಂಪ್ಯೂಟರ್ / ಬೇರೆ ಫೋನ್) ನಲ್ಲಿ ಬಳಸಲು: ನಿಮ್ಮ Payment ID ಮತ್ತು ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ ಬಳಸಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ (ಗರಿಷ್ಠ 2 ಡಿವೈಸ್).'
+              : '💻 To use on a 2nd device (computer / another phone): Unlock with your Payment ID and the mobile number used during payment (max 2 devices).'}
+          </p>
+        </div>
 
         {onAutoReturn && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
@@ -465,8 +392,8 @@ export function RazorpayCheckoutBox({
               >
                 <Pause className="w-3.5 h-3.5" />
                 {isKn
-                  ? 'ಪಾಸ್ ಲಿಂಕ್ ಕಾಪಿ ಮಾಡಲು ನಿಲ್ಲಿಸಿ'
-                  : 'Pause auto-return to copy link'}
+                  ? 'Payment ID ಕಾಪಿ ಮಾಡಲು ನಿಲ್ಲಿಸಿ'
+                  : 'Pause auto-return to copy Payment ID'}
               </button>
             ) : (
               <span className="text-[11px] text-slateMuted">
@@ -531,7 +458,7 @@ export function RazorpayCheckoutBox({
         </span>
       </div>
 
-      {/* Quiet Expandable Cross-Device Restore Toggle */}
+      {/* Quiet Expandable Cross-Device Restore Toggle (Strictly Payment ID + Mobile/Email) */}
       {showInlineRestore && (
         <div className="pt-1 border-t border-ivory/10">
           <button
@@ -557,144 +484,64 @@ export function RazorpayCheckoutBox({
 
           {restoreOpen && (
             <div className="mt-2 rounded-2xl bg-navy-950/75 border border-gold-500/25 p-3.5 space-y-3 min-w-0 max-w-full overflow-x-hidden">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <button
-                  type="button"
-                  aria-pressed={restoreTab === 'payment'}
-                  onClick={() => {
-                    setRestoreTab('payment');
-                    setRestoreError(null);
-                  }}
-                  className={`flex-1 min-w-0 py-2 px-2.5 rounded-lg text-[11.5px] font-bold border transition ${
-                    restoreTab === 'payment'
-                      ? 'bg-gold-500/20 border-gold-400/50 text-gold-200'
-                      : 'bg-navy-900 border-ivory/15 text-slateMuted hover:text-ivory'
-                  }`}
-                >
-                  {isKn ? 'Payment ID + ಫೋನ್' : 'Payment ID + Phone'}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={restoreTab === 'link'}
-                  onClick={() => {
-                    setRestoreTab('link');
-                    setRestoreError(null);
-                  }}
-                  className={`flex-1 min-w-0 py-2 px-2.5 rounded-lg text-[11.5px] font-bold border transition ${
-                    restoreTab === 'link'
-                      ? 'bg-gold-500/20 border-gold-400/50 text-gold-200'
-                      : 'bg-navy-900 border-ivory/15 text-slateMuted hover:text-ivory'
-                  }`}
-                >
-                  {isKn ? 'ಪಾಸ್ ಲಿಂಕ್ / ಕೋಡ್' : 'Pass Link / Code'}
-                </button>
-              </div>
-
-              {restoreTab === 'payment' ? (
-                <form onSubmit={handleRestorePayment} className="space-y-2.5">
-                  <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-gold-300">
-                      {isKn ? 'Payment ID (pay_...)' : 'Payment ID (pay_...)'}
-                    </span>
-                    <input
-                      type="text"
-                      className={INPUT_CLS}
-                      placeholder="pay_P1234567890"
-                      value={restorePaymentId}
-                      onChange={(e) => setRestorePaymentId(e.target.value)}
-                      disabled={restoreBusy}
-                      autoComplete="off"
-                    />
-                  </label>
-                  <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-gold-300">
-                      {isKn
-                        ? 'ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ / ಇಮೇಲ್'
-                        : 'Mobile Number or Email Used for Payment'}
-                    </span>
-                    <input
-                      type="text"
-                      className={INPUT_CLS}
-                      placeholder={isKn ? '9876543210 ಅಥವಾ name@email.com' : '9876543210 or name@email.com'}
-                      value={restoreContact}
-                      onChange={(e) => setRestoreContact(e.target.value)}
-                      disabled={restoreBusy}
-                    />
-                  </label>
-
-                  {restoreError && (
-                    <p
-                      role="alert"
-                      className="text-xs text-rose-300 bg-rose-950/40 border border-rose-500/40 rounded-xl px-3 py-2 leading-relaxed"
-                    >
-                      {restoreError}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
+              <form onSubmit={handleRestorePayment} className="space-y-2.5">
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-semibold text-gold-300">
+                    {isKn ? 'Payment ID (pay_...)' : 'Payment ID (pay_...)'}
+                  </span>
+                  <input
+                    type="text"
+                    className={INPUT_CLS}
+                    placeholder="pay_P1234567890"
+                    value={restorePaymentId}
+                    onChange={(e) => setRestorePaymentId(e.target.value)}
                     disabled={restoreBusy}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-emerald-500/30 transition disabled:opacity-60"
-                  >
-                    {restoreBusy ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>{isKn ? 'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...' : 'Verifying...'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <KeyRound className="w-3.5 h-3.5" />
-                        <span>{isKn ? 'Pro ಪಾಸ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ' : 'Unlock Pro Pass'}</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              ) : (
-                <form onSubmit={handleRestoreLink} className="space-y-2.5">
-                  <label className="block space-y-1">
-                    <span className="text-[11.5px] font-semibold text-gold-300">
-                      {isKn
-                        ? 'ಪಾಸ್ ಲಿಂಕ್ ಅಥವಾ ಕೋಡ್ ಪೇಸ್ಟ್ ಮಾಡಿ'
-                        : 'Paste Pass Link or Code'}
-                    </span>
-                    <textarea
-                      rows={2}
-                      className={`${INPUT_CLS} font-mono text-xs`}
-                      placeholder="https://nyayadevate.in/?pro_pass=ND1..."
-                      value={restoreLinkInput}
-                      onChange={(e) => setRestoreLinkInput(e.target.value)}
-                      disabled={restoreBusy}
-                    />
-                  </label>
-
-                  {restoreError && (
-                    <p
-                      role="alert"
-                      className="text-xs text-rose-300 bg-rose-950/40 border border-rose-500/40 rounded-xl px-3 py-2 leading-relaxed"
-                    >
-                      {restoreError}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="block space-y-1">
+                  <span className="text-[11.5px] font-semibold text-gold-300">
+                    {isKn
+                      ? 'ಪಾವತಿಸಿದ ಮೊಬೈಲ್ ನಂಬರ್ / ಇಮೇಲ್'
+                      : 'Mobile Number or Email Used for Payment'}
+                  </span>
+                  <input
+                    type="text"
+                    className={INPUT_CLS}
+                    placeholder={isKn ? '9876543210 ಅಥವಾ name@email.com' : '9876543210 or name@email.com'}
+                    value={restoreContact}
+                    onChange={(e) => setRestoreContact(e.target.value)}
                     disabled={restoreBusy}
-                    className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-emerald-500/30 transition disabled:opacity-60"
+                  />
+                </label>
+
+                {restoreError && (
+                  <p
+                    role="alert"
+                    className="text-xs text-rose-300 bg-rose-950/40 border border-rose-500/40 rounded-xl px-3 py-2 leading-relaxed"
                   >
-                    {restoreBusy ? (
-                      <>
-                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                        <span>{isKn ? 'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...' : 'Verifying...'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <KeyRound className="w-3.5 h-3.5" />
-                        <span>{isKn ? 'ಲಿಂಕ್ ಮೂಲಕ ಅನ್‌ಲಾಕ್ ಮಾಡಿ' : 'Unlock with Pass Link'}</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
+                    {restoreError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={restoreBusy}
+                  className="w-full min-h-[44px] px-4 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 hover:bg-emerald-500/30 transition disabled:opacity-60"
+                >
+                  {restoreBusy ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>{isKn ? 'ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...' : 'Verifying...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <KeyRound className="w-3.5 h-3.5" />
+                      <span>{isKn ? 'Pro ಪಾಸ್ ಅನ್‌ಲಾಕ್ ಮಾಡಿ' : 'Unlock Pro Pass'}</span>
+                    </>
+                  )}
+                </button>
+              </form>
             </div>
           )}
         </div>
