@@ -19,7 +19,7 @@ describe('UI Refinement Stage D — WizardsHub Mobile Sticky Export Bar & Tools/
     expect(wh).toContain('role="tablist"');
     expect(wh).toContain('sticky bottom-[70px] z-30');
     expect(wh).toContain('onClick={handleDocxDownload}');
-    expect(wh).toContain('onClick={() => window.print()}');
+    expect(wh).toContain('onClick={handlePdfDownload}');
     expect(wh).toContain('min-h-[44px]');
   });
 

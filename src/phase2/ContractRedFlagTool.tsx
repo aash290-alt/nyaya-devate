@@ -283,7 +283,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
               {result.verdict !== 'empty' && (
                 <button
                   type="button"
-                  onClick={handleCopyReport}
+                  onClick={() => (hasProPass ? void handleCopyReport() : requestProPassView())}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-[11px] font-bold text-gold-200 transition"
                 >
                   {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
@@ -323,7 +323,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
               </div>
             )}
 
-            <div className="space-y-1.5">
+            {hasProPass && <div className="space-y-1.5">
               <div className="text-[11.5px] font-bold text-emerald-300">
                 {isKn ? 'ಸಹಿ ಮಾಡುವ ಮುನ್ನ ಮಾತುಕತೆ ಸಲಹೆಗಳು:' : 'Pre-Signing Negotiation Steps:'}
               </div>
@@ -335,7 +335,7 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                   </li>
                 ))}
               </ul>
-            </div>
+            </div>}
           </div>
 
           <p className="text-[10.5px] text-slateMuted border-t border-gold-500/15 pt-2.5 leading-snug">
@@ -353,16 +353,22 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
             <h4 className="flex items-center gap-2 text-xs sm:text-sm font-bold text-rose-300">
               <AlertTriangle className="w-4 h-4 shrink-0" />
               {isKn
-                ? `ಪತ್ತೆಯಾದ ಅಪಾಯಕಾರಿ ಷರತ್ತುಗಳು & ಪರ್ಯಾಯ ಸಲಹೆ (${result.flags.length})`
-                : `Flagged Clauses & Safer Counter-Wording (${result.flags.length})`}
+                ? hasProPass
+                  ? `ಪತ್ತೆಯಾದ ಅಪಾಯಕಾರಿ ಷರತ್ತುಗಳು & ಪರ್ಯಾಯ ಸಲಹೆ (${result.flags.length})`
+                  : 'ಮುಖ್ಯ ಅಪಾಯದ ಕಂಡುಬಂದ ಅಂಶಗಳು'
+                : hasProPass
+                  ? `Flagged Clauses & Safer Counter-Wording (${result.flags.length})`
+                  : 'Key Risk Findings'}
             </h4>
-            <span className="text-[11px] text-slateMuted">
-              {isKn ? 'ಕಾನೂನು ಉಲ್ಲೇಖ ಸಹಿತ' : 'With statutory references'}
-            </span>
+            {hasProPass && (
+              <span className="text-[11px] text-slateMuted">
+                {isKn ? 'ಕಾನೂನು ಉಲ್ಲೇಖ ಸಹಿತ' : 'With statutory references'}
+              </span>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {result.flags.map((flag) => (
+            {result.flags.slice(0, hasProPass ? result.flags.length : 2).map((flag) => (
               <div
                 key={flag.id}
                 className={`p-3.5 rounded-xl border space-y-2 flex flex-col justify-between ${
@@ -388,7 +394,9 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                           ? 'ಎಚ್ಚರಿಕೆ'
                           : 'CAUTION'}
                     </span>
-                    <span className="text-gold-300 font-semibold truncate">{flag.citation}</span>
+                    {hasProPass && (
+                      <span className="text-gold-300 font-semibold truncate">{flag.citation}</span>
+                    )}
                   </div>
                   <div className="text-xs font-bold text-ivory leading-snug">
                     {isKn ? flag.titleKn : flag.titleEn}
@@ -398,12 +406,34 @@ export function ContractRedFlagTool({ lang }: { lang: Lang }) {
                   </p>
                 </div>
 
-                <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 leading-snug">
-                  {isKn ? flag.saferClauseKn : flag.saferClauseEn}
-                </div>
+                {hasProPass && (
+                  <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[11px] text-emerald-200 leading-snug">
+                    {isKn ? flag.saferClauseKn : flag.saferClauseEn}
+                  </div>
+                )}
               </div>
             ))}
           </div>
+          {!hasProPass && (
+            <section className="rounded-2xl border-2 border-amber-500 bg-white p-4 text-slate-950 shadow-xl space-y-3 min-w-0">
+              <div aria-hidden="true" className="space-y-2 opacity-40">
+                <div className="h-2.5 w-11/12 rounded bg-slate-400" />
+                <div className="h-2.5 w-4/5 rounded bg-slate-400" />
+              </div>
+              <p className="font-extrabold text-sm leading-snug break-words">
+                {isKn
+                  ? '🔒 ಉಳಿದ ವಿವರವಾದ ಷರತ್ತುಗಳು, ಕಾನೂನು ಉಲ್ಲೇಖಗಳು, ಸುರಕ್ಷಿತ ಪ್ರತಿಕ್ರಿಯೆ ಕರಡು ಅಂಶಗಳು ಮತ್ತು ಪೂರ್ಣ PDF ವರದಿ Pro ನಲ್ಲಿ ಲಭ್ಯ.'
+                  : '🔒 Remaining clause details, legal citations, safer response wording and the full PDF report are included with Pro.'}
+              </p>
+              <button
+                type="button"
+                onClick={requestProPassView}
+                className="min-h-[44px] w-full rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-amber-300"
+              >
+                {isKn ? '₹99 Pro ಅನ್‌ಲಾಕ್ ಮಾಡಿ' : 'Unlock ₹99 Pro'}
+              </button>
+            </section>
+          )}
         </div>
       )}
 

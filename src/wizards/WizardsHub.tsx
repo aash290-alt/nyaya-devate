@@ -6,7 +6,8 @@ import {
   FileDown,
   AlertTriangle,
   CheckCircle2,
-  ExternalLink,
+  Check,
+  Copy,
   PenLine,
   Eye,
 } from 'lucide-react';
@@ -43,10 +44,13 @@ import {
 import { Phase4cWizardForms } from './Phase4cWizardForms';
 import { WEEK2_WIZARDS, buildMoneyRecoveryNoticeDoc, buildPauthiKhataDoc } from './week2Templates';
 import { Week2WizardForms } from './Week2WizardForms';
-import { buildPrintPageCss, DOCUMENT_LAYOUT_SPECS, FREE_SAMPLE_NOTICE, inferDefaultLayout, type DocumentLayoutMode, downloadDocumentAsDocx } from './docxExporter';
+import { buildPrintPageCss, DOCUMENT_LAYOUT_SPECS, inferDefaultLayout, type DocumentLayoutMode, downloadDocumentAsDocx } from './docxExporter';
 import { FullScreenSpokeView } from '../components/FullScreenSpokeView';
 import { ProUpgradeButton } from '../components/ProUpgradeButton';
 import { useProPassEntitlement } from '../hooks/useProPassEntitlement';
+import { requestProPassView } from '../navigationHistory';
+import { createFreeDraftPreview } from './freeDraftPreview';
+import { DraftPreviewBody } from './DraftPreviewBody';
 
 interface WizardsHubProps {
   lang: Lang;
@@ -74,6 +78,8 @@ export function WizardsHub({
   children
 }: WizardsHubProps) {
   const [exporting, setExporting] = useState(false);
+  const [copiedDraft, setCopiedDraft] = useState(false);
+  const [copyError, setCopyError] = useState(false);
   const hasProPass = useProPassEntitlement();
   const [layoutMode, setLayoutMode] = useState<DocumentLayoutMode>('standard');
   const [mobilePane, setMobilePane] = useState<'form' | 'preview'>('form');
@@ -327,12 +333,49 @@ export function WizardsHub({
                         ? buildPauthiKhataDoc(pauthiKhata, lang)
                         : buildSpecialPoaDoc(poa, lang);
 
+  const previewDocument = hasProPass ? generated : createFreeDraftPreview(generated);
+
   async function handleDocxDownload() {
+    if (!hasProPass) {
+      requestProPassView();
+      return;
+    }
     setExporting(true);
     try {
-      await downloadDocumentAsDocx(generated, layoutMode, { freeSample: !hasProPass });
+      await downloadDocumentAsDocx(generated, layoutMode);
     } finally {
       setExporting(false);
+    }
+  }
+
+  function handlePdfDownload() {
+    if (!hasProPass) {
+      requestProPassView();
+      return;
+    }
+    window.print();
+  }
+
+  async function handleCopyDraft() {
+    if (!hasProPass) {
+      requestProPassView();
+      return;
+    }
+    const draftText = [
+      generated.title,
+      generated.subtitle,
+      ...generated.sections.flatMap((section) => [
+        section.heading,
+        ...section.paragraphs
+      ]),
+      generated.statutoryBasis
+    ].filter(Boolean).join('\n\n');
+    try {
+      await navigator.clipboard.writeText(draftText);
+      setCopiedDraft(true);
+      window.setTimeout(() => setCopiedDraft(false), 1800);
+    } catch {
+      setCopyError(true);
     }
   }
 
@@ -853,25 +896,27 @@ export function WizardsHub({
             mobilePane === 'preview' ? 'block' : 'hidden lg:block'
           } lg:col-span-7 lg:sticky lg:top-20 lg:pr-1 space-y-4`}
         >
-          {generated.linterWarnings.length > 0 ? (
-            <div className="rounded-xl bg-amber-950/45 border border-amber-500/45 p-4 space-y-1.5 text-xs text-amber-100">
-              <div className="font-bold text-amber-300 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4 shrink-0" />
-                {lang === 'kn' ? 'ಡೌನ್‌ಲೋಡ್ ಮುನ್ನ ಪರಿಶೀಲಿಸಿ (Completeness Linter):' : 'Completeness Linter Warnings:'}
+          {hasProPass && (
+            generated.linterWarnings.length > 0 ? (
+              <div className="rounded-xl bg-amber-950/45 border border-amber-500/45 p-4 space-y-1.5 text-xs text-amber-100">
+                <div className="font-bold text-amber-300 flex items-center gap-1.5">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  {lang === 'kn' ? 'ಡೌನ್‌ಲೋಡ್ ಮುನ್ನ ಪರಿಶೀಲಿಸಿ (Completeness Linter):' : 'Completeness Linter Warnings:'}
+                </div>
+                <ul className="list-disc pl-5 space-y-0.5">
+                  {generated.linterWarnings.map((w) => (
+                    <li key={w}>{w}</li>
+                  ))}
+                </ul>
               </div>
-              <ul className="list-disc pl-5 space-y-0.5">
-                {generated.linterWarnings.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <div className="rounded-xl bg-emerald-950/45 border border-emerald-500/45 px-4 py-2.5 text-xs text-emerald-200 flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-              {lang === 'kn'
-                ? 'ಎಲ್ಲಾ ಮುಖ್ಯ ಕ್ಷೇತ್ರಗಳು ಭರ್ತಿಯಾಗಿವೆ — PDF ಅಥವಾ DOCX ಡೌನ್‌ಲೋಡ್‌ಗೆ ಸಿದ್ಧವಾಗಿದೆ!'
-                : 'All core fields completed — ready for PDF or DOCX export!'}
-            </div>
+            ) : (
+              <div className="rounded-xl bg-emerald-950/45 border border-emerald-500/45 px-4 py-2.5 text-xs text-emerald-200 flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                {lang === 'kn'
+                  ? 'ಎಲ್ಲಾ ಮುಖ್ಯ ಕ್ಷೇತ್ರಗಳು ಭರ್ತಿಯಾಗಿವೆ — PDF ಅಥವಾ DOCX ಡೌನ್‌ಲೋಡ್‌ಗೆ ಸಿದ್ಧವಾಗಿದೆ!'
+                  : 'All core fields completed — ready for PDF or DOCX export!'}
+              </div>
+            )
           )}
 
           <style>{buildPrintPageCss(layoutMode)}</style>
@@ -916,7 +961,7 @@ export function WizardsHub({
           <div className="no-print flex flex-col sm:flex-row sm:flex-wrap gap-2.5">
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={handlePdfDownload}
               className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-[13px] sm:text-xs tactile-press"
             >
               <Printer className="w-4 h-4 shrink-0" />
@@ -925,8 +970,8 @@ export function WizardsHub({
                   ? 'ಕೋರ್ಟ್-ಸಿದ್ಧ PDF / ಪ್ರಿಂಟ್'
                   : 'Court-Ready PDF / Print'
                 : lang === 'kn'
-                  ? 'ಮಾದರಿ PDF / ಪ್ರಿಂಟ್'
-                  : 'Free Sample PDF / Print'}
+                  ? 'PDF ಡೌನ್‌ಲೋಡ್ — ₹99 Pro'
+                  : 'Download PDF — ₹99 Pro'}
             </button>
             <button
               type="button"
@@ -939,14 +984,32 @@ export function WizardsHub({
                 ? lang === 'kn'
                   ? 'DOCX ಸಿದ್ಧವಾಗುತ್ತಿದೆ...'
                   : 'Generating DOCX...'
-                : lang === 'kn'
-                ? hasProPass
-                  ? 'Word (.docx) ಡೌನ್‌ಲೋಡ್'
-                  : 'ಮಾದರಿ Word (.docx) ಡೌನ್‌ಲೋಡ್'
                 : hasProPass
-                  ? 'Download Editable (.docx)'
-                  : 'Download Free Sample (.docx)'}
+                  ? lang === 'kn'
+                    ? 'Word (.docx) ಡೌನ್‌ಲೋಡ್'
+                    : 'Download Editable (.docx)'
+                  : lang === 'kn'
+                    ? 'DOCX ಡೌನ್‌ಲೋಡ್ — ₹99 Pro'
+                    : 'Download DOCX — ₹99 Pro'}
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCopyError(false);
+                void handleCopyDraft();
+              }}
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-navy-950 border border-gold-500/35 text-gold-200 font-bold text-[13px] sm:text-xs tactile-press"
+            >
+              {copiedDraft ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              {copiedDraft
+                ? lang === 'kn' ? 'ಕರಡು ಕಾಪಿ ಆಯಿತು' : 'Draft Copied'
+                : lang === 'kn' ? 'ಪೂರ್ಣ ಕರಡು ಕಾಪಿ' : 'Copy Full Draft'}
+            </button>
+            {copyError && (
+              <span role="status" className="self-center text-xs font-semibold text-rose-300">
+                {lang === 'kn' ? 'ಕರಡು ಕಾಪಿ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not copy the draft.'}
+              </span>
+            )}
             <div className="hidden lg:block">
               <ProUpgradeButton lang={lang} />
             </div>
@@ -956,11 +1019,6 @@ export function WizardsHub({
               layoutMode === 'court' ? 'sm:pl-12 border-l-4 border-l-gold-500/70' : ''
             }`}
           >
-            {!hasProPass && (
-              <div className="print-sample-banner">
-                {FREE_SAMPLE_NOTICE}
-              </div>
-            )}
             {layoutMode === 'estamp' && (
               <div className="no-print h-28 sm:h-36 rounded-xl border-2 border-dashed border-amber-500/70 bg-amber-50/90 flex flex-col items-center justify-center text-center px-4">
                 <span className="text-xs font-bold text-amber-900">
@@ -975,50 +1033,48 @@ export function WizardsHub({
                 </span>
               </div>
             )}
-            <div className="border-b-2 border-slate-800 pb-3 text-center">
-              <h3 className="text-base sm:text-lg font-bold text-slate-950">{generated.title}</h3>
-              <p className="text-xs text-slate-600 mt-0.5">{generated.subtitle}</p>
-            </div>
-            {generated.sections.map((sec) => (
-              <div key={sec.heading} className="space-y-1">
-                <h4 className="font-bold text-slate-900">{sec.heading}</h4>
-                {sec.paragraphs.map((p, i) => (
-                  <p key={`${sec.heading}-${i}`} className={`whitespace-pre-line text-slate-800 print-para ${layoutMode === "standard" ? "" : "text-justify"}`}>
-                    {p}
-                  </p>
-                ))}
-              </div>
-            ))}
-            <div className="border-t border-slate-300 pt-3 text-[11px] text-slate-600 flex flex-wrap justify-between gap-2">
-              <span>{generated.statutoryBasis}</span>
-              <a
-                href={generated.officialUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1 text-blue-700 hover:underline font-medium"
-              >
-                {lang === 'kn' ? 'ಅಧಿಕೃತ ಪೋರ್ಟಲ್' : 'Official Portal'} <ExternalLink className="w-3 h-3" />
-              </a>
-            </div>
+            <DraftPreviewBody document={previewDocument} lang={lang} layoutMode={layoutMode} />
           </div>
 
-          <div className="surface-panel p-4 space-y-2 text-xs">
+          {!hasProPass && (
+            <section className="rounded-2xl border-2 border-amber-500 bg-white p-4 sm:p-5 text-slate-950 shadow-xl space-y-3 min-w-0 max-w-full">
+              <div aria-hidden="true" className="space-y-2 opacity-40">
+                <div className="h-2.5 w-11/12 rounded bg-slate-400" />
+                <div className="h-2.5 w-4/5 rounded bg-slate-400" />
+                <div className="h-2.5 w-9/12 rounded bg-slate-400" />
+              </div>
+              <p className="font-extrabold text-sm sm:text-base leading-snug break-words">
+                {lang === 'kn'
+                  ? '🔒 ಪೂರ್ಣ ಕಾನೂನು ಕರಡು (Prayer, ಸೆಕ್ಷನ್‌ಗಳು & ಸಹಿ ಭಾಗ) + PDF / DOCX ಡೌನ್‌ಲೋಡ್ — ₹99 / 1 ವರ್ಷದ Pro ಪಾಸ್‌ನಲ್ಲಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ'
+                  : '🔒 Full legal draft (Prayer, sections & signature) + PDF / DOCX download — unlock with the ₹99 / 1-Year Pro Pass'}
+              </p>
+              <button
+                type="button"
+                onClick={requestProPassView}
+                className="min-h-[44px] w-full rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-amber-300"
+              >
+                {lang === 'kn' ? '₹99 Pro ಅನ್‌ಲಾಕ್ ಮಾಡಿ' : 'Unlock ₹99 Pro'}
+              </button>
+            </section>
+          )}
+
+          {hasProPass && <div className="surface-panel p-4 space-y-2 text-xs">
             <h4 className="font-bold text-gold-300">
               {lang === 'kn' ? 'ಸಲ್ಲಿಕೆ ಪೂರ್ವ ಚೆಕ್‌ಲಿಸ್ಟ್ (Pre-Filing Checklist):' : 'Pre-Filing Checklist:'}
             </h4>
             <ul className="list-disc pl-5 space-y-1 text-ivory/85">
-              {generated.checklist.map((c) => (
+              {previewDocument.checklist.map((c) => (
                 <li key={c}>{c}</li>
               ))}
             </ul>
-          </div>
+          </div>}
         </div>
       </div>
 
       {/* Mobile Sticky Export & Form/Preview Bar (sits cleanly above MobileBottomNav) */}
       <div
         aria-label={lang === 'kn' ? 'ತ್ವರಿತ ದಾಖಲೆ ಡೌನ್‌ಲೋಡ್ ಬಾರ್' : 'Quick document export bar'}
-        className="no-print lg:hidden sticky bottom-[70px] z-30 rounded-2xl bg-navy-900/95 backdrop-blur-xl border border-gold-500/40 shadow-2xl p-2 grid grid-cols-3 gap-1.5 min-w-0"
+        className="no-print lg:hidden sticky bottom-[70px] z-30 rounded-2xl bg-navy-900/95 backdrop-blur-xl border border-gold-500/40 shadow-2xl p-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5 min-w-0"
       >
         <button
           type="button"
@@ -1051,14 +1107,14 @@ export function WizardsHub({
               : hasProPass
                 ? '.docx'
                 : lang === 'kn'
-                  ? 'ಮಾದರಿ .docx'
-                  : 'Sample .docx'}
+                  ? '₹99 DOCX'
+                  : '₹99 DOCX'}
           </span>
         </button>
 
         <button
           type="button"
-          onClick={() => window.print()}
+          onClick={handlePdfDownload}
           className="min-h-[44px] px-2 py-2 rounded-xl bg-gold-500 text-navy-950 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 tactile-press truncate"
         >
           <Printer className="w-3.5 h-3.5 shrink-0" />
@@ -1068,12 +1124,23 @@ export function WizardsHub({
                 ? 'PDF ಪ್ರಿಂಟ್'
                 : 'Print PDF'
               : lang === 'kn'
-                ? 'PDF ಮಾದರಿ'
-                : 'Sample PDF'}
+                ? '₹99 PDF'
+                : '₹99 PDF'}
           </span>
         </button>
+        <button
+          type="button"
+          onClick={() => {
+            setCopyError(false);
+            void handleCopyDraft();
+          }}
+          className="min-h-[44px] px-2 py-2 rounded-xl bg-navy-950/90 border border-gold-500/35 text-gold-200 text-[11.5px] font-bold inline-flex items-center justify-center gap-1 tactile-press truncate"
+        >
+          {copiedDraft ? <Check className="w-3.5 h-3.5 shrink-0" /> : <Copy className="w-3.5 h-3.5 shrink-0" />}
+          <span className="truncate">{lang === 'kn' ? 'ಪೂರ್ಣ ಕರಡು ಕಾಪಿ' : 'Copy Full Draft'}</span>
+        </button>
         {!hasProPass && (
-          <div className="col-span-3 flex justify-end">
+          <div className="col-span-2 sm:col-span-4 flex justify-end">
             <ProUpgradeButton lang={lang} />
           </div>
         )}
@@ -1084,22 +1151,17 @@ export function WizardsHub({
       </div>
 
       {/* PRINT-ONLY OFFICIAL FORMATTED SHEET */}
-      <div className="hidden print:block p-6 text-black bg-white space-y-4 text-sm leading-relaxed">
-        {!hasProPass && (
-          <div className="print-sample-banner">
-            {FREE_SAMPLE_NOTICE}
-          </div>
-        )}
+      {hasProPass && <div className="hidden print:block p-6 text-black bg-white space-y-4 text-sm leading-relaxed">
         <div className="flex items-center gap-4 border-b-2 border-black pb-3">
           <img src={BRAND_ASSETS.officialSeal} alt="Seal" className="w-14 h-14 rounded-full" />
           <div>
-            <h1 className="text-lg font-bold">{generated.title}</h1>
+            <h1 className="text-lg font-bold">{previewDocument.title}</h1>
             <p className="text-xs">
-              {generated.subtitle} • {generated.statutoryBasis}
+              {previewDocument.subtitle} • {previewDocument.statutoryBasis}
             </p>
           </div>
         </div>
-        {generated.sections.map((sec) => (
+        {previewDocument.sections.map((sec) => (
           <div key={sec.heading} className="space-y-1">
             <h2 className="font-bold">{sec.heading}</h2>
             {sec.paragraphs.map((p, i) => (
@@ -1110,9 +1172,9 @@ export function WizardsHub({
           </div>
         ))}
         <p className="text-[10px] border-t border-gray-400 pt-2 text-gray-700">
-          {BRAND.knName} ({BRAND.enName}) — {generated.disclaimer}
+          {BRAND.knName} ({BRAND.enName}) — {previewDocument.disclaimer}
         </p>
-      </div>
+      </div>}
       </FullScreenSpokeView>
       )}
     </div>

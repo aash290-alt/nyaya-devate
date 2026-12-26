@@ -595,16 +595,6 @@ html.theme-light [class*="text-sky-300"] {
     color: #000000 !important;
     text-decoration: none !important;
   }
-  .print-sample-banner {
-    display: block !important;
-    border: 1px solid #9ca3af !important;
-    color: #4b5563 !important;
-    font-size: 9pt !important;
-    font-weight: 700 !important;
-    margin-bottom: 0.8rem !important;
-    padding: 0.45rem 0.6rem !important;
-    text-align: center !important;
-  }
   .print-doc-sheet {
     display: none !important;
     box-shadow: none !important;

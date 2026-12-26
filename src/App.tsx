@@ -889,7 +889,7 @@ export default function App() {
               onSelectWizard={openWizard}
               onBackToHub={handleGoBack}
             >
-              {wizardModuleOpen && (
+              {wizardModuleOpen && hasProPass && (
                 <StatutoryContextBar lang={lang} entryId={activeWizard} onOpenReader={setStatutoryModalId} />
               )}
             </WizardsHub>
@@ -1198,8 +1198,8 @@ export default function App() {
                     </span>
                     <p className={`text-ivory text-pretty max-w-prose ${lang === 'kn' ? 'text-[13px] sm:text-[14px] leading-[1.68]' : 'text-[13px] sm:text-sm leading-[1.6]'}`}>
                       {lang === 'kn'
-                        ? 'ವಾಟರ್‌ಮಾರ್ಕ್ ಇಲ್ಲದ ಕೋರ್ಟ್-ರೆಡಿ ಅರ್ಜಿ ಕರಡುಗಳು, ಸಂಪೂರ್ಣ PDF ವರದಿಗಳು ಮತ್ತು BSA Sec. 63 Court Binder — ₹99/ವರ್ಷ, ಒಮ್ಮೆ ಮಾತ್ರ ಪಾವತಿ.'
-                        : 'Watermark-free court-ready drafts, full PDF reports, and a BSA Sec. 63 Court Binder — ₹99/year, one-time payment.'}
+                        ? 'ಅನ್‌ಲಿಮಿಟೆಡ್ ಕೋರ್ಟ್-ರೆಡಿ PDF / DOCX ಕರಡುಗಳು, ಸಂಪೂರ್ಣ X-Ray / Red-Flag ವರದಿಗಳು ಮತ್ತು BSA Sec. 63 Court Binder — ₹99 / 1 ವರ್ಷದ Pro.'
+                        : 'Unlimited Court-Ready PDF / DOCX drafts, full X-Ray / Red-Flag reports, and BSA Sec. 63 Court Binder — ₹99 / 1-year Pro.'}
                     </p>
                   </div>
                   <button

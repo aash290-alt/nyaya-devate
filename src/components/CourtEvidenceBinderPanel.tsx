@@ -573,7 +573,7 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
       <div className="no-print flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
         <button
           type="button"
-          disabled={busy || exhibits.length === 0}
+          disabled={busy || (hasProPass && exhibits.length === 0)}
           onClick={handleDownloadPdf}
           className="btn-gold-luxury min-h-[44px] px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 disabled:opacity-50"
         >
@@ -600,7 +600,7 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
 
         <button
           type="button"
-          disabled={exhibits.length === 0}
+          disabled={hasProPass && exhibits.length === 0}
           onClick={handleCopyIndex}
           className="min-h-[44px] px-4 py-2.5 rounded-xl bg-navy-900 border border-gold-500/35 hover:border-gold-400 text-gold-200 text-xs font-bold inline-flex items-center justify-center gap-2 tactile-press disabled:opacity-50"
         >

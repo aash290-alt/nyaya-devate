@@ -55,6 +55,7 @@ interface FolderDetailViewProps {
   folder: VaultFolder;
   mvk: string;
   busy: boolean;
+  hasProPass: boolean;
   tagLabel: (tag: SourceTag) => string;
   onBack: () => void;
   onTogglePin: () => void;
@@ -84,6 +85,7 @@ export function FolderDetailView({
   folder: rawFolder,
   mvk,
   busy,
+  hasProPass,
   tagLabel,
   onBack,
   onTogglePin,
@@ -454,7 +456,9 @@ export function FolderDetailView({
                 className="w-full min-h-10 px-3 py-2 rounded-xl text-left text-xs font-semibold text-ivory hover:bg-navy-800 flex items-center gap-2.5"
               >
                 <Printer className="w-3.5 h-3.5 text-emerald-300" />
-                {isKn ? '1-ಪುಟ ಫೋಲ್ಡರ್ ಸಾರಾಂಶ PDF' : 'Export 1-Page Summary PDF'}
+                {isKn
+                  ? hasProPass ? '1-ಪುಟ ಫೋಲ್ಡರ್ ಸಾರಾಂಶ PDF' : 'ಸಾರಾಂಶ PDF — ₹99 Pro'
+                  : hasProPass ? 'Export 1-Page Summary PDF' : 'Summary PDF — ₹99 Pro'}
               </button>
 
               <div className="border-t border-ivory/10 my-1" />
@@ -1322,9 +1326,11 @@ export function FolderDetailView({
         })()}
 
       {/* PRINT-ONLY 1-PAGE FOLDER SUMMARY PDF (renders cleanly when inside FullScreenSpokeView) */}
-      <div className="hidden print:block p-6 text-black bg-white">
-        <CaseSummaryPrintDocument caseItem={folder} tagLabel={tagLabel} />
-      </div>
+      {hasProPass && (
+        <div className="hidden print:block p-6 text-black bg-white">
+          <CaseSummaryPrintDocument caseItem={folder} tagLabel={tagLabel} />
+        </div>
+      )}
     </>
   );
 }

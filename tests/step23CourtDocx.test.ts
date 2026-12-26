@@ -74,7 +74,8 @@ describe('Week 2 Step 2.3 — Court-Grade .docx & A4 PDF e-Stamp Formatting', ()
     const hubSrc = fs.readFileSync(path.join(process.cwd(), 'src/wizards/WizardsHub.tsx'), 'utf8');
     const expSrc = fs.readFileSync(path.join(process.cwd(), 'src/wizards/docxExporter.ts'), 'utf8');
     expect(hubSrc).toContain('buildPrintPageCss(layoutMode)');
-    expect(hubSrc).toContain('downloadDocumentAsDocx(generated, layoutMode, { freeSample: !hasProPass })');
+    expect(hubSrc).toContain('downloadDocumentAsDocx(generated, layoutMode)');
+    expect(hubSrc).toContain('if (!hasProPass) {');
     expect(/\bfetch\s*\(|XMLHttpRequest|axios/i.test(expSrc)).toBe(false);
   });
 });

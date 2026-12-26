@@ -22,14 +22,14 @@ export function ProPassView({ lang, onBack }: ProPassViewProps) {
 
   const benefits = isKn
     ? [
-        'ವಾಟರ್‌ಮಾರ್ಕ್-ರಹಿತ ಕೋರ್ಟ್-ರೆಡಿ DOCX/PDF ಅರ್ಜಿಗಳು',
-        'ನೋಟಿಸ್ X-Ray & ಕರಾರು Red-Flag ಪೂರ್ಣ PDF ವರದಿಗಳು',
-        'ಸಂಪೂರ್ಣ BSA Sec. 63 Binder & Vault Summary PDF'
+          'ಅನ್‌ಲಿಮಿಟೆಡ್ ಕೋರ್ಟ್-ರೆಡಿ PDF & DOCX ಕರಡುಗಳು',
+          'ಸಂಪೂರ್ಣ Notice X-Ray / Contract Red-Flag PDF ವರದಿಗಳು',
+          'BSA Sec. 63 ಕೋರ್ಟ್ ಬೈಂಡರ್ & Vault Summary PDF'
       ]
     : [
-        'Watermark-free Court-Ready DOCX/PDF Drafts',
-        'Full Notice X-Ray & Contract Red-Flag PDF Reports',
-        'Complete BSA Sec. 63 Binder & Vault Summary PDF'
+          'Unlimited Court-Ready PDF & DOCX Drafts',
+          'Full Notice X-Ray / Contract Red-Flag PDF Reports',
+          'BSA Sec. 63 Court Binder & Vault Summary PDF'
       ];
 
   return (
@@ -66,17 +66,29 @@ export function ProPassView({ lang, onBack }: ProPassViewProps) {
 
           {/* Maximum 3 Concise Benefits */}
           {!hasProPass && (
-            <ul className="space-y-2 rounded-2xl bg-navy-950/65 border border-ivory/10 p-3.5">
-              {benefits.map((item) => (
-                <li
-                  key={item}
-                  className="flex items-start gap-2.5 text-xs sm:text-sm text-ivory/95 leading-snug"
-                >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                  <span className="min-w-0 break-words">{item}</span>
-                </li>
-              ))}
-            </ul>
+            <div className="space-y-3">
+              <p className="rounded-xl border border-emerald-700 bg-emerald-50 px-3.5 py-3 text-xs sm:text-sm font-bold leading-snug text-emerald-950 break-words">
+                {isKn
+                  ? 'ಉಚಿತ: ಕಾನೂನು ಅರಿವು, ಕ್ಯಾಲ್ಕುಲೇಟರ್, ಮೂಲ ವಾಲ್ಟ್ & ಅರ್ಜಿ ಭಾಗಶಃ ಪ್ರಿವ್ಯೂ'
+                  : 'Free: Legal awareness, calculators, basic Vault & partial draft preview'}
+              </p>
+              <ul className="space-y-2 rounded-2xl bg-navy-950/85 border border-gold-300/40 p-3.5">
+                {benefits.map((item) => (
+                  <li
+                    key={item}
+                    className="flex items-start gap-2.5 text-xs sm:text-sm text-ivory/95 leading-snug"
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                    <span className="min-w-0 break-words">{item}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="text-center text-xs font-extrabold text-gold-200">
+                {isKn
+                  ? '₹99 Pro (1 ವರ್ಷ • ಗರಿಷ್ಠ 2 ಡಿವೈಸ್)'
+                  : '₹99 Pro (1 year • maximum 2 devices)'}
+              </p>
+            </div>
           )}
 
           {/* Ultra-Clean UPI-First Checkout / Active Pro Status Card / Collapsed Restore */}

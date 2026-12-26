@@ -425,6 +425,12 @@ export function RazorpayCheckoutBox({
         </p>
       )}
 
+      <p className="rounded-xl border border-gold-400/40 bg-navy-950/90 px-3.5 py-3 text-xs leading-snug text-ivory">
+        {isKn
+          ? '₹99 • 1 ವರ್ಷದ Pro • ಗರಿಷ್ಠ 2 ಡಿವೈಸ್ — ಅನ್‌ಲಿಮಿಟೆಡ್ Court-Ready PDF / DOCX ಮತ್ತು ಸಂಪೂರ್ಣ ವಿಶ್ಲೇಷಣೆ ವರದಿಗಳು.'
+          : '₹99 • 1-year Pro • maximum 2 devices — unlimited Court-Ready PDF / DOCX drafts and full analysis reports.'}
+      </p>
+
       {/* ONE Prominent Royal Gold UPI-First CTA Button (Zero Pre-Checkout Forms) */}
       <button
         type="button"

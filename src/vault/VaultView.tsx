@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Lang } from '../i18n/config';
 import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
+import { useProPassEntitlement } from '../hooks/useProPassEntitlement';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 import { FullScreenSpokeView } from '../components/FullScreenSpokeView';
 import { clearVaultPinLockout, VaultPinLock } from '../components/VaultPinLock';
@@ -93,6 +94,7 @@ import {
   type VaultFolderTemplate
 } from './folderModel';
 import { processAndEncryptVaultFile } from './fileMedia';
+import { requestProPassView } from '../navigationHistory';
 import { VaultSettingsDrawer } from './VaultSettingsDrawer';
 import { FolderDetailView } from './FolderDetailView';
 
@@ -105,6 +107,7 @@ const BACKGROUND_LOCK_MS = 15 * 1000;
 
 export function VaultView({ lang }: VaultViewProps) {
   const isKn = lang === 'kn';
+  const hasProPass = useProPassEntitlement();
 
   const [loading, setLoading] = useState(true);
   const [bundle, setBundle] = useState<VaultBundle | null>(null);
@@ -1448,6 +1451,7 @@ export function VaultView({ lang }: VaultViewProps) {
                 folder={selectedFolder}
                 mvk={mvk}
                 busy={busy}
+                hasProPass={hasProPass}
                 tagLabel={tagLabel}
                 onBack={backToFolders}
                 onTogglePin={() => void handleTogglePin(selectedFolder.id)}
@@ -1459,7 +1463,13 @@ export function VaultView({ lang }: VaultViewProps) {
                     color: selectedFolder.color ?? 'gold'
                   })
                 }
-                onPrintSummary={() => triggerFolderPrint(selectedFolder)}
+                onPrintSummary={() => {
+                  if (!hasProPass) {
+                    requestProPassView();
+                    return;
+                  }
+                  triggerFolderPrint(selectedFolder);
+                }}
                 onDeleteFolder={() => void handleDeleteFolder(selectedFolder.id)}
                 onAddFile={(file) => handleAddFolderFile(selectedFolder.id, file)}
                 onDeleteFile={(fileId) => handleDeleteFolderFile(selectedFolder.id, fileId)}
@@ -1675,7 +1685,7 @@ export function VaultView({ lang }: VaultViewProps) {
       />
 
       {/* PRINT-ONLY 1-PAGE FOLDER SUMMARY PDF (when triggered outside spoke) */}
-      {printFolder && !selectedFolder && (
+      {hasProPass && printFolder && !selectedFolder && (
         <div className="hidden print:block p-6 text-black bg-white">
           <CaseSummaryPrintDocument caseItem={printFolder} tagLabel={tagLabel} />
         </div>

@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
-import {
-  FREE_SAMPLE_NOTICE,
-  generateDocxBytes
-} from '../src/wizards/docxExporter';
+import { generateDocxBytes } from '../src/wizards/docxExporter';
 import type { GeneratedDocument } from '../src/wizards/types';
 
 const root = process.cwd();
@@ -23,7 +20,7 @@ const sampleDoc: GeneratedDocument = {
   sections: [{ heading: 'ವಿವರಗಳು', paragraphs: ['ಮಾದರಿ ಪಠ್ಯ'] }]
 };
 
-describe('Phase B install branding, offline updates, and sample exports', () => {
+describe('Phase B install branding, offline updates, and clean exports', () => {
   it('uses Kannada-only install names and valid local shortcut routes and icons', () => {
     const manifest = JSON.parse(
       fs.readFileSync(path.join(root, 'public/manifest.webmanifest'), 'utf8')
@@ -57,16 +54,12 @@ describe('Phase B install branding, offline updates, and sample exports', () => 
     expect(html).not.toContain('fonts.gstatic.com');
   });
 
-  it('adds a clearly marked Free Sample export while leaving the default court-ready generator unchanged', async () => {
-    const [courtReady, freeSample] = await Promise.all([
-      generateDocxBytes(sampleDoc),
-      generateDocxBytes(sampleDoc, 'standard', { freeSample: true })
-    ]);
-    expect(FREE_SAMPLE_NOTICE).toBe(
-      'NYAYA DEVATE — FREE SAMPLE / ಮಾದರಿ ಪ್ರತಿ — ನ್ಯಾಯಾಲಯದ ಸಲ್ಲಿಕೆಗೆ Pro ಪಡೆಯಿರಿ'
-    );
-    expect(courtReady[0]).toBe(0x50);
-    expect(freeSample[0]).toBe(0x50);
-    expect(freeSample.byteLength).toBeGreaterThan(courtReady.byteLength);
+  it('generates a clean DOCX without a free watermarked sample export option', async () => {
+    const bytes = await generateDocxBytes(sampleDoc);
+    const exporter = fs.readFileSync(path.join(root, 'src/wizards/docxExporter.ts'), 'utf8');
+    expect(bytes[0]).toBe(0x50);
+    expect(bytes[1]).toBe(0x4b);
+    expect(exporter).not.toContain('freeSample');
+    expect(exporter).not.toContain('FREE_SAMPLE_NOTICE');
   });
 });

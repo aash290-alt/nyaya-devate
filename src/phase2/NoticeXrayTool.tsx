@@ -329,7 +329,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
               {result.verdict !== 'empty' && (
                 <button
                   type="button"
-                  onClick={handleCopyReport}
+                  onClick={() => (hasProPass ? void handleCopyReport() : requestProPassView())}
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-500/15 hover:bg-gold-500/25 border border-gold-500/35 text-[11px] font-bold text-gold-200 transition"
                 >
                   {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
@@ -352,7 +352,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
               </div>
             </div>
 
-            {result.verdict !== 'empty' && (
+            {hasProPass && result.verdict !== 'empty' && (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                   <div className="p-2.5 rounded-xl bg-navy-950/70 border border-gold-500/20 space-y-0.5">
@@ -412,7 +412,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
               </>
             )}
 
-            <div className="space-y-1.5">
+            {hasProPass && <div className="space-y-1.5">
               <div className="text-[11.5px] font-bold text-emerald-300">
                 {isKn ? 'ತಕ್ಷಣದ ಮುಂದಿನ ಕ್ರಮಗಳು:' : 'Recommended Next Steps:'}
               </div>
@@ -424,7 +424,28 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
                   </li>
                 ))}
               </ul>
-            </div>
+            </div>}
+
+            {!hasProPass && result.verdict !== 'empty' && (
+              <section className="rounded-2xl border-2 border-amber-500 bg-white p-4 text-slate-950 shadow-xl space-y-3 min-w-0">
+                <div aria-hidden="true" className="space-y-2 opacity-40">
+                  <div className="h-2.5 w-11/12 rounded bg-slate-400" />
+                  <div className="h-2.5 w-4/5 rounded bg-slate-400" />
+                </div>
+                <p className="font-extrabold text-sm leading-snug break-words">
+                  {isKn
+                    ? '🔒 ಉಳಿದ ವಿವರವಾದ ಕಂಡುಬಂದ ಅಂಶಗಳು, ಪ್ರತಿಕ್ರಿಯೆ ಮಾರ್ಗದರ್ಶನ ಮತ್ತು ಪೂರ್ಣ ವಿಶ್ಲೇಷಣೆ PDF — ₹99 / 1 ವರ್ಷದ Pro ಪಾಸ್‌ನಲ್ಲಿ ಅನ್‌ಲಾಕ್ ಮಾಡಿ.'
+                    : '🔒 Remaining findings, response guidance and the full analysis PDF report are included with the ₹99 / 1-Year Pro Pass.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={requestProPassView}
+                  className="min-h-[44px] w-full rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-extrabold text-slate-950 hover:bg-amber-300"
+                >
+                  {isKn ? '₹99 Pro ಅನ್‌ಲಾಕ್ ಮಾಡಿ' : 'Unlock ₹99 Pro'}
+                </button>
+              </section>
+            )}
 
             {result.verdict !== 'empty' && (
               <button
@@ -472,7 +493,7 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
             </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-            {result.scamFlags.map((flag) => (
+            {result.scamFlags.slice(0, hasProPass ? result.scamFlags.length : 2).map((flag) => (
               <div
                 key={flag.id}
                 className={`p-3 rounded-xl border text-[11.5px] leading-snug flex items-start gap-2 ${
@@ -488,6 +509,13 @@ export function NoticeXrayTool({ lang }: { lang: Lang }) {
               </div>
             ))}
           </div>
+          {!hasProPass && result.scamFlags.length > 2 && (
+            <p className="rounded-xl border border-amber-500 bg-white p-3 text-xs font-bold text-slate-950">
+              {isKn
+                ? `ಇನ್ನೂ ${result.scamFlags.length - 2} ವಿವರವಾದ ಕಂಡುಬಂದ ಅಂಶಗಳು Pro ನಲ್ಲಿ ಲಭ್ಯ.`
+                : `${result.scamFlags.length - 2} more detailed findings are available with Pro.`}
+            </p>
+          )}
         </div>
       )}
     </div>
