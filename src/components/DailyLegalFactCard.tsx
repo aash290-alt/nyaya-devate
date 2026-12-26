@@ -80,7 +80,7 @@ export function DailyLegalFactCard({ lang, onOpenTarget }: DailyLegalFactCardPro
   };
 
   return (
-    <section aria-label={isKn ? 'ಇಂದಿನ ಕಾನೂನು' : 'Daily Legal Fact'} className="surface-panel p-5 sm:p-6 border-gold-500/35 space-y-3.5">
+    <section aria-label={isKn ? 'ಇಂದಿನ ಕಾನೂನು' : 'Daily Legal Fact'} className="surface-panel min-w-0 max-w-full p-5 sm:p-6 border-gold-500/35 space-y-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="inline-flex items-center gap-2 text-xs font-bold text-gold-300">
           <span className="w-7 h-7 rounded-lg bg-gold-500/15 border border-gold-400/40 flex items-center justify-center">
@@ -89,8 +89,8 @@ export function DailyLegalFactCard({ lang, onOpenTarget }: DailyLegalFactCardPro
           <span>{isKn ? 'ಇಂದಿನ ಕಾನೂನು' : 'Daily Legal Fact'} • #{fact.day}/{DAILY_LEGAL_FACTS.length}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-navy-950/80 border border-gold-500/25 text-gold-200 max-w-full truncate">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
+          <span className="text-[11px] font-mono px-2.5 py-0.5 max-w-full min-w-0 whitespace-normal break-words leading-snug rounded-xl bg-navy-950/80 border border-gold-500/25 text-gold-200">
             {fact.lawRef}
           </span>
           <button type="button" onClick={() => step(-1)} aria-label={isKn ? 'ಹಿಂದಿನ ಕಾನೂನು ಅಂಶ' : 'Previous legal fact'} className="w-7 h-7 rounded-lg bg-navy-950/80 hover:bg-navy-800 border border-gold-500/25 text-gold-300 flex items-center justify-center">
@@ -118,7 +118,7 @@ export function DailyLegalFactCard({ lang, onOpenTarget }: DailyLegalFactCardPro
           <button type="button" onClick={() => setAspect('square')} className={`px-2.5 py-1 rounded-lg font-semibold transition ${aspect === 'square' ? 'bg-gold-500/20 text-gold-200' : 'text-slateMuted hover:text-ivory'}`}>1:1 Post</button>
           <button type="button" onClick={() => setAspect('status')} className={`px-2.5 py-1 rounded-lg font-semibold transition ${aspect === 'status' ? 'bg-gold-500/20 text-gold-200' : 'text-slateMuted hover:text-ivory'}`}>9:16 Status</button>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
           <button type="button" disabled={busy} onClick={handleDownloadPng} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-950/85 hover:bg-navy-800 border border-gold-500/35 text-gold-200 text-xs font-semibold transition disabled:opacity-50">
             <Download className="w-3.5 h-3.5" />
             {isKn ? 'PNG ಕಾರ್ಡ್' : 'Download PNG'}

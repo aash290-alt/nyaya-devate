@@ -1346,7 +1346,7 @@ export default function App() {
                           onClick={() => openTool(t.id as ToolId)}
                           className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-navy-950/70 hover:bg-navy-800 border border-gold-500/15 hover:border-gold-400/45 text-left tactile-press"
                         >
-                          <span className="text-[13px] sm:text-sm text-ivory/90 leading-snug break-words">
+                          <span className="min-w-0 flex-1 text-[13px] sm:text-sm text-ivory/90 leading-snug break-words">
                             <strong className="text-gold-400 mr-2 font-semibold">0{idx + 1}</strong>
                             {lang === 'kn' ? t.kn : t.en}
                           </span>
@@ -1360,7 +1360,7 @@ export default function App() {
                         onClick={() => openTool('calculators')}
                         className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-gold-500/10 hover:bg-navy-800 border border-gold-500/30 hover:border-gold-400/60 text-left tactile-press"
                       >
-                        <span className="text-[13px] sm:text-sm text-gold-200 font-semibold leading-snug break-words">
+                        <span className="min-w-0 flex-1 text-[13px] sm:text-sm text-gold-200 font-semibold leading-snug break-words">
                           <strong className="text-gold-400 mr-2 font-semibold">06</strong>
                           {lang === 'kn'
                             ? '5 ಪ್ರಾಯೋಗಿಕ ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು (ಸ್ಟ್ಯಾಂಪ್ ಡ್ಯೂಟಿ, ಗ್ರ್ಯಾಚುಟಿ, ಬಡ್ಡಿ)'
@@ -1385,7 +1385,7 @@ export default function App() {
                           onClick={() => openWizard(w.id as WizardId)}
                           className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-navy-950/70 hover:bg-navy-800 border border-gold-500/15 hover:border-gold-400/45 text-left tactile-press"
                         >
-                          <span className="text-[13px] sm:text-sm text-ivory/90 leading-snug break-words">
+                          <span className="min-w-0 flex-1 text-[13px] sm:text-sm text-ivory/90 leading-snug break-words">
                             <strong className="text-gold-400 mr-2 font-semibold">0{idx + 1}</strong>
                             {lang === 'kn' ? w.kn : w.en}
                           </span>
@@ -1403,7 +1403,7 @@ export default function App() {
                           onClick={() => openWizard(w.id)}
                           className="w-full min-h-[44px] flex items-center justify-between gap-1.5 px-3 py-2 rounded-xl bg-navy-950/70 hover:bg-navy-800 border border-gold-500/15 hover:border-gold-400/45 text-left tactile-press"
                         >
-                          <span className="text-[12.5px] sm:text-xs text-ivory/90 truncate">
+                          <span className="min-w-0 flex-1 text-[12.5px] sm:text-xs text-ivory/90 truncate">
                             <strong className="text-gold-400 mr-1.5 font-semibold">0{idx + 4}</strong>
                             {lang === 'kn' ? w.kn : w.en}
                           </span>
@@ -1417,7 +1417,7 @@ export default function App() {
                         onClick={() => navigateTo('vault')}
                         className="w-full min-h-[44px] flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-950/45 hover:bg-emerald-900/50 border border-emerald-500/30 tactile-press"
                       >
-                        <span className="inline-flex items-center gap-2 text-[13px] sm:text-sm text-emerald-100">
+                        <span className="min-w-0 flex-1 inline-flex items-center gap-2 text-[13px] sm:text-sm text-emerald-100">
                           <Lock className="w-4 h-4 text-emerald-400 shrink-0" />
                           .nyayavault + Advocate Handoff PDF
                         </span>

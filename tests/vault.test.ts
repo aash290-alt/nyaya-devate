@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { WORDLIST_256 } from '../src/vault/wordlist';
 import {
+  createPassphraseProtectedBackup,
   createVaultBundle,
   decryptJson,
   encryptJson,
@@ -8,9 +9,11 @@ import {
   rewrapPassphrase,
   sha256Hex,
   unlockWithPassphrase,
+  unlockWithPin,
   unlockWithRecoveryKey,
   updateVaultData,
   validateVaultBundle,
+  wrapVaultKeyWithPin,
   type VaultPayload
 } from '../src/vault/crypto';
 
@@ -40,6 +43,31 @@ describe('NYAYA DEVATE — .nyayavault v1 Cryptographic & Integrity Tests', () =
   it('rejects wrong passphrase cleanly', async () => {
     const { bundle } = await createVaultBundle('CorrectPass123!', undefined, 10_000, 10_000);
     await expect(unlockWithPassphrase(bundle, 'WrongPass123!')).rejects.toThrow();
+  });
+
+  it('wraps the local vault key with a four-digit PIN without changing the backup bundle', async () => {
+    const { bundle, mvk } = await createVaultBundle('CorrectPass123!', undefined, 10_000, 10_000);
+    const pinWrap = await wrapVaultKeyWithPin(mvk, '0427');
+    expect(pinWrap.iterations).toBe(250_000);
+    expect(pinWrap.saltB64).not.toBe('');
+    await expect(unlockWithPin(bundle, pinWrap, '0427')).resolves.toMatchObject({
+      mvk,
+      payload: { schemaVersion: '1.0', cases: [] }
+    });
+    await expect(unlockWithPin(bundle, pinWrap, '0428')).rejects.toThrow();
+    await expect(wrapVaultKeyWithPin(mvk, '427')).rejects.toThrow();
+  });
+
+  it('creates a separately passphrase-protected export while keeping the local bundle unchanged', async () => {
+    const { bundle, mvk } = await createVaultBundle('CurrentPassphrase!', undefined, 10_000, 10_000);
+    const backup = await createPassphraseProtectedBackup(bundle, mvk, 'backup6');
+    expect(validateVaultBundle(backup)).toBe(true);
+    await expect(unlockWithPassphrase(backup, 'backup6')).resolves.toMatchObject({
+      mvk,
+      payload: { schemaVersion: '1.0', cases: [] }
+    });
+    await expect(unlockWithPassphrase(bundle, 'CurrentPassphrase!')).resolves.toMatchObject({ mvk });
+    await expect(createPassphraseProtectedBackup(bundle, mvk, 'short')).rejects.toThrow();
   });
 
   it('detects tampered ciphertext via AES-GCM authentication tag', async () => {

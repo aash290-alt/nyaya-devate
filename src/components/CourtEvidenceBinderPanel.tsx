@@ -350,7 +350,7 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
         </label>
       </div>
 
-      <div className="no-print rounded-2xl bg-navy-950/80 border border-dashed border-gold-500/40 p-4 space-y-3">
+      <div className="no-print min-w-0 max-w-full rounded-2xl bg-navy-950/80 border border-dashed border-gold-500/40 p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="space-y-0.5 min-w-0 flex-1">
             <div className="text-xs font-bold text-ivory">
@@ -365,10 +365,10 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <label className="cursor-pointer min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/50 text-xs font-bold text-gold-200 tactile-press">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full min-w-0">
+            <label className="w-full min-w-0 cursor-pointer min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/50 text-xs font-bold text-gold-200 tactile-press">
               <FilePlus2 className="w-4 h-4 shrink-0" />
-              <span>{isKn ? 'ಫೋಟೋ / ಫೈಲ್ ಸೇರಿಸಿ' : 'Add Photos / Files'}</span>
+              <span className="min-w-0 break-words">{isKn ? 'ಫೋಟೋ / ಫೈಲ್ ಸೇರಿಸಿ' : 'Add Photos / Files'}</span>
               <input
                 type="file"
                 multiple
@@ -384,20 +384,20 @@ export function CourtEvidenceBinderPanel({ lang }: { lang: Lang }) {
             <button
               type="button"
               onClick={() => setShowTextAdder((s) => !s)}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 border border-ivory/20 text-ivory text-xs font-bold tactile-press"
+              className="w-full min-w-0 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-navy-900 hover:bg-navy-800 border border-ivory/20 text-ivory text-xs font-bold tactile-press"
             >
               <MessageSquarePlus className="w-4 h-4 text-gold-300 shrink-0" />
-              <span>{isKn ? 'WhatsApp ಚಾಟ್ / ಪಠ್ಯ ಸೇರಿಸಿ' : 'Add Pasted Chat / Note'}</span>
+              <span className="min-w-0 break-words">{isKn ? 'WhatsApp ಚಾಟ್ / ಪಠ್ಯ ಸೇರಿಸಿ' : 'Add Pasted Chat / Note'}</span>
             </button>
 
             {exhibits.length > 0 && (
               <button
                 type="button"
                 onClick={clearAllExhibits}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/45 text-rose-200 text-xs font-bold tactile-press"
+                className="w-full min-w-0 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-rose-950/50 hover:bg-rose-900/60 border border-rose-500/45 text-rose-200 text-xs font-bold tactile-press"
               >
                 <Trash2 className="w-4 h-4 shrink-0" />
-                <span>{isKn ? 'ಎಲ್ಲಾ ತೆರವುಗೊಳಿಸಿ' : 'Clear All'}</span>
+                <span className="min-w-0 break-words">{isKn ? 'ಎಲ್ಲಾ ತೆರವುಗೊಳಿಸಿ' : 'Clear All'}</span>
               </button>
             )}
           </div>

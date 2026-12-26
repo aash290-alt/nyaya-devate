@@ -28,6 +28,12 @@
   }
 }
 
+@keyframes vaultPinShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
 html.theme-light {
   --color-navy-950: 247 243 234;
   --color-navy-900: 255 255 255;
@@ -157,6 +163,24 @@ html.theme-light {
 }
 
 @layer components {
+  .vault-pin-shake {
+    animation: vaultPinShake 0.28s ease-in-out;
+  }
+
+  .vault-pin-dot {
+    transition: transform 0.16s ease, background-color 0.16s ease;
+  }
+
+  .vault-pin-dot.bg-emerald-300 {
+    transform: scale(1.12);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .vault-pin-shake {
+      animation: none;
+    }
+  }
+
   .institutional-grid {
     background-image:
       linear-gradient(to right, rgba(200, 164, 93, 0.06) 1px, transparent 1px),

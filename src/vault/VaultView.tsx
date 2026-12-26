@@ -16,7 +16,8 @@ import {
   Layers,
   Hash,
   FileText,
-  X
+  X,
+  Fingerprint
 } from 'lucide-react';
 import { BRAND, BRAND_ASSETS, type Lang } from '../i18n/config';
 import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
@@ -25,12 +26,16 @@ import { recordVaultVersionTransition, buildRestoredVaultPayload } from './caseV
 import { CaseVersionPanel } from './CaseVersionPanel';
 import {
   createVaultBundle,
+  createPassphraseProtectedBackup,
   rewrapPassphrase,
   sha256Hex,
   unlockWithPassphrase,
+  unlockWithPin,
+  unlockWithVaultKey,
   unlockWithRecoveryKey,
   updateVaultData,
   validateVaultBundle,
+  wrapVaultKeyWithPin,
   type SourceTag,
   type VaultBundle,
   type VaultCase,
@@ -38,10 +43,23 @@ import {
 } from './crypto';
 import {
   deleteStoredVault,
+  deleteStoredVaultBiometric,
+  deleteStoredVaultPin,
   loadStoredVault,
+  loadStoredVaultBiometric,
+  loadStoredVaultPin,
   markVaultBackedUp,
-  saveStoredVault
+  saveStoredVault,
+  saveStoredVaultBiometric,
+  saveStoredVaultPin
 } from './db';
+import type { StoredVaultPinRecord } from './db';
+import {
+  createBiometricUnlockRecord,
+  isPlatformAuthenticatorAvailable,
+  unlockWithBiometricRecord
+} from './biometric';
+import { clearVaultPinLockout, VaultPinLock } from '../components/VaultPinLock';
 import {
   asVaultCaseV3,
   collectAllVaultTags,
@@ -75,11 +93,15 @@ type PrintTarget =
   | { kind: 'handoff'; caseItem: VaultCase }
   | null;
 
-const IDLE_LOCK_MS = 10 * 60 * 1000;
+const IDLE_LOCK_MS = 3 * 60 * 1000;
+const BACKGROUND_LOCK_MS = 15 * 1000;
 
 export function VaultView({ lang }: VaultViewProps) {
   const [loading, setLoading] = useState(true);
   const [bundle, setBundle] = useState<VaultBundle | null>(null);
+  const [storedPin, setStoredPin] = useState<StoredVaultPinRecord | null>(null);
+  const [biometricEnabled, setBiometricEnabled] = useState(false);
+  const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   const [persisted, setPersisted] = useState<boolean | null>(null);
 
@@ -96,6 +118,16 @@ export function VaultView({ lang }: VaultViewProps) {
   const [recoveryInput, setRecoveryInput] = useState('');
   const [newRecoveryPass, setNewRecoveryPass] = useState('');
   const [freshRecoveryWords, setFreshRecoveryWords] = useState<string[] | null>(null);
+  const [pendingPinSetup, setPendingPinSetup] = useState<{
+    mvk: string;
+    payload: VaultPayload;
+    recoveryWords: string[];
+  } | null>(null);
+  const [pinSetupOpen, setPinSetupOpen] = useState(false);
+  const [usePassphraseUnlock, setUsePassphraseUnlock] = useState(false);
+  const [showBackupOptions, setShowBackupOptions] = useState(false);
+  const [backupPassphrase, setBackupPassphrase] = useState('');
+  const [biometricBusy, setBiometricBusy] = useState(false);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -132,6 +164,7 @@ export function VaultView({ lang }: VaultViewProps) {
   const [hashingFile, setHashingFile] = useState(false);
 
   const idleTimerRef = useRef<number | null>(null);
+  const visibilityTimerRef = useRef<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const hashFileRef = useRef<HTMLInputElement | null>(null);
 
@@ -140,9 +173,17 @@ export function VaultView({ lang }: VaultViewProps) {
     (async () => {
       try {
         const stored = await loadStoredVault();
+        const pin = await loadStoredVaultPin();
+        const biometric = await loadStoredVaultBiometric();
+        const biometricSupport = await isPlatformAuthenticatorAvailable();
         if (active && stored) {
           setBundle(stored.bundle);
           setLastBackupAt(stored.lastBackupAt);
+        }
+        if (active) {
+          setStoredPin(pin ?? null);
+          setBiometricEnabled(Boolean(biometric));
+          setBiometricAvailable(biometricSupport);
         }
         if (navigator.storage?.persisted) {
           const isPersisted = await navigator.storage.persisted();
@@ -159,51 +200,106 @@ export function VaultView({ lang }: VaultViewProps) {
     };
   }, [lang]);
 
+  useEffect(() => {
+    if (pendingPinSetup || (storedPin && !mvk)) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [pendingPinSetup, storedPin, mvk]);
+
   // Sync key notes draft whenever selected case changes
   useEffect(() => {
     const curr = payload?.cases.find((c) => c.id === selectedCaseId);
     setNotesDraft(curr ? asVaultCaseV3(curr).keyNotes ?? '' : '');
   }, [selectedCaseId, payload]);
 
-  // 10-Minute Auto-Lock Timer
+  // Lock after three minutes idle or after fifteen seconds in the background.
   useEffect(() => {
     if (!mvk) return;
     const resetTimer = () => {
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
       idleTimerRef.current = window.setTimeout(() => {
-        setMvk(null);
-        setPayload(null);
-        setFreshRecoveryWords(null);
-        setNotice(
+        clearUnlockedVault(
           lang === 'kn'
-            ? '10 ನಿಮಿಷ ನಿಷ್ಕ್ರಿಯವಾಗಿದ್ದರಿಂದ ಸುರಕ್ಷತೆಗಾಗಿ ವಾಲ್ಟ್ ಸ್ವಯಂ ಲಾಕ್ ಆಗಿದೆ.'
-            : 'Vault auto-locked after 10 minutes of inactivity for your security.'
+            ? '3 ನಿಮಿಷ ನಿಷ್ಕ್ರಿಯವಾಗಿದ್ದರಿಂದ ವಾಲ್ಟ್ ಸ್ವಯಂ ಲಾಕ್ ಆಗಿದೆ.'
+            : 'Vault auto-locked after 3 minutes of inactivity.'
         );
       }, IDLE_LOCK_MS);
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (visibilityTimerRef.current) window.clearTimeout(visibilityTimerRef.current);
+        visibilityTimerRef.current = window.setTimeout(() => {
+          clearUnlockedVault(
+            lang === 'kn'
+              ? '15 ಸೆಕೆಂಡ್‌ಗಿಂತ ಹೆಚ್ಚು ಆಪ್‌ನಿಂದ ದೂರವಿದ್ದರಿಂದ ವಾಲ್ಟ್ ಲಾಕ್ ಆಗಿದೆ.'
+              : 'Vault locked after the app stayed in the background for over 15 seconds.'
+          );
+        }, BACKGROUND_LOCK_MS);
+      } else if (visibilityTimerRef.current) {
+        window.clearTimeout(visibilityTimerRef.current);
+        visibilityTimerRef.current = null;
+      }
     };
     resetTimer();
     const events = ['mousemove', 'keydown', 'click', 'touchstart'];
     events.forEach((ev) => window.addEventListener(ev, resetTimer));
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
+      if (visibilityTimerRef.current) window.clearTimeout(visibilityTimerRef.current);
       events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [mvk, lang]);
 
-  function handleQuickExit() {
+  function clearUnlockedVault(message: string) {
     setMvk(null);
     setPayload(null);
     setFreshRecoveryWords(null);
+    setPendingPinSetup(null);
+    setPinSetupOpen(false);
+    setUsePassphraseUnlock(false);
     setPassphrase('');
+    setConfirmPassphrase('');
+    setRecoveryInput('');
+    setNewRecoveryPass('');
+    setRecoveryMode(false);
+    setSelectedCaseId(null);
+    setNotesDraft('');
+    setCaseTitle('');
+    setCaseForum('');
+    setCaseNumberInput('');
+    setCaseSummary('');
+    setCaseCategory('Consumer / ಗ್ರಾಹಕ');
+    setCaseDate('');
+    setEventDate('');
+    setEventDesc('');
+    setEventTag('USER_STATEMENT');
+    setEvLabel('');
+    setEvHasOriginal(true);
+    setEvBsaReady(false);
+    setEvHashHex('');
+    setEvHashFileName('');
+    setBackupPassphrase('');
+    setShowBackupOptions(false);
+    setPrintTarget(null);
+    setShowCompare(false);
+    setSearchQuery('');
+    setActiveTagFilter('ALL');
+    setHashingFile(false);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+    if (hashFileRef.current) hashFileRef.current.value = '';
+    setError(null);
+    setNotice(message);
+  }
+
+  function handleQuickExit() {
+    clearUnlockedVault(lang === 'kn' ? 'ವಾಲ್ಟ್ ಲಾಕ್ ಮಾಡಲಾಗಿದೆ.' : 'Vault locked.');
     window.location.replace('https://www.google.com');
   }
 
   function handleLockVault() {
-    setMvk(null);
-    setPayload(null);
-    setFreshRecoveryWords(null);
-    setPassphrase('');
-    setNotice(lang === 'kn' ? 'ವಾಲ್ಟ್ ಸುರಕ್ಷಿತವಾಗಿ ಲಾಕ್ ಆಗಿದೆ.' : 'Vault locked securely.');
+    clearUnlockedVault(lang === 'kn' ? 'ವಾಲ್ಟ್ ಸುರಕ್ಷಿತವಾಗಿ ಲಾಕ್ ಆಗಿದೆ.' : 'Vault locked securely.');
   }
 
   async function requestPersistence() {
@@ -238,15 +334,116 @@ export function VaultView({ lang }: VaultViewProps) {
       await saveStoredVault(created.bundle, null);
       await requestPersistence();
       setBundle(created.bundle);
-      setMvk(created.mvk);
-      setPayload({ schemaVersion: '1.0', cases: [] });
-      setFreshRecoveryWords(created.recoveryWords);
+      setPendingPinSetup({
+        mvk: created.mvk,
+        payload: { schemaVersion: '1.0', cases: [] },
+        recoveryWords: created.recoveryWords
+      });
       setPassphrase('');
       setConfirmPassphrase('');
     } catch {
       setError(lang === 'kn' ? 'ವಾಲ್ಟ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Failed to create encrypted vault.');
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleSetupPin(pin: string) {
+    const keyToWrap = pendingPinSetup?.mvk ?? mvk;
+    if (!keyToWrap) throw new Error('The vault must be unlocked before configuring a PIN.');
+    const wrap = await wrapVaultKeyWithPin(keyToWrap, pin);
+    await saveStoredVaultPin(wrap);
+    const record = await loadStoredVaultPin();
+    if (!record) throw new Error('The local PIN record could not be read after saving.');
+    setStoredPin(record);
+    if (pendingPinSetup) {
+      setMvk(pendingPinSetup.mvk);
+      setPayload(pendingPinSetup.payload);
+      setFreshRecoveryWords(pendingPinSetup.recoveryWords);
+      setPendingPinSetup(null);
+      setSelectedCaseId(null);
+    }
+    setPinSetupOpen(false);
+    setNotice(
+      lang === 'kn'
+        ? 'ಸ್ಥಳೀಯ 4-ಅಂಕಿಯ PIN ಸಿದ್ಧವಾಗಿದೆ. ನಿಮ್ಮ .nyayavault ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಇಡಿ.'
+        : 'Your local 4-digit PIN is ready. Keep your .nyayavault backups safe.'
+    );
+  }
+
+  async function handleUnlockWithPin(pin: string) {
+    if (!bundle || !storedPin) throw new Error('No local PIN is configured.');
+    const unlocked = await unlockWithPin(bundle, storedPin.wrap, pin);
+    setMvk(unlocked.mvk);
+    setPayload(unlocked.payload);
+    setSelectedCaseId(null);
+    setUsePassphraseUnlock(false);
+    setNotice(null);
+  }
+
+  async function handleUnlockWithBiometric() {
+    if (!bundle || !biometricEnabled) throw new Error('Biometric unlock is not configured.');
+    const record = await loadStoredVaultBiometric();
+    if (!record) throw new Error('Biometric unlock is not configured.');
+    const key = await unlockWithBiometricRecord(record);
+    const unlocked = await unlockWithVaultKey(bundle, key);
+    setMvk(unlocked.mvk);
+    setPayload(unlocked.payload);
+    setSelectedCaseId(null);
+    setUsePassphraseUnlock(false);
+    setNotice(null);
+  }
+
+  async function handleBiometricFallbackUnlock() {
+    setBusy(true);
+    setError(null);
+    try {
+      await handleUnlockWithBiometric();
+    } catch {
+      setError(
+        lang === 'kn'
+          ? 'ಬಯೋಮೆಟ್ರಿಕ್ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಳ್ಳಲಿಲ್ಲ. ಪಾಸ್‌ಫ್ರೇಸ್ ಬಳಸಿ.'
+          : 'Biometric verification did not complete. Use your passphrase.'
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleToggleBiometric() {
+    if (biometricBusy) return;
+    setBiometricBusy(true);
+    setError(null);
+    try {
+      if (biometricEnabled) {
+        await deleteStoredVaultBiometric();
+        setBiometricEnabled(false);
+        setNotice(
+          lang === 'kn' ? 'ಬಯೋಮೆಟ್ರಿಕ್ ಅನ್‌ಲಾಕ್ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ.' : 'Biometric unlock disabled.'
+        );
+      } else {
+        if (!mvk || !biometricAvailable) {
+          throw new Error('Unlock the vault and use a supported platform authenticator first.');
+        }
+        const record = await createBiometricUnlockRecord(mvk);
+        await saveStoredVaultBiometric(record);
+        const saved = await loadStoredVaultBiometric();
+        if (!saved) throw new Error('The biometric credential could not be saved locally.');
+        setBiometricEnabled(true);
+        setNotice(
+          lang === 'kn'
+            ? 'ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / Face Unlock ಈ ಸಾಧನದಲ್ಲಿ ಸಿದ್ಧವಾಗಿದೆ.'
+            : 'Biometric unlock is ready on this device.'
+        );
+      }
+    } catch {
+      setError(
+        lang === 'kn'
+          ? 'ಈ ಸಾಧನದಲ್ಲಿ ಬಯೋಮೆಟ್ರಿಕ್ ಅನ್‌ಲಾಕ್ ಹೊಂದಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. PIN ಇನ್ನೂ ಲಭ್ಯವಿದೆ.'
+          : 'Could not configure biometric unlock on this device. Your PIN remains available.'
+      );
+    } finally {
+      setBiometricBusy(false);
     }
   }
 
@@ -262,6 +459,8 @@ export function VaultView({ lang }: VaultViewProps) {
       setPayload(unlocked.payload);
       setSelectedCaseId(null);
       setPassphrase('');
+      setUsePassphraseUnlock(false);
+      setRecoveryMode(false);
     } catch {
       setError(
         lang === 'kn'
@@ -292,6 +491,7 @@ export function VaultView({ lang }: VaultViewProps) {
       setPayload(unlocked.payload);
       setSelectedCaseId(null);
       setRecoveryMode(false);
+      setUsePassphraseUnlock(false);
       setRecoveryInput('');
       setNewRecoveryPass('');
       setNotice(
@@ -565,20 +765,54 @@ export function VaultView({ lang }: VaultViewProps) {
 
   async function handleExportBackup() {
     if (!bundle) return;
-    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `nyaya-devate-backup-${new Date().toISOString().slice(0, 10)}.nyayavault`;
-    a.click();
-    URL.revokeObjectURL(url);
-    const ts = await markVaultBackedUp();
-    setLastBackupAt(ts);
-    setNotice(
-      lang === 'kn'
-        ? 'ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆದ .nyayavault ಬ್ಯಾಕಪ್ ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ!'
-        : 'Encrypted .nyayavault backup file downloaded!'
-    );
+    setError(null);
+    setBusy(true);
+    try {
+      let exportBundle = bundle;
+      if (backupPassphrase.trim()) {
+        if (backupPassphrase.trim().length < 6) {
+          throw new Error(
+            lang === 'kn'
+              ? 'ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.'
+              : 'Backup passphrase must be at least 6 characters.'
+          );
+        }
+        if (!mvk) {
+          throw new Error(
+            lang === 'kn'
+              ? 'ಹೊಸ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್ ಬಳಸಲು ಮೊದಲು ವಾಲ್ಟ್ ತೆರೆಯಿರಿ.'
+              : 'Unlock the vault to use a separate backup passphrase.'
+          );
+        }
+        exportBundle = await createPassphraseProtectedBackup(bundle, mvk, backupPassphrase);
+      }
+      const blob = new Blob([JSON.stringify(exportBundle, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nyaya-devate-backup-${new Date().toISOString().slice(0, 10)}.nyayavault`;
+      a.click();
+      URL.revokeObjectURL(url);
+      const ts = await markVaultBackedUp();
+      setLastBackupAt(ts);
+      setBackupPassphrase('');
+      setShowBackupOptions(false);
+      setNotice(
+        lang === 'kn'
+          ? 'ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆದ .nyayavault ಬ್ಯಾಕಪ್ ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ!'
+          : 'Encrypted .nyayavault backup file downloaded!'
+      );
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : lang === 'kn'
+            ? 'ಬ್ಯಾಕಪ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
+            : 'Could not create the backup.'
+      );
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleImportBackup(e: ChangeEvent<HTMLInputElement>) {
@@ -592,10 +826,20 @@ export function VaultView({ lang }: VaultViewProps) {
       if (!validateVaultBundle(parsed)) {
         throw new Error('Invalid format');
       }
+      await deleteStoredVaultPin();
+      await deleteStoredVaultBiometric();
       await saveStoredVault(parsed, new Date().toISOString());
+      clearVaultPinLockout();
       setBundle(parsed);
+      setStoredPin(null);
+      setBiometricEnabled(false);
       setMvk(null);
       setPayload(null);
+      setPendingPinSetup(null);
+      setPassphrase('');
+      setRecoveryInput('');
+      setUsePassphraseUnlock(false);
+      setPinSetupOpen(false);
       setNotice(
         lang === 'kn'
           ? '.nyayavault ಬ್ಯಾಕಪ್ ಆಮದು ಆಗಿದೆ! ಈಗ ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ ತೆರೆಯಿರಿ.'
@@ -620,10 +864,16 @@ export function VaultView({ lang }: VaultViewProps) {
     );
     if (!ok) return;
     await deleteStoredVault();
+    await deleteStoredVaultPin();
+    await deleteStoredVaultBiometric();
+    clearVaultPinLockout();
     setBundle(null);
+    setStoredPin(null);
+    setBiometricEnabled(false);
     setMvk(null);
     setPayload(null);
     setFreshRecoveryWords(null);
+    setPendingPinSetup(null);
     setLastBackupAt(null);
   }
 
@@ -651,7 +901,7 @@ export function VaultView({ lang }: VaultViewProps) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 max-w-full space-y-6 overflow-x-clip">
       {/* Hidden Input for .nyayavault Import */}
       <input
         ref={fileInputRef}
@@ -675,16 +925,20 @@ export function VaultView({ lang }: VaultViewProps) {
       />
 
       {/* Top Vault Security Control Bar */}
-      <div className="no-print surface-panel border-emerald-500/30 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-300">
+      <div className={`no-print surface-panel min-w-0 max-w-full border-emerald-500/30 flex flex-wrap items-center justify-between gap-3 ${bundle && !mvk ? 'p-2.5 sm:p-5 gap-2' : 'p-4 sm:p-5'}`}>
+        <div className={`flex min-w-0 items-center gap-2 sm:gap-3 ${bundle && !mvk ? 'flex-none' : 'flex-1'}`}>
+          <div className={`${bundle && !mvk ? 'h-8 w-8' : 'h-10 w-10'} shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-300`}>
             {mvk ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
           </div>
-          <div>
-            <h2 className="text-base md:text-lg font-bold text-gold-400">
-              .nyayavault — {lang === 'kn' ? 'ಖಾಸಗಿ ಎನ್‌ಕ್ರಿಪ್ಟೆಡ್ ಕೇಸ್ ವಾಲ್ಟ್' : 'Private Encrypted Case Vault'}
+          <div className="min-w-0">
+            <h2 className={`break-words font-bold text-gold-400 ${bundle && !mvk ? 'text-xs leading-snug' : 'text-base md:text-lg'}`}>
+              {bundle && !mvk
+                ? '.nyayavault'
+                : `.nyayavault — ${
+                    lang === 'kn' ? 'ಖಾಸಗಿ ಎನ್‌ಕ್ರಿಪ್ಟೆಡ್ ಕೇಸ್ ವಾಲ್ಟ್' : 'Private Encrypted Case Vault'
+                  }`}
             </h2>
-            <p className="text-xs text-emerald-300/90">
+            <p className={`text-xs text-emerald-300/90 ${bundle && !mvk ? 'hidden' : ''}`}>
               {lang === 'kn'
                 ? 'AES-256-GCM • Case Summary PDF • ದೃಶ್ಯ ಟೈಮ್‌ಲೈನ್ • BSA 63 SHA-256 • 100% ಸ್ಥಳೀಯ'
                 : 'AES-256-GCM • Case Summary PDF • Visual Timeline • BSA 63 SHA-256 • 100% Local'}
@@ -692,7 +946,7 @@ export function VaultView({ lang }: VaultViewProps) {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className={`flex max-w-full flex-wrap items-center ${bundle && !mvk ? 'gap-1' : 'gap-2'}`}>
           {mvk && allCases.length >= 2 && (
             <button
               type="button"
@@ -706,44 +960,148 @@ export function VaultView({ lang }: VaultViewProps) {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-800 border border-gold-500/40 text-xs text-gold-300 hover:bg-navy-700"
+            aria-label={lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಆಮದು' : 'Import .nyayavault'}
+            title={lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಆಮದು' : 'Import .nyayavault'}
+            className={`inline-flex items-center rounded-lg bg-navy-800 border border-gold-500/40 text-xs text-gold-300 hover:bg-navy-700 ${bundle && !mvk ? 'min-h-8 min-w-8 justify-center p-1.5' : 'gap-1.5 px-3 py-1.5'}`}
           >
             <Upload className="w-3.5 h-3.5" />
-            {lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಆಮದು' : 'Import .nyayavault'}
+            <span className={bundle && !mvk ? 'sr-only' : ''}>
+              {lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಆಮದು' : 'Import .nyayavault'}
+            </span>
           </button>
           {bundle && (
             <button
               type="button"
-              onClick={handleExportBackup}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-900/60 border border-emerald-500/50 text-xs text-emerald-200 hover:bg-emerald-800/60"
+              onClick={() => {
+                setShowBackupOptions((shown) => !shown);
+                setBackupPassphrase('');
+                setError(null);
+              }}
+              aria-label={lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್' : 'Export Backup'}
+              title={lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್' : 'Export Backup'}
+              className={`inline-flex items-center rounded-lg bg-emerald-900/60 border border-emerald-500/50 text-xs text-emerald-200 hover:bg-emerald-800/60 ${bundle && !mvk ? 'min-h-8 min-w-8 justify-center p-1.5' : 'gap-1.5 px-3 py-1.5'}`}
             >
               <Download className="w-3.5 h-3.5" />
-              {lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್' : 'Export Backup'}
+              <span className={bundle && !mvk ? 'sr-only' : ''}>
+                {lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್' : 'Export Backup'}
+              </span>
+            </button>
+          )}
+          {mvk && !storedPin && (
+            <button
+              type="button"
+              onClick={() => setPinSetupOpen(true)}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gold-400/45 bg-gold-500/15 px-3 py-1.5 text-xs font-semibold text-gold-200 hover:bg-gold-500/25"
+            >
+              <Lock className="h-3.5 w-3.5" />
+              {lang === 'kn' ? 'PIN ಹೊಂದಿಸಿ' : 'Set up PIN'}
+            </button>
+          )}
+          {mvk && biometricAvailable && (
+            <button
+              type="button"
+              onClick={() => void handleToggleBiometric()}
+              disabled={biometricBusy}
+              aria-pressed={biometricEnabled}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
+                biometricEnabled
+                  ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200'
+                  : 'border-ivory/20 bg-navy-800 text-ivory hover:border-emerald-400/45'
+              }`}
+            >
+              <Fingerprint className="h-3.5 w-3.5" />
+              {lang === 'kn' ? 'ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / Face Unlock' : 'Biometric Unlock'}
+              <span className="text-[10px]">{biometricEnabled ? 'ON' : 'OFF'}</span>
             </button>
           )}
           {mvk && (
             <button
               type="button"
               onClick={handleLockVault}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-navy-800 border border-ivory/25 text-xs text-ivory hover:bg-navy-700"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gold-400/45 bg-navy-800 px-3 py-1.5 text-xs font-bold text-ivory hover:bg-navy-700"
             >
               <Lock className="w-3.5 h-3.5" />
-              {lang === 'kn' ? 'ಲಾಕ್ ಮಾಡಿ' : 'Lock'}
+              {lang === 'kn' ? '🔒 ಲಾಕ್' : 'Lock'}
             </button>
           )}
           <button
             type="button"
             onClick={handleQuickExit}
-            title="Immediately clears memory and leaves page"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-900/70 border border-red-500/60 text-xs font-semibold text-red-100 hover:bg-red-800"
+            aria-label={lang === 'kn' ? 'ತ್ವರಿತ ನಿರ್ಗಮನ' : 'Quick Exit'}
+            title={lang === 'kn' ? 'ತ್ವರಿತ ನಿರ್ಗಮನ' : 'Quick Exit'}
+            className={`inline-flex items-center rounded-lg bg-red-900/70 border border-red-500/60 text-xs font-semibold text-red-100 hover:bg-red-800 ${bundle && !mvk ? 'min-h-8 min-w-8 justify-center p-1.5' : 'gap-1.5 px-3 py-1.5'}`}
           >
             <LogOut className="w-3.5 h-3.5" />
-            {lang === 'kn' ? 'ತ್ವರಿತ ನಿರ್ಗಮನ' : 'Quick Exit'}
+            <span className={bundle && !mvk ? 'sr-only' : ''}>
+              {lang === 'kn' ? 'ತ್ವರಿತ ನಿರ್ಗಮನ' : 'Quick Exit'}
+            </span>
           </button>
         </div>
       </div>
 
+      {showBackupOptions && bundle && (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            void handleExportBackup();
+          }}
+          className="no-print surface-panel min-w-0 max-w-full border-emerald-500/25 p-4 sm:p-5 space-y-3"
+        >
+          <div className="space-y-1">
+            <label htmlFor="vault-backup-passphrase" className="block text-xs font-semibold text-ivory">
+              {lang === 'kn' ? 'ಐಚ್ಛಿಕ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್' : 'Optional backup passphrase'}
+            </label>
+            <p className="text-[11px] leading-relaxed text-slateMuted">
+              {lang === 'kn'
+                ? 'ಖಾಲಿ ಬಿಡಿ: ಪ್ರಸ್ತುತ ವಾಲ್ಟ್ ಪಾಸ್‌ಫ್ರೇಸ್ ಉಳಿಯುತ್ತದೆ. ಬೇರೆ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಲಿ; ಹೆಚ್ಚು ಉದ್ದವಾದದ್ದು ಇನ್ನಷ್ಟು ಬಲವಾದದ್ದು.'
+                : 'Leave blank to keep your current vault passphrase. A separate backup passphrase needs 6+ characters; longer is stronger.'}
+            </p>
+          </div>
+          <input
+            id="vault-backup-passphrase"
+            type="password"
+            autoComplete="new-password"
+            value={backupPassphrase}
+            onChange={(event) => setBackupPassphrase(event.target.value)}
+            disabled={!mvk}
+            placeholder={
+              !mvk
+                ? lang === 'kn'
+                  ? 'ಬೇರೆ ಪಾಸ್‌ಫ್ರೇಸ್‌ಗೆ ವಾಲ್ಟ್ ತೆರೆಯಿರಿ'
+                  : 'Unlock to use a separate passphrase'
+                : lang === 'kn'
+                  ? '6+ ಅಕ್ಷರಗಳ ಬಲವಾದ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್'
+                  : 'Strong backup passphrase (6+ characters)'
+            }
+            className="surface-input"
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="submit"
+              disabled={busy}
+              className="min-h-11 rounded-xl bg-emerald-500/20 px-4 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-50"
+            >
+              {busy
+                ? lang === 'kn'
+                  ? 'ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗುತ್ತಿದೆ...'
+                  : 'Encrypting...'
+                : lang === 'kn'
+                  ? 'ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್'
+                  : 'Download encrypted backup'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowBackupOptions(false)}
+              className="min-h-11 rounded-xl border border-ivory/15 px-4 py-2 text-xs text-ivory/80 hover:bg-navy-800"
+            >
+              {lang === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+            </button>
+          </div>
+        </form>
+      )}
+
       {/* Safari / Eviction Persistence Warning */}
+      {mvk && (
       <div className="no-print rounded-xl bg-amber-950/35 border border-amber-500/30 px-4 py-3 text-xs text-amber-200/95 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-start gap-2">
           <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
@@ -762,6 +1120,7 @@ export function VaultView({ lang }: VaultViewProps) {
           {persisted !== null ? ` • Persistent: ${persisted ? 'Yes' : 'Browser Managed'}` : ''}
         </span>
       </div>
+      )}
 
       {error && (
         <div className="no-print rounded-xl bg-red-950/60 border border-red-500/50 px-4 py-3 text-sm text-red-200">
@@ -769,6 +1128,7 @@ export function VaultView({ lang }: VaultViewProps) {
         </div>
       )}
       {notice && (
+        (mvk || !storedPin || usePassphraseUnlock) &&
         <div className="no-print rounded-xl bg-emerald-950/60 border border-emerald-500/50 px-4 py-3 text-sm text-emerald-200">
           {notice}
         </div>
@@ -858,8 +1218,8 @@ export function VaultView({ lang }: VaultViewProps) {
                 </h4>
                 <p className="text-[11px] text-slateMuted leading-relaxed">
                   {lang === 'kn'
-                    ? '10 ನಿಮಿಷ ನಿಷ್ಕ್ರಿಯವಾಗಿದ್ದರೆ ತಾನಾಗಿಯೇ ಲಾಕ್ ಆಗುತ್ತದೆ; ತುರ್ತಿನಲ್ಲಿ ತಕ್ಷಣ ನಿರ್ಗಮಿಸಬಹುದು.'
-                    : 'Locks automatically after 10 minutes idle, with instant memory clear on exit.'}
+                    ? '3 ನಿಮಿಷ ನಿಷ್ಕ್ರಿಯವಾಗಿದ್ದರೆ ಅಥವಾ ಆಪ್‌ನಿಂದ 15 ಸೆಕೆಂಡ್‌ಗಿಂತ ಹೆಚ್ಚು ದೂರವಿದ್ದರೆ ಲಾಕ್ ಆಗುತ್ತದೆ.'
+                    : 'Locks after 3 minutes idle or 15 seconds away from the app.'}
                 </p>
               </div>
             </div>
@@ -944,9 +1304,51 @@ export function VaultView({ lang }: VaultViewProps) {
         </div>
       )}
 
+      {pendingPinSetup && bundle && (
+        <VaultPinLock mode="setup" lang={lang} onSetupPin={handleSetupPin} />
+      )}
+
+      {mvk && pinSetupOpen && (
+        <div className="no-print flex min-w-0 max-w-full flex-col items-center">
+          <VaultPinLock
+            mode="setup"
+            lang={lang}
+            onSetupPin={handleSetupPin}
+          />
+          <button
+            type="button"
+            onClick={() => setPinSetupOpen(false)}
+            className="mx-auto mt-2 block min-h-10 px-4 text-xs text-slateMuted hover:text-ivory"
+          >
+            {lang === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+          </button>
+        </div>
+      )}
+
       {/* STATE 2: VAULT EXISTS & LOCKED */}
-      {bundle && !mvk && (
+      {bundle && !mvk && !pendingPinSetup && (
+        storedPin && !usePassphraseUnlock && !recoveryMode ? (
+          <VaultPinLock
+            mode="unlock"
+            lang={lang}
+            biometricEnabled={Boolean(biometricEnabled && biometricAvailable)}
+            onUnlockPin={handleUnlockWithPin}
+            onBiometricUnlock={handleUnlockWithBiometric}
+            onUsePassphrase={() => setUsePassphraseUnlock(true)}
+          />
+        ) : (
         <div className="no-print max-w-2xl mx-auto surface-panel p-6 sm:p-8 space-y-5">
+          {biometricEnabled && biometricAvailable && !usePassphraseUnlock && !recoveryMode && (
+            <button
+              type="button"
+              onClick={() => void handleBiometricFallbackUnlock()}
+              disabled={busy}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 py-2 text-sm font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+            >
+              <Fingerprint className="h-5 w-5" />
+              {lang === 'kn' ? 'ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ ಮೂಲಕ ತೆರೆಯಿರಿ' : 'Unlock with biometrics'}
+            </button>
+          )}
           {!recoveryMode ? (
             <form onSubmit={handleUnlockVault} className="space-y-4">
               <h3 className="text-lg font-bold text-gold-400">
@@ -973,7 +1375,19 @@ export function VaultView({ lang }: VaultViewProps) {
                     ? 'ವಾಲ್ಟ್ ತೆರೆಯಿರಿ'
                     : 'Unlock Vault'}
               </button>
-              <div className="flex items-center justify-between pt-2 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
+                {storedPin && usePassphraseUnlock && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUsePassphraseUnlock(false);
+                      setPassphrase('');
+                    }}
+                    className="text-emerald-300 hover:underline"
+                  >
+                    {lang === 'kn' ? 'PIN ಬಳಸಿ ತೆರೆಯಿರಿ' : 'Use PIN instead'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setRecoveryMode(true)}
@@ -1031,6 +1445,7 @@ export function VaultView({ lang }: VaultViewProps) {
             </form>
           )}
         </div>
+        )
       )}
 
       {/* FRESH 24-WORD RECOVERY KIT BANNER */}

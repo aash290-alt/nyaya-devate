@@ -57,6 +57,7 @@ export interface VaultBundle {
 
 export const DEFAULT_WRAP_ITERATIONS = 310_000;
 export const DEFAULT_DATA_ITERATIONS = 100_000;
+export const PIN_WRAP_ITERATIONS = 250_000;
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -211,6 +212,49 @@ export async function unlockWithPassphrase(
   const { mvk } = await decryptJson<{ mvk: string }>(bundle.passphraseWrap, passphrase);
   const payload = await decryptJson<VaultPayload>(bundle.dataEnvelope, mvk);
   return { mvk, payload };
+}
+
+export async function unlockWithVaultKey(
+  bundle: VaultBundle,
+  mvk: string
+): Promise<{ mvk: string; payload: VaultPayload }> {
+  const payload = await decryptJson<VaultPayload>(bundle.dataEnvelope, mvk);
+  return { mvk, payload };
+}
+
+export async function wrapVaultKeyWithPin(mvk: string, pin: string): Promise<EncryptedEnvelope> {
+  if (!/^\d{4}$/.test(pin)) {
+    throw new Error('PIN must contain exactly four digits.');
+  }
+  return encryptJson({ mvk }, pin, PIN_WRAP_ITERATIONS);
+}
+
+export async function unlockWithPin(
+  bundle: VaultBundle,
+  pinWrap: EncryptedEnvelope,
+  pin: string
+): Promise<{ mvk: string; payload: VaultPayload }> {
+  if (!/^\d{4}$/.test(pin)) {
+    throw new Error('PIN must contain exactly four digits.');
+  }
+  const { mvk } = await decryptJson<{ mvk: string }>(pinWrap, pin);
+  return unlockWithVaultKey(bundle, mvk);
+}
+
+export async function createPassphraseProtectedBackup(
+  bundle: VaultBundle,
+  mvk: string,
+  passphrase: string
+): Promise<VaultBundle> {
+  if (passphrase.trim().length < 6) {
+    throw new Error('Backup passphrase must be at least 6 characters.');
+  }
+  const passphraseWrap = await encryptJson({ mvk }, passphrase);
+  return {
+    ...bundle,
+    passphraseWrap,
+    updatedAt: new Date().toISOString()
+  };
 }
 
 export async function unlockWithRecoveryKey(
