@@ -79,7 +79,7 @@ export function BnsComparatorTool({ lang }: { lang: Lang }) {
       {/* Substantive Search & Filter */}
       <div className="rounded-2xl bg-navy-900 border border-gold-500/25 p-5 space-y-4">
         <div className="flex flex-wrap gap-3">
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="relative flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px]">
             <Search className="w-4 h-4 text-gold-400 absolute left-3 top-3" />
             <input
               type="text"

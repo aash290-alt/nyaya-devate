@@ -61,7 +61,7 @@ export function AntiScamNoticeShield({ lang }: { lang: Lang }) {
             value={cnrInput}
             onChange={(e) => setCnrInput(e.target.value)}
             placeholder={isKn ? 'CNR ನಮೂದಿಸಿ (ಉದಾ: KABG010012342026)' : 'Enter 16-char CNR (e.g., KABG010012342026)'}
-            className="flex-1 min-w-[220px] rounded-xl bg-navy-950 border border-gold-500/30 px-3.5 py-2 text-xs text-ivory font-mono placeholder:font-kannada placeholder:text-slateMuted/70 focus:outline-none focus:border-gold-400"
+            className="flex-1 min-w-0 w-full sm:w-auto sm:min-w-[220px] rounded-xl bg-navy-950 border border-gold-500/30 px-3.5 py-2 text-xs text-ivory font-mono placeholder:font-kannada placeholder:text-slateMuted/70 focus:outline-none focus:border-gold-400"
           />
           <button
             type="button"

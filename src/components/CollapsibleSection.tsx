@@ -158,7 +158,7 @@ export function CollapsibleSection({
         >
           <div
             id={panelId}
-            className="collapsible-reveal px-4 sm:px-5 pb-5 pt-4 space-y-4 min-w-0"
+            className="collapsible-reveal px-0 sm:px-2 pb-5 pt-3 space-y-4 min-w-0 max-w-full overflow-x-hidden"
           >
             {children}
           </div>
@@ -166,7 +166,7 @@ export function CollapsibleSection({
       ) : open && !fullScreenOnOpen ? (
         <div
           id={panelId}
-          className="collapsible-reveal px-4 sm:px-5 pb-5 pt-4 border-t border-ivory/10 space-y-4 min-w-0"
+          className="collapsible-reveal px-4 sm:px-5 pb-5 pt-4 border-t border-ivory/10 space-y-4 min-w-0 max-w-full overflow-x-hidden"
         >
           {children}
         </div>

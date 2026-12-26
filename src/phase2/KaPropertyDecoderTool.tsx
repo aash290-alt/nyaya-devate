@@ -86,6 +86,7 @@ export function KaPropertyDecoderTool({ lang }: { lang: Lang }) {
                 <button
                   key={val}
                   type="button"
+                  aria-pressed={area === val}
                   onClick={() => setArea(val)}
                   className={`px-3 py-2.5 rounded-xl border text-left font-semibold transition ${
                     area === val

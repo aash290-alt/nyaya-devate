@@ -316,6 +316,7 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
                 <button
                   key={cat.id}
                   type="button"
+                  aria-pressed={bareCategory === cat.id}
                   onClick={() => setBareCategory(cat.id)}
                   className={`rounded-lg px-3 py-1.5 text-xs font-medium border transition ${
                     bareCategory === cat.id
@@ -328,7 +329,7 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
               ))}
             </div>
 
-            <div className="relative min-w-[240px]">
+            <div className="relative w-full sm:w-auto min-w-0 sm:min-w-[240px]">
               <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -450,7 +451,7 @@ export function StudentHubView({ lang }: StudentHubViewProps) {
               ))}
             </div>
 
-            <div className="relative min-w-[240px]">
+            <div className="relative w-full sm:w-auto min-w-0 sm:min-w-[240px]">
               <Search className="w-4 h-4 text-slateMuted absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"

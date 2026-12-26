@@ -748,6 +748,7 @@ export function CalculatorsHubView({ lang, initialTab }: CalculatorsHubViewProps
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
+                aria-pressed={maintTrack === 'matrimonial-child'}
                 onClick={() => setMaintTrack('matrimonial-child')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                   maintTrack === 'matrimonial-child'
@@ -759,6 +760,7 @@ export function CalculatorsHubView({ lang, initialTab }: CalculatorsHubViewProps
               </button>
               <button
                 type="button"
+                aria-pressed={maintTrack === 'senior-citizen'}
                 onClick={() => setMaintTrack('senior-citizen')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
                   maintTrack === 'senior-citizen'

@@ -471,6 +471,7 @@ export function WizardsHub({
                   <button
                     key={m}
                     type="button"
+                    aria-pressed={police.mode === m}
                     onClick={() => setPolice({ ...police, mode: m })}
                     className={`min-h-[44px] py-2 px-2.5 rounded-xl border text-[13px] sm:text-xs font-semibold tactile-press ${
                       police.mode === m
@@ -587,6 +588,7 @@ export function WizardsHub({
                   <button
                     key={m}
                     type="button"
+                    aria-pressed={rti.mode === m}
                     onClick={() => setRti({ ...rti, mode: m })}
                     className={`min-h-[44px] py-2 px-2.5 rounded-xl border text-[13px] sm:text-xs font-semibold tactile-press ${
                       rti.mode === m

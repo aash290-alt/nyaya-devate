@@ -39,8 +39,8 @@ export function ProPassView({ lang, onBack }: ProPassViewProps) {
       onBack={onBack}
       className="pro-pass-view"
     >
-      <div className="max-w-lg mx-auto py-1 sm:py-3">
-        <section className="surface-panel p-4 sm:p-6 space-y-4 min-w-0">
+      <div className="w-full max-w-md mx-auto py-1 sm:py-3 min-w-0">
+        <section className="nd-modal-card surface-panel w-full max-w-full overflow-x-hidden p-4 sm:p-6 space-y-4 min-w-0">
           {/* Crisp Price Header */}
           <div className="text-center space-y-2">
             <div className="inline-flex items-baseline justify-center gap-1.5">

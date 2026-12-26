@@ -1203,9 +1203,9 @@ export function VaultView({ lang }: VaultViewProps) {
             onClick={(e) => {
               if (e.target === e.currentTarget) setChangePinOpen(false);
             }}
-            className="no-print fixed inset-0 z-[10025] flex items-center justify-center bg-navy-950/80 backdrop-blur-sm p-4"
+            className="no-print nd-modal-backdrop fixed inset-0 z-[10025] flex items-center justify-center p-3 sm:p-4"
           >
-            <div className="w-full max-w-sm space-y-2">
+            <div className="w-[calc(100vw-24px)] max-w-sm max-h-[88dvh] overflow-y-auto overflow-x-hidden space-y-2">
               <VaultPinLock
                 mode="setup"
                 lang={lang}
@@ -1552,11 +1552,11 @@ export function VaultView({ lang }: VaultViewProps) {
             onClick={(e) => {
               if (e.target === e.currentTarget) setFolderModal(null);
             }}
-            className="no-print fixed inset-0 z-[10025] flex items-end sm:items-center justify-center bg-navy-950/75 backdrop-blur-sm p-0 sm:p-4"
+            className="no-print nd-modal-backdrop fixed inset-0 z-[10025] flex items-end sm:items-center justify-center p-0 sm:p-4"
           >
             <form
               onSubmit={handleFolderModalSubmit}
-              className="surface-panel w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-gold-500/35"
+              className="nd-modal-card surface-panel w-full max-w-full sm:w-[calc(100vw-24px)] sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-gold-500/35"
             >
               <div className="flex items-center justify-between gap-2">
                 <h3 id="vault-folder-modal-title" className="text-base font-bold text-gold-300">

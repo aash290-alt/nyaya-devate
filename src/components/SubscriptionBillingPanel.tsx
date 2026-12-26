@@ -205,6 +205,7 @@ export function SubscriptionBillingPanel({
             </button>
             <button
               type="button"
+              aria-pressed={mode === 'local_receipt'}
               onClick={() => {
                 setMode('local_receipt');
                 setErrorMsg(null);

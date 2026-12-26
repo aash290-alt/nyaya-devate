@@ -556,15 +556,16 @@ export function RazorpayCheckoutBox({
           </button>
 
           {restoreOpen && (
-            <div className="mt-2 rounded-2xl bg-navy-950/75 border border-gold-500/25 p-3.5 space-y-3 min-w-0">
-              <div className="flex items-center gap-1.5">
+            <div className="mt-2 rounded-2xl bg-navy-950/75 border border-gold-500/25 p-3.5 space-y-3 min-w-0 max-w-full overflow-x-hidden">
+              <div className="flex items-center gap-1.5 min-w-0">
                 <button
                   type="button"
+                  aria-pressed={restoreTab === 'payment'}
                   onClick={() => {
                     setRestoreTab('payment');
                     setRestoreError(null);
                   }}
-                  className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11.5px] font-bold border transition ${
+                  className={`flex-1 min-w-0 py-2 px-2.5 rounded-lg text-[11.5px] font-bold border transition ${
                     restoreTab === 'payment'
                       ? 'bg-gold-500/20 border-gold-400/50 text-gold-200'
                       : 'bg-navy-900 border-ivory/15 text-slateMuted hover:text-ivory'
@@ -574,11 +575,12 @@ export function RazorpayCheckoutBox({
                 </button>
                 <button
                   type="button"
+                  aria-pressed={restoreTab === 'link'}
                   onClick={() => {
                     setRestoreTab('link');
                     setRestoreError(null);
                   }}
-                  className={`flex-1 py-1.5 px-2.5 rounded-lg text-[11.5px] font-bold border transition ${
+                  className={`flex-1 min-w-0 py-2 px-2.5 rounded-lg text-[11.5px] font-bold border transition ${
                     restoreTab === 'link'
                       ? 'bg-gold-500/20 border-gold-400/50 text-gold-200'
                       : 'bg-navy-900 border-ivory/15 text-slateMuted hover:text-ivory'

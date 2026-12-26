@@ -160,7 +160,7 @@ export function PostDemiseFamilyKitPanel({ lang }: { lang: Lang }) {
         </div>
       </div>
 
-      <div className="snap-rail sm:flex-wrap sm:overflow-visible no-scrollbar gap-2 pb-1 sm:pb-0">
+      <div className="snap-rail sm:flex-wrap sm:overflow-visible no-scrollbar gap-2 pb-1 sm:pb-0 w-full max-w-full min-w-0">
         <button
           type="button"
           onClick={() => setActivePhase('ALL')}

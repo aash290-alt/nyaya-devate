@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X, ZoomIn } from 'lucide-react';
 import type { Lang } from '../i18n/config';
 import { useDocumentScrollLock } from '../hooks/useDocumentScrollLock';
@@ -28,7 +29,7 @@ export function BrandLightbox({ item, lang, onClose }: BrandLightboxProps) {
 
   if (!item) return null;
 
-  return (
+  const lightbox = (
     <div
       role="dialog"
       aria-modal="true"
@@ -36,11 +37,11 @@ export function BrandLightbox({ item, lang, onClose }: BrandLightboxProps) {
       ref={dialogRef}
       tabIndex={-1}
       onClick={onClose}
-      className="no-print fixed inset-0 z-50 flex items-center justify-center bg-navy-950/90 backdrop-blur-md p-4 sm:p-6"
+      className="no-print nd-modal-backdrop fixed inset-0 z-[10030] flex items-center justify-center p-3 sm:p-6"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg rounded-2xl bg-navy-900 border border-gold-500/40 shadow-2xl shadow-black/80 overflow-hidden"
+        className="nd-modal-card relative w-[calc(100vw-24px)] max-w-md max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-2xl bg-navy-900 border border-gold-500/40 shadow-2xl shadow-black/80"
       >
         <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-gold-500/20 bg-navy-950/60">
           <div className="flex items-center gap-2 min-w-0">
@@ -83,4 +84,6 @@ export function BrandLightbox({ item, lang, onClose }: BrandLightboxProps) {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(lightbox, document.body) : lightbox;
 }

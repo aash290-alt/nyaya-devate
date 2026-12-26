@@ -119,16 +119,16 @@ export function RightsCardStudioPanel({ lang }: RightsCardStudioPanelProps) {
       badgeClassName="bg-emerald-500/15 border-emerald-400/40 text-emerald-200"
     >
       {/* 8 Topic Pills — Horizontal Snap-Rail on Mobile, Wrapped on sm+ */}
-      <div className="space-y-2 overflow-hidden min-w-0">
-        <div className="sm:hidden flex items-center justify-between text-[11px] text-slateMuted px-0.5">
-          <span>{isKn ? '8 ಹಕ್ಕುಗಳ ವಿಷಯಗಳು' : '8 citizen rights topics'}</span>
-          <span className="text-gold-300/90 font-semibold">
+      <div className="space-y-2 w-full max-w-full overflow-hidden min-w-0">
+        <div className="sm:hidden flex items-center justify-between text-[11px] text-slateMuted px-0.5 min-w-0 gap-2">
+          <span className="truncate">{isKn ? '8 ಹಕ್ಕುಗಳ ವಿಷಯಗಳು' : '8 citizen rights topics'}</span>
+          <span className="text-gold-300/90 font-semibold shrink-0">
             {isKn ? 'ಬಲಕ್ಕೆ ಸ್ವೈಪ್ ಮಾಡಿ →' : 'Swipe right →'}
           </span>
         </div>
 
-        <div className="relative min-w-0">
-          <div className="snap-rail sm:flex-wrap sm:overflow-visible no-scrollbar gap-2 pb-1 sm:pb-0 pr-8 sm:pr-0 w-full min-w-0">
+        <div className="relative w-full max-w-full min-w-0 overflow-hidden">
+          <div className="snap-rail sm:flex-wrap sm:overflow-visible no-scrollbar gap-2 pb-1 sm:pb-0 pr-8 sm:pr-0 w-full max-w-full min-w-0 overflow-x-auto">
             {CITIZEN_RIGHTS_CARDS.map((item) => {
               const active = item.id === card.id;
               return (
@@ -150,7 +150,7 @@ export function RightsCardStudioPanel({ lang }: RightsCardStudioPanelProps) {
           </div>
           <div
             aria-hidden="true"
-            className="sm:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-9 bg-gradient-to-l from-navy-900 to-transparent"
+            className="rights-card-fade sm:hidden pointer-events-none absolute right-0 top-0 bottom-1 w-9 bg-gradient-to-l from-navy-900 to-transparent"
           />
         </div>
       </div>
@@ -234,9 +234,10 @@ export function RightsCardStudioPanel({ lang }: RightsCardStudioPanelProps) {
       </div>
 
       {/* Live Visual Poster Preview */}
-      <div className="flex justify-center">
+      <div className="flex justify-center w-full max-w-full min-w-0">
         <div
-          className={`w-full ${
+          data-poster-dark={!isLightTheme ? 'true' : undefined}
+          className={`w-full max-w-full min-w-0 ${
             aspect === 'status' ? 'max-w-sm' : 'max-w-2xl'
           } rounded-2xl border-2 p-4 sm:p-6 space-y-4 shadow-2xl transition-all duration-200 ${theme.previewClasses}`}
         >

@@ -483,6 +483,7 @@ export function AibeTimedQuizPanel({ lang }: { lang: Lang }) {
               <button
                 key={n}
                 type="button"
+                aria-pressed={!onlyBookmarked && setLimit === n}
                 onClick={() => {
                   setOnlyBookmarked(false);
                   setSetLimit(n);

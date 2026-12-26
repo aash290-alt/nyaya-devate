@@ -24,7 +24,7 @@
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -50,6 +50,12 @@ html.theme-light {
 }
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   * {
     scrollbar-width: thin;
     scrollbar-color: rgba(184, 134, 11, 0.42) transparent;
@@ -69,11 +75,18 @@ html.theme-light {
     border-radius: 999px;
   }
 
+  html,
+  body,
+  #root {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   html {
     scroll-behavior: smooth;
     background-color: rgb(var(--color-navy-950));
     color: rgb(var(--color-ivory));
-    overflow-x: clip;
     font-size: 16px;
     -webkit-tap-highlight-color: transparent;
     transition: font-size 0.25s ease, background-color 0.35s ease, color 0.35s ease;
@@ -137,7 +150,7 @@ html.theme-light {
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
@@ -153,7 +166,7 @@ html.theme-light {
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: none;
   }
 }
 
@@ -235,6 +248,9 @@ html.theme-light {
   .snap-rail {
     display: flex;
     flex-wrap: nowrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
     overflow-x: auto;
     scroll-snap-type: x proximity;
     -webkit-overflow-scrolling: touch;
@@ -654,12 +670,13 @@ html.theme-light [class*="text-slateMuted"] {
 }
 
 /* Pale Gold Text -> Rich Royal Bronze Gold (High Contrast on Alabaster/White) */
+html.theme-light [class*="text-gold-100"],
 html.theme-light [class*="text-gold-200"],
 html.theme-light [class*="text-gold-300"],
 html.theme-light [class*="text-gold-400"],
 html.theme-light [class*="text-gold-500"],
 html.theme-light [class*="text-gold-600"] {
-  color: #734b09 !important;
+  color: #78350f !important;
 }
 
 /* Layered Elevation: Inset Navy-950 -> Warm Alabaster, Surface Navy-900 -> Crisp White */
@@ -673,8 +690,8 @@ html.theme-light [class*="bg-navy-800"],
 html.theme-light [class*="bg-navy-700"] {
   background-color: #efe9dc !important;
 }
-html.theme-light [role="dialog"] {
-  background-color: rgba(15, 23, 42, 0.72) !important;
+html.theme-light [role="dialog"]:not(.fullscreen-spoke) {
+  background-color: rgba(7, 13, 25, 0.72) !important;
 }
 
 /* Crisp subtle borders for ivory/10 dividers in Light Mode */
@@ -892,50 +909,97 @@ html:not(.theme-light) .stitch-tint-vault { background-color: #261c3e !important
   position: fixed;
   inset: 0;
   z-index: 10000;
+  width: 100%;
+  max-width: 100%;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
-  background: #121d33;
+  background-color: #0b1426 !important;
   color: #f8f7f4;
   padding: 0 1rem calc(5.5rem + env(safe-area-inset-bottom));
 }
 
 html.theme-light .fullscreen-spoke {
-  background: #f8f7f4;
-  color: #121d33;
+  background-color: #f8f5ee !important;
+  color: #0b1426 !important;
+}
+
+.nd-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: 100%;
+  background-color: rgba(7, 13, 25, 0.72) !important;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.nd-modal-card {
+  background-color: #0f1a2e !important;
+  color: #f5f2ea;
+  border-color: rgba(200, 164, 93, 0.38);
+}
+
+html.theme-light .nd-modal-card {
+  background-color: #ffffff !important;
+  color: #0b1426 !important;
+  border-color: #dfd8c7 !important;
+  box-shadow: 0 20px 50px -15px rgba(11, 20, 38, 0.28) !important;
+}
+
+html.theme-light .fullscreen-spoke .surface-panel {
+  background-color: #ffffff !important;
+  border-color: #e2dccd !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.theme-light .fullscreen-spoke .surface-card {
+  background-color: #fbf9f4 !important;
+  border-color: #e2dccd !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html:not(.theme-light) .fullscreen-spoke .surface-panel {
+  background-color: #0f1a2e !important;
 }
 
 .subpage-top-bar {
   position: sticky;
   top: 60px;
+  left: 0;
+  right: 0;
   z-index: 20;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   min-height: 3rem;
   margin: 0 auto 1rem;
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.5rem 0;
-  color: #334155;
-  background: rgba(248, 247, 244, 0.92);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.8);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  color: #0b1426;
+  background-color: #f8f5ee !important;
+  border-bottom: 1px solid #dfd8c7 !important;
 }
 
 html:not(.theme-light) .subpage-top-bar {
-  color: rgba(254, 243, 199, 0.9);
-  background: rgba(18, 29, 51, 0.92);
-  border-color: rgba(245, 158, 11, 0.15);
+  color: rgba(254, 243, 199, 0.95);
+  background-color: #0b1426 !important;
+  border-bottom: 1px solid rgba(200, 164, 93, 0.24) !important;
 }
 
 .subpage-top-bar h1 {
-  color: #334155;
+  color: #0b1426;
 }
 
 html:not(.theme-light) .subpage-top-bar h1 {
-  color: rgba(254, 243, 199, 0.9);
+  color: rgba(254, 243, 199, 0.95);
 }
 
 .subpage-top-bar button {
@@ -953,6 +1017,9 @@ body > .fullscreen-spoke:not(:last-of-type) {
 
 .subpage-top-bar--fullscreen {
   top: 0;
+  left: 0;
+  right: 0;
+  width: calc(100% + 2rem);
   max-width: none;
   margin-left: -1rem;
   margin-right: -1rem;
@@ -965,6 +1032,7 @@ body > .fullscreen-spoke:not(:last-of-type) {
   min-width: 0;
   margin: 0 auto;
   padding-bottom: 1rem;
+  overflow-x: clip;
 }
 
 .fullscreen-spoke .surface-panel,
@@ -1835,3 +1903,156 @@ html:not(.theme-light) .stitch-tint-draft { background-color: #1a2744 !important
 html:not(.theme-light) .stitch-tint-tool  { background-color: #332a18 !important; color: #e6c36a !important; }
 html:not(.theme-light) .stitch-tint-study { background-color: #132e26 !important; color: #7ddcb4 !important; }
 html:not(.theme-light) .stitch-tint-vault { background-color: #261c3e !important; color: #c9b6ff !important; }
+
+/* =====================================================================
+   SITE-WIDE LIGHT MODE HIGH-CONTRAST PILLS, BADGES, OVERLAYS & MYTH UI
+   ===================================================================== */
+html.theme-light [class*="bg-gold-500/5"],
+html.theme-light [class*="bg-gold-500/10"],
+html.theme-light [class*="bg-gold-500/15"],
+html.theme-light [class*="bg-gold-500/20"],
+html.theme-light [class*="bg-gold-500/25"],
+html.theme-light [class*="bg-gold-500/30"] {
+  background-color: #fef3c7 !important;
+  border-color: rgba(146, 64, 14, 0.42) !important;
+  color: #78350f !important;
+}
+
+html.theme-light [class*="bg-amber-500/5"],
+html.theme-light [class*="bg-amber-500/10"] {
+  background-color: #fffbeb !important;
+  border-color: rgba(180, 83, 9, 0.4) !important;
+  color: #78350f !important;
+}
+
+html.theme-light [class*="bg-emerald-500/10"] {
+  background-color: #ecfdf5 !important;
+  border-color: rgba(5, 150, 105, 0.36) !important;
+  color: #065f46 !important;
+}
+
+html.theme-light [class*="bg-rose-500/10"] {
+  background-color: #fff1f2 !important;
+  border-color: rgba(225, 29, 72, 0.36) !important;
+  color: #9f1239 !important;
+}
+
+html.theme-light [class*="bg-sky-500/15"],
+html.theme-light [class*="bg-sky-500/20"] {
+  background-color: #f0f9ff !important;
+  border-color: rgba(3, 105, 161, 0.36) !important;
+  color: #0369a1 !important;
+}
+
+html.theme-light [class*="text-sky-200"],
+html.theme-light [class*="text-sky-400"] {
+  color: #0369a1 !important;
+}
+
+html.theme-light [class*="text-amber-400"] {
+  color: #92400e !important;
+}
+
+html.theme-light [class*="text-emerald-400"] {
+  color: #047857 !important;
+}
+
+html.theme-light [class*="text-red-400"] {
+  color: #b91c1c !important;
+}
+
+/* Crisp Solid Selected/Active Pills in Light Mode (Deep Navy #0B1426 + Gold #F5D061) */
+html.theme-light button[aria-pressed="true"][class*="bg-gold-500/"],
+html.theme-light button[aria-selected="true"][class*="bg-gold-500/"],
+html.theme-light button.nd-pill-active {
+  background-color: #0b1426 !important;
+  border-color: #0b1426 !important;
+  color: #f5d061 !important;
+  box-shadow: 0 4px 12px -4px rgba(11, 20, 38, 0.35) !important;
+}
+
+html.theme-light button[aria-pressed="true"][class*="bg-gold-500/"] *,
+html.theme-light button[aria-selected="true"][class*="bg-gold-500/"] *,
+html.theme-light button.nd-pill-active * {
+  color: #f5d061 !important;
+}
+
+html.theme-light .fullscreen-spoke .rights-card-fade {
+  --tw-gradient-from: #f8f5ee !important;
+}
+
+/* Preserve Rich Dark Theme Inside Dark Rights Card PNG Poster Previews in Light Mode */
+html.theme-light [data-poster-dark="true"] [class*="text-gold-"] {
+  color: #f5d061 !important;
+}
+html.theme-light [data-poster-dark="true"] [class*="text-white"] {
+  color: #ffffff !important;
+}
+html.theme-light [data-poster-dark="true"] [class*="text-slate-100"] {
+  color: #f1f5f9 !important;
+}
+html.theme-light [data-poster-dark="true"] [class*="text-slate-300"] {
+  color: #cbd5e1 !important;
+}
+
+/* Light Mode Contrast for Myth-Buster Game HUD & Answer Buttons */
+html.theme-light .myth-game-progress-count,
+html.theme-light .myth-game-library {
+  border-color: rgba(146, 64, 14, 0.42);
+  background: #fef3c7;
+  color: #78350f;
+}
+
+html.theme-light .myth-game-score {
+  border-color: rgba(5, 150, 105, 0.4);
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+html.theme-light .myth-game-score-detail {
+  color: #047857;
+}
+
+html.theme-light .myth-game-progress-track {
+  background: #e5dec9;
+}
+
+html.theme-light .myth-answer-myth {
+  border-color: rgba(225, 29, 72, 0.48);
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+html.theme-light .myth-answer-fact {
+  border-color: rgba(5, 150, 105, 0.48);
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+html.theme-light .myth-game-quick-actions button {
+  border-color: rgba(146, 64, 14, 0.35);
+  background: #fef3c7;
+  color: #78350f;
+}
+
+html.theme-light .myth-reveal.is-correct {
+  border-color: rgba(5, 150, 105, 0.5);
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+html.theme-light .myth-reveal.is-incorrect {
+  border-color: rgba(180, 83, 9, 0.5);
+  background: #fffbeb;
+  color: #78350f;
+}
+
+html.theme-light .myth-explanation-scroll {
+  background: #ffffff;
+  border: 1px solid #e2dccd;
+}
+
+html.theme-light .myth-next-button {
+  background: #0b1426;
+  color: #f5d061;
+}

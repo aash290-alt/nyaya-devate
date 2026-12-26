@@ -75,6 +75,7 @@ export function CourtroomPhrasebookPanel({ lang }: { lang: Lang }) {
             <button
               key={cat.id}
               type="button"
+              aria-pressed={category === cat.id}
               onClick={() => setCategory(cat.id)}
               className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${
                 category === cat.id

@@ -248,7 +248,7 @@ export function VaultPinLock(props: VaultPinLockProps) {
 
   return (
     <section
-      className={`vault-pin-panel mx-auto w-full max-w-sm min-w-0 rounded-2xl border border-emerald-500/35 bg-navy-900 p-3 sm:p-6 ${
+      className={`vault-pin-panel nd-modal-card mx-auto w-full max-w-sm min-w-0 overflow-x-hidden rounded-2xl border border-emerald-500/35 bg-navy-900 p-3 sm:p-6 ${
         shake ? 'vault-pin-shake' : ''
       }`}
       aria-label={title}

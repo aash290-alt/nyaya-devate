@@ -115,8 +115,8 @@ export function DailyLegalFactCard({ lang, onOpenTarget }: DailyLegalFactCardPro
 
       <div className="pt-3 border-t border-ivory/10 flex flex-wrap items-center justify-between gap-2.5">
         <div className="inline-flex items-center gap-1 rounded-xl bg-navy-950/75 border border-gold-500/20 p-0.5 text-[11px]">
-          <button type="button" onClick={() => setAspect('square')} className={`px-2.5 py-1 rounded-lg font-semibold transition ${aspect === 'square' ? 'bg-gold-500/20 text-gold-200' : 'text-slateMuted hover:text-ivory'}`}>1:1 Post</button>
-          <button type="button" onClick={() => setAspect('status')} className={`px-2.5 py-1 rounded-lg font-semibold transition ${aspect === 'status' ? 'bg-gold-500/20 text-gold-200' : 'text-slateMuted hover:text-ivory'}`}>9:16 Status</button>
+          <button type="button" aria-pressed={aspect === 'square'} onClick={() => setAspect('square')} className={`px-2.5 py-1 rounded-lg font-semibold transition ${aspect === 'square' ? 'bg-gold-500/20 text-gold-200' : 'text-slateMuted hover:text-ivory'}`}>1:1 Post</button>
+          <button type="button" aria-pressed={aspect === 'status'} onClick={() => setAspect('status')} className={`px-2.5 py-1 rounded-lg font-semibold transition ${aspect === 'status' ? 'bg-gold-500/20 text-gold-200' : 'text-slateMuted hover:text-ivory'}`}>9:16 Status</button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 min-w-0 max-w-full">
           <button type="button" disabled={busy} onClick={handleDownloadPng} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-navy-950/85 hover:bg-navy-800 border border-gold-500/35 text-gold-200 text-xs font-semibold transition disabled:opacity-50">

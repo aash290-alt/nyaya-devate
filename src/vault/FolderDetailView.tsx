@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ArrowLeft,
   Calendar,
@@ -431,7 +432,7 @@ export function FolderDetailView({
           </button>
 
           {menuOpen && (
-            <div className="absolute right-0 top-12 z-40 w-60 rounded-2xl surface-panel border-gold-500/35 p-1.5 shadow-xl space-y-1">
+            <div className="nd-modal-card absolute right-0 top-12 z-40 w-60 max-w-[calc(100vw-24px)] rounded-2xl surface-panel border-gold-500/35 p-1.5 shadow-xl space-y-1">
               <button
                 type="button"
                 onClick={() => {
@@ -1245,76 +1246,80 @@ export function FolderDetailView({
       </div>
 
       {/* FILE PREVIEW MODAL */}
-      {previewFile && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={previewFile.meta.name}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) closePreview();
-          }}
-          className="no-print fixed inset-0 z-[10030] flex items-center justify-center bg-navy-950/85 backdrop-blur-sm p-3 sm:p-6"
-        >
-          <div className="surface-panel w-full max-w-3xl max-h-[90dvh] flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-ivory/10">
-              <div className="min-w-0">
-                <div className="text-xs sm:text-sm font-bold text-ivory truncate">
-                  {previewFile.meta.name}
-                </div>
-                <div className="text-[10px] font-mono text-emerald-300 truncate">
-                  SHA-256: {previewFile.meta.sha256}
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => void handleDownloadFile(previewFile.meta)}
-                  className="min-h-9 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-200 inline-flex items-center gap-1"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  {isKn ? 'ಉಳಿಸಿ' : 'Save'}
-                </button>
-                <button
-                  type="button"
-                  onClick={closePreview}
-                  aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close preview'}
-                  className="min-h-9 min-w-9 rounded-xl bg-navy-800 text-slateMuted hover:text-ivory inline-flex items-center justify-center"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-navy-950/50">
-              {previewFile.mimeType === 'application/pdf' ? (
-                <div className="w-full space-y-3">
-                  <iframe
-                    src={previewFile.url}
-                    title={previewFile.meta.name}
-                    className="w-full h-[65dvh] rounded-xl bg-white border border-ivory/15"
-                  />
-                  <div className="text-center">
-                    <a
-                      href={previewFile.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold-300 hover:underline"
+      {previewFile &&
+        (() => {
+          const modal = (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label={previewFile.meta.name}
+              onClick={(e) => {
+                if (e.target === e.currentTarget) closePreview();
+              }}
+              className="no-print nd-modal-backdrop fixed inset-0 z-[10035] flex items-center justify-center p-3 sm:p-6"
+            >
+              <div className="nd-modal-card surface-panel w-[calc(100vw-24px)] max-w-3xl max-h-[88dvh] flex flex-col overflow-hidden rounded-2xl">
+                <div className="flex items-center justify-between gap-2 px-4 py-3 border-b border-ivory/10">
+                  <div className="min-w-0">
+                    <div className="text-xs sm:text-sm font-bold text-ivory truncate">
+                      {previewFile.meta.name}
+                    </div>
+                    <div className="text-[10px] font-mono text-emerald-300 truncate">
+                      SHA-256: {previewFile.meta.sha256}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => void handleDownloadFile(previewFile.meta)}
+                      className="min-h-9 px-3 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-xs font-bold text-emerald-200 inline-flex items-center gap-1"
                     >
-                      {isKn ? 'ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ PDF ತೆರೆಯಿರಿ' : 'Open PDF in new tab'}
-                    </a>
+                      <Download className="w-3.5 h-3.5" />
+                      {isKn ? 'ಉಳಿಸಿ' : 'Save'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={closePreview}
+                      aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close preview'}
+                      className="min-h-9 min-w-9 rounded-xl bg-navy-800 text-slateMuted hover:text-ivory inline-flex items-center justify-center"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-              ) : (
-                <img
-                  src={previewFile.url}
-                  alt={previewFile.meta.name}
-                  className="max-w-full max-h-[70dvh] object-contain rounded-xl"
-                />
-              )}
+
+                <div className="flex-1 overflow-auto p-4 flex items-center justify-center bg-navy-950/50">
+                  {previewFile.mimeType === 'application/pdf' ? (
+                    <div className="w-full space-y-3">
+                      <iframe
+                        src={previewFile.url}
+                        title={previewFile.meta.name}
+                        className="w-full h-[65dvh] rounded-xl bg-white border border-ivory/15"
+                      />
+                      <div className="text-center">
+                        <a
+                          href={previewFile.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-gold-300 hover:underline"
+                        >
+                          {isKn ? 'ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ PDF ತೆರೆಯಿರಿ' : 'Open PDF in new tab'}
+                        </a>
+                      </div>
+                    </div>
+                  ) : (
+                    <img
+                      src={previewFile.url}
+                      alt={previewFile.meta.name}
+                      className="max-w-full max-h-[70dvh] object-contain rounded-xl"
+                    />
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      )}
+          );
+          return typeof document !== 'undefined' ? createPortal(modal, document.body) : modal;
+        })()}
 
       {/* PRINT-ONLY 1-PAGE FOLDER SUMMARY PDF (renders cleanly when inside FullScreenSpokeView) */}
       <div className="hidden print:block p-6 text-black bg-white">

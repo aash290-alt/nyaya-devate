@@ -709,7 +709,7 @@ export default function App() {
 
   return (
     <CollapsibleSectionProvider>
-    <div className="relative min-h-screen text-ivory flex flex-col">
+    <div className="relative min-h-screen w-full max-w-full overflow-x-clip text-ivory flex flex-col">
       {offline && !offlineDismissed && (
         <div
           role="status"
@@ -752,7 +752,7 @@ export default function App() {
       />
 
       {/* Sovereign Single-Row Glass Header — Compact 60px Height, Brand Never Truncates */}
-      <header className="no-print sticky top-0 z-30 bg-navy-950/90 backdrop-blur-xl border-b border-gold-500/20">
+      <header className="no-print sticky top-0 z-30 w-full max-w-full overflow-x-clip bg-navy-950/90 backdrop-blur-xl border-b border-gold-500/20">
         <div className="max-w-6xl mx-auto px-2.5 sm:px-6 h-[60px] flex items-center justify-between gap-1.5 sm:gap-3">
           {/* Unbreakable Stacked Brand Lockup */}
           <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">

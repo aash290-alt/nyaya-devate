@@ -99,7 +99,7 @@ export function StatutoryExcerptModal({ entryId, lang, onClose }: StatutoryExcer
     >
       <div
         role="document"
-        className="w-full max-w-2xl mx-auto rounded-2xl bg-navy-900 border border-gold-500/40 shadow-2xl p-4 sm:p-6 space-y-5 page-unfold"
+        className="nd-modal-card w-full max-w-2xl mx-auto rounded-2xl bg-navy-900 border border-gold-500/40 shadow-2xl p-4 sm:p-6 space-y-5 overflow-x-hidden min-w-0 page-unfold"
       >
         {/* Header */}
         <div className="flex items-start gap-3 border-b border-gold-500/20 pb-4">

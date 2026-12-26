@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useDocumentScrollLock } from '../hooks/useDocumentScrollLock';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 import {
@@ -107,7 +108,7 @@ export function EmergencySosSheet({ open, lang, onClose }: EmergencySosSheetProp
 
   if (!open) return null;
 
-  return (
+  const sheet = (
     <div
       role="dialog"
       aria-modal="true"
@@ -115,11 +116,11 @@ export function EmergencySosSheet({ open, lang, onClose }: EmergencySosSheetProp
       ref={dialogRef}
       tabIndex={-1}
       onClick={onClose}
-      className="no-print fixed inset-0 z-50 bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center sm:p-4 soft-fade"
+      className="no-print nd-modal-backdrop fixed inset-0 z-[10030] flex items-end sm:items-center justify-center p-0 sm:p-4 soft-fade"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl bg-navy-900 border-t sm:border border-gold-500/40 shadow-2xl p-4 sm:p-6 safe-bottom-pad space-y-4 page-unfold"
+        className="nd-modal-card w-full max-w-full sm:w-[calc(100vw-24px)] sm:max-w-lg max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-2xl bg-navy-900 border-t sm:border border-gold-500/40 shadow-2xl p-4 sm:p-6 safe-bottom-pad space-y-4 page-unfold"
       >
         {/* Mobile Sheet Grab Handle */}
         <div className="sm:hidden flex justify-center -mt-1 mb-1" aria-hidden="true">
@@ -195,4 +196,6 @@ export function EmergencySosSheet({ open, lang, onClose }: EmergencySosSheetProp
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(sheet, document.body) : sheet;
 }

@@ -506,7 +506,7 @@ export function WeeklyGuidesView({
           <VoiceMicButton lang={lang} onTranscript={(spoken) => setQuery(spoken)} />
         </div>
 
-        <div className="flex md:flex-wrap gap-2 overflow-x-auto md:overflow-visible no-scrollbar pb-1 md:pb-0 -mx-1 px-1 md:mx-0 md:px-0">
+        <div className="flex md:flex-wrap gap-2 w-full max-w-full min-w-0 overflow-x-auto md:overflow-visible no-scrollbar pb-1 md:pb-0">
           {CATEGORIES.map(([catId, kn, en]) => {
             const active = category === catId;
             return (

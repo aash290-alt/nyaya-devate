@@ -81,9 +81,9 @@ export function VaultSettingsDrawer({
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="no-print fixed inset-0 z-[10020] flex items-end sm:items-center justify-center bg-navy-950/75 backdrop-blur-sm p-0 sm:p-4"
+      className="no-print nd-modal-backdrop fixed inset-0 z-[10020] flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="surface-panel w-full max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-gold-500/30">
+      <div className="nd-modal-card surface-panel w-full max-w-full sm:w-[calc(100vw-24px)] sm:max-w-md max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-gold-500/30">
         {/* Drawer Header */}
         <div className="flex items-center justify-between gap-2 pb-2 border-b border-ivory/10">
           <h3 id="vault-settings-title" className="text-base font-bold text-gold-300">

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BookOpen,
   ChevronRight,
@@ -73,23 +74,21 @@ export function MobileBottomNav({ lang, activeTab, onSelectTab }: MobileBottomNa
         : 'bg-gold-500/10 border-gold-500/25 text-gold-400'
     }`;
 
-  return (
-    <>
-      {moreOpen && (
-        <div
-          ref={moreDialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-label={isKn ? 'ಹೆಚ್ಚುವರಿ ವಿಭಾಗಗಳು' : 'More sections'}
-          aria-labelledby="mobile-more-heading"
-          aria-describedby="mobile-more-description"
-          onClick={() => setMoreOpen(false)}
-          className="no-print lg:hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end soft-fade"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-h-[85vh] overflow-y-auto rounded-t-3xl bg-navy-900 border-t border-gold-500/40 px-4 pt-3 pb-5 safe-bottom-pad space-y-3 shadow-2xl page-unfold"
-          >
+  const moreSheet = moreOpen ? (
+    <div
+      ref={moreDialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={isKn ? 'ಹೆಚ್ಚುವರಿ ವಿಭಾಗಗಳು' : 'More sections'}
+      aria-labelledby="mobile-more-heading"
+      aria-describedby="mobile-more-description"
+      onClick={() => setMoreOpen(false)}
+      className="no-print nd-modal-backdrop lg:hidden fixed inset-0 z-[10025] flex items-end soft-fade"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="nd-modal-card w-full max-w-full max-h-[88dvh] overflow-y-auto overflow-x-hidden rounded-t-3xl bg-navy-900 border-t border-gold-500/40 px-4 pt-3 pb-5 safe-bottom-pad space-y-3 shadow-2xl page-unfold"
+      >
             {/* Grab Handle */}
             <div className="flex justify-center" aria-hidden="true">
               <span className="w-10 h-1 rounded-full bg-gold-500/40" />
@@ -207,7 +206,11 @@ export function MobileBottomNav({ lang, activeTab, onSelectTab }: MobileBottomNa
             </div>
           </div>
         </div>
-      )}
+  ) : null;
+
+  return (
+    <>
+      {moreSheet && (typeof document !== 'undefined' ? createPortal(moreSheet, document.body) : moreSheet)}
 
       <nav
         aria-label={isKn ? 'ಮೊಬೈಲ್ ನ್ಯಾವಿಗೇಷನ್' : 'Mobile navigation'}
