@@ -61,7 +61,9 @@ import { MobileBottomNav, type NavTab } from './components/MobileBottomNav';
 import { EmergencySosSheet } from './components/EmergencySosSheet';
 import { FloatingNavDock } from './components/FloatingNavDock';
 import { useNyayaHistoryValue } from './hooks/useNyayaHistoryValue';
+import { useProPassEntitlement } from './hooks/useProPassEntitlement';
 import { CollapsibleSection, CollapsibleSectionProvider } from './components/CollapsibleSection';
+import { consumeStartupMagicLink, syncProPassFromIndexedDb } from './utils/proPassClient';
 import {
   PRO_PASS_REQUEST_EVENT,
   pushNyayaNavigationState,
@@ -143,6 +145,12 @@ export default function App() {
     () => typeof navigator !== 'undefined' && navigator.onLine === false
   );
   const [offlineDismissed, setOfflineDismissed] = useState(false);
+  const [proPassToast, setProPassToast] = useState<{
+    kind: 'success' | 'error';
+    kn: string;
+    en: string;
+  } | null>(null);
+  const hasProPass = useProPassEntitlement();
 
   const alts = lang === 'kn' ? BRAND_ASSETS.altKn : BRAND_ASSETS.altEn;
 
@@ -177,6 +185,56 @@ export default function App() {
     window.addEventListener(PRO_PASS_REQUEST_EVENT, onProPassRequest);
     return () => window.removeEventListener(PRO_PASS_REQUEST_EVENT, onProPassRequest);
   }, [setProPassView]);
+
+  // Automatic Cross-Device Magic Link (?pro_pass=...) & IndexedDB offline pass sync
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    let cancelled = false;
+
+    const currentSearch = window.location.search;
+    const params = new URLSearchParams(currentSearch);
+    const hasMagicParam = params.has('pro_pass');
+
+    if (hasMagicParam) {
+      params.delete('pro_pass');
+      const remainingSearch = params.toString();
+      const cleanUrl = `${window.location.pathname}${remainingSearch ? `?${remainingSearch}` : ''}${window.location.hash}`;
+      try {
+        window.history.replaceState(window.history.state, '', cleanUrl);
+      } catch {
+        // ignore history errors
+      }
+
+      void consumeStartupMagicLink(currentSearch).then((res) => {
+        if (cancelled || !res.found) return;
+        if (res.ok) {
+          setProPassToast({
+            kind: 'success',
+            kn: '✓ 1 ವರ್ಷದ Pro ಈ ಡಿವೈಸ್‌ನಲ್ಲೂ ಸಕ್ರಿಯಗೊಂಡಿದೆ!',
+            en: '✓ 1-Year Pro Pass activated on this device!'
+          });
+        } else {
+          setProPassToast({
+            kind: 'error',
+            kn: res.errorKn || 'ಈ Pro ಪಾಸ್ ಲಿಂಕ್ ಅಮಾನ್ಯವಾಗಿದೆ ಅಥವಾ ಅವಧಿ ಮುಗಿದಿದೆ.',
+            en: res.errorEn || 'This Pro Pass link is invalid or expired.'
+          });
+        }
+      });
+    } else {
+      void syncProPassFromIndexedDb();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!proPassToast) return;
+    const timer = window.setTimeout(() => setProPassToast(null), 5500);
+    return () => window.clearTimeout(timer);
+  }, [proPassToast]);
 
   useEffect(() => {
     document.documentElement.classList.toggle('text-scale-lg', largeText);
@@ -1198,9 +1256,18 @@ export default function App() {
                     onClick={openProPass}
                     className="btn-gold-luxury w-full sm:w-auto px-4 py-2.5 rounded-full text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shrink-0"
                   >
-                    <CreditCard className="w-3.5 h-3.5" />
-                    {lang === 'kn' ? '₹99 Pro ಪಾಸ್ ಪಡೆಯಿರಿ' : 'Get the ₹99 Pro Pass'}
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    {hasProPass ? (
+                      <>
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        {lang === 'kn' ? 'Pro ಸಕ್ರಿಯ ✓ • ಬೇರೆ ಡಿವೈಸ್ ಲಿಂಕ್' : 'Pro Active ✓ • Share Pass'}
+                      </>
+                    ) : (
+                      <>
+                        <CreditCard className="w-3.5 h-3.5" />
+                        {lang === 'kn' ? '₹99 Pro ಪಾಸ್ ಪಡೆಯಿರಿ' : 'Get the ₹99 Pro Pass'}
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
                   </button>
                 </div>
               </section>
@@ -1545,6 +1612,30 @@ export default function App() {
       <BrandLightbox item={lightboxItem} lang={lang} onClose={() => setLightboxItem(null)} />
       <StatutoryExcerptModal entryId={statutoryModalId} lang={lang} onClose={backFromStatutory} />
       {proPassView === 'open' && <ProPassView lang={lang} onBack={backFromProPass} />}
+      {proPassToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`no-print fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-[10050] max-w-[calc(100vw-2rem)] rounded-2xl border px-4 py-3 shadow-2xl flex items-center gap-2.5 text-xs sm:text-sm font-bold ${
+            proPassToast.kind === 'success'
+              ? 'bg-emerald-950/95 border-emerald-400/60 text-emerald-100'
+              : 'bg-rose-950/95 border-rose-400/60 text-rose-100'
+          }`}
+        >
+          {proPassToast.kind === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-300 shrink-0" />}
+          <span className="min-w-0 break-words">
+            {lang === 'kn' ? proPassToast.kn : proPassToast.en}
+          </span>
+          <button
+            type="button"
+            onClick={() => setProPassToast(null)}
+            aria-label={lang === 'kn' ? 'ಸೂಚನೆ ಮುಚ್ಚಿ' : 'Dismiss notification'}
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full hover:bg-white/10"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
     </div>
     </CollapsibleSectionProvider>
   );

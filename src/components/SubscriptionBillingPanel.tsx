@@ -179,6 +179,7 @@ export function SubscriptionBillingPanel({
           <RazorpayCheckoutBox
             lang={lang}
             serverVerified={serverVerified}
+            receipt={receipt}
             onVerifiedPass={(verified, token) => {
               setReceipt(verified);
               setSignedTokenInput(token);

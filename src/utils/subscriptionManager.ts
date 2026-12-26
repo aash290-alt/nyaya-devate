@@ -6,6 +6,7 @@ export const PLAN_VALIDITY_DAYS = 365;
 export const SUPPORT_EMAIL = 'nyayadevate@gmail.com';
 export const SUBSCRIPTION_STORAGE_KEY = 'nyaya-devate-subscription-v1';
 export const SUBSCRIPTION_CHANGE_EVENT = 'nyaya:subscription-change';
+export const PRO_PASS_CANONICAL_ORIGIN = 'https://nyayadevate.in';
 
 export type PaymentProvider = 'razorpay' | 'cashfree' | 'upi_utr';
 export type VerificationTier = 'SERVER_SIGNED' | 'LOCAL_UNVERIFIED' | 'DEMO_PREVIEW';
@@ -24,6 +25,20 @@ export interface SubscriptionReceipt {
   isDemo: boolean;
   verificationTier?: VerificationTier;
   entitlementToken?: string;
+  // Cross-device 1-Year Pro Pass fields (ND1 HMAC-SHA256)
+  paymentId?: string;
+  issuedAt?: number; // Unix ms
+  expiresAt?: number; // Unix ms
+  passToken?: string;
+  holderContact?: string;
+}
+
+export interface StoredProPassSummary {
+  paymentId: string;
+  issuedAt: number;
+  expiresAt: number;
+  passToken: string;
+  validUntilDMY: string;
 }
 
 export interface PaymentRefValidation {
@@ -128,6 +143,9 @@ export function createReceiptFromSignedPayload(
   payload: EntitlementPayload,
   rawToken: string
 ): SubscriptionReceipt {
+  const issuedAt = payload.iat * 1000;
+  const expiresAt = payload.exp * 1000;
+  const cleanToken = rawToken.trim();
   return {
     receiptNo: payload.rcpt,
     holderName: payload.name || 'Nyaya Devate Member',
@@ -137,11 +155,51 @@ export function createReceiptFromSignedPayload(
     amountInr: payload.amt,
     planNameKn: 'ವಾರ್ಷಿಕ ದಾಖಲೆ ಫಾರ್ಮ್ಯಾಟಿಂಗ್ & ಕಾನೂನು ಅಧ್ಯಯನ ಸಾಫ್ಟ್‌ವೇರ್ ಪಾಸ್ (365 ದಿನ)',
     planNameEn: 'Annual Document Formatting & Legal Study Software Pass (365 Days)',
-    issuedAtIso: new Date(payload.iat * 1000).toISOString(),
-    validUntilIso: new Date(payload.exp * 1000).toISOString(),
+    issuedAtIso: new Date(issuedAt).toISOString(),
+    validUntilIso: new Date(expiresAt).toISOString(),
     isDemo: false,
     verificationTier: 'SERVER_SIGNED',
-    entitlementToken: rawToken.trim()
+    entitlementToken: cleanToken,
+    paymentId: payload.pref,
+    issuedAt,
+    expiresAt,
+    passToken: cleanToken
+  };
+}
+
+export function createReceiptFromServerPass(params: {
+  paymentId: string;
+  issuedAt: number;
+  expiresAt: number;
+  passToken: string;
+  holderName?: string;
+  holderEmail?: string;
+  holderContact?: string;
+}): SubscriptionReceipt {
+  const cleanPaymentId = params.paymentId.trim();
+  const cleanToken = params.passToken.trim();
+  const issuedAtIso = new Date(params.issuedAt).toISOString();
+  const validUntilIso = new Date(params.expiresAt).toISOString();
+
+  return {
+    receiptNo: generateReceiptNumber(issuedAtIso, cleanPaymentId),
+    holderName: params.holderName?.trim() || 'Nyaya Devate Pro Member',
+    holderEmail: params.holderEmail?.trim() || params.holderContact?.trim() || '',
+    provider: 'razorpay',
+    paymentRef: cleanPaymentId,
+    amountInr: ANNUAL_PLAN_INR,
+    planNameKn: 'ವಾರ್ಷಿಕ ದಾಖಲೆ ಫಾರ್ಮ್ಯಾಟಿಂಗ್ & ಕಾನೂನು ಅಧ್ಯಯನ ಸಾಫ್ಟ್‌ವೇರ್ ಪಾಸ್ (365 ದಿನ)',
+    planNameEn: 'Annual Document Formatting & Legal Study Software Pass (365 Days)',
+    issuedAtIso,
+    validUntilIso,
+    isDemo: false,
+    verificationTier: 'SERVER_SIGNED',
+    entitlementToken: cleanToken,
+    paymentId: cleanPaymentId,
+    issuedAt: params.issuedAt,
+    expiresAt: params.expiresAt,
+    passToken: cleanToken,
+    holderContact: params.holderContact?.trim() || undefined
   };
 }
 
@@ -150,6 +208,9 @@ export function isSubscriptionActive(
   nowMs: number = Date.now()
 ): boolean {
   if (!receipt) return false;
+  if (typeof receipt.expiresAt === 'number' && Number.isFinite(receipt.expiresAt)) {
+    return receipt.expiresAt > nowMs;
+  }
   const expiryMs = Date.parse(receipt.validUntilIso);
   return !Number.isNaN(expiryMs) && expiryMs > nowMs;
 }
@@ -160,8 +221,64 @@ export function hasVerifiedServerEntitlement(
 ): boolean {
   if (!receipt || receipt.isDemo) return false;
   if (receipt.verificationTier !== 'SERVER_SIGNED') return false;
-  if (!receipt.entitlementToken || !receipt.entitlementToken.startsWith('NDT1.')) return false;
+  const token = (receipt.passToken || receipt.entitlementToken || '').trim();
+  if (!token || (!token.startsWith('ND1.') && !token.startsWith('NDT1.'))) return false;
   return isSubscriptionActive(receipt, nowMs);
+}
+
+export function formatValidityDateDMY(isoOrMs: string | number): string {
+  const d = typeof isoOrMs === 'number' ? new Date(isoOrMs) : new Date(isoOrMs);
+  if (Number.isNaN(d.getTime())) return '';
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+export function buildProPassMagicLink(
+  passToken: string,
+  origin: string = PRO_PASS_CANONICAL_ORIGIN
+): string {
+  const base = origin.replace(/\/+$/, '');
+  return `${base}/?pro_pass=${encodeURIComponent(passToken.trim())}`;
+}
+
+export function buildWhatsAppPassShareUrl(
+  passToken: string,
+  validUntilDMY: string,
+  lang: Lang
+): string {
+  const magicLink = buildProPassMagicLink(passToken);
+  const text =
+    lang === 'kn'
+      ? `ನ್ಯಾಯ ದೇವತೆ 1 ವರ್ಷದ Pro ಪಾಸ್ (ಮಾನ್ಯತೆ: ${validUntilDMY} ವರೆಗೆ)\nಕಂಪ್ಯೂಟರ್ ಅಥವಾ ಬೇರೆ ಫೋನ್‌ನಲ್ಲಿ ಅನ್‌ಲಾಕ್ ಮಾಡಲು ಈ ಲಿಂಕ್ ತೆರೆಯಿರಿ:\n${magicLink}`
+      : `Nyaya Devate 1-Year Pro Pass (Valid until: ${validUntilDMY})\nOpen this link on your computer or another phone to unlock Pro:\n${magicLink}`;
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export function getActiveProPassSummary(
+  receipt: SubscriptionReceipt | null,
+  nowMs: number = Date.now()
+): StoredProPassSummary | null {
+  if (!hasVerifiedServerEntitlement(receipt, nowMs) || !receipt) return null;
+  const paymentId = receipt.paymentId || receipt.paymentRef;
+  const issuedAt =
+    typeof receipt.issuedAt === 'number' && Number.isFinite(receipt.issuedAt)
+      ? receipt.issuedAt
+      : Date.parse(receipt.issuedAtIso);
+  const expiresAt =
+    typeof receipt.expiresAt === 'number' && Number.isFinite(receipt.expiresAt)
+      ? receipt.expiresAt
+      : Date.parse(receipt.validUntilIso);
+  const passToken = (receipt.passToken || receipt.entitlementToken || '').trim();
+  if (!paymentId || !passToken || Number.isNaN(expiresAt)) return null;
+  return {
+    paymentId,
+    issuedAt: Number.isNaN(issuedAt) ? Date.now() : issuedAt,
+    expiresAt,
+    passToken,
+    validUntilDMY: formatValidityDateDMY(expiresAt)
+  };
 }
 
 export function loadLocalSubscription(): SubscriptionReceipt | null {

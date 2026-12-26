@@ -1,6 +1,13 @@
+import { useState } from 'react';
+import { CheckCircle2, Sparkles } from 'lucide-react';
 import { FullScreenSpokeView } from './FullScreenSpokeView';
-import { SubscriptionBillingPanel } from './SubscriptionBillingPanel';
-import { CollapsibleSectionProvider } from './CollapsibleSection';
+import { RazorpayCheckoutBox } from './RazorpayCheckoutBox';
+import { useProPassEntitlement } from '../hooks/useProPassEntitlement';
+import {
+  ANNUAL_PLAN_INR,
+  loadLocalSubscription,
+  type SubscriptionReceipt
+} from '../utils/subscriptionManager';
 import type { Lang } from '../i18n/config';
 
 interface ProPassViewProps {
@@ -10,75 +17,78 @@ interface ProPassViewProps {
 
 export function ProPassView({ lang, onBack }: ProPassViewProps) {
   const isKn = lang === 'kn';
-  const freeFeatures = isKn
+  const hasProPass = useProPassEntitlement();
+  const [receipt, setReceipt] = useState<SubscriptionReceipt | null>(() => loadLocalSubscription());
+
+  const benefits = isKn
     ? [
-        'ಕಾನೂನು ಅರಿವು ಮತ್ತು ಮಾರ್ಗದರ್ಶಿಗಳು',
-        '31 ಜಿಲ್ಲಾ ಕೋರ್ಟ್ ಲಿಂಕ್‌ಗಳು',
-        'ಅಧ್ಯಯನ ಕೇಂದ್ರ ಮತ್ತು ಎಲ್ಲಾ ಕ್ಯಾಲ್ಕುಲೇಟರ್‌ಗಳು',
-        'ನೋಟಿಸ್/ಕರಾರುಗಳ ಪ್ರಾಥಮಿಕ ಪರಿಶೀಲನೆ'
+        'ವಾಟರ್‌ಮಾರ್ಕ್-ರಹಿತ ಕೋರ್ಟ್-ರೆಡಿ DOCX/PDF ಅರ್ಜಿಗಳು',
+        'ನೋಟಿಸ್ X-Ray & ಕರಾರು Red-Flag ಪೂರ್ಣ PDF ವರದಿಗಳು',
+        'ಸಂಪೂರ್ಣ BSA Sec. 63 Binder & Vault Summary PDF'
       ]
     : [
-        'Legal awareness and guides',
-        'Links to all 31 district courts',
-        'Study hub and all calculators',
-        'Preliminary notice and contract checks'
-      ];
-  const proFeatures = isKn
-    ? [
-        'ಅನಿಯಮಿತ, ವಾಟರ್‌ಮಾರ್ಕ್-ರಹಿತ ಕೋರ್ಟ್-ರೆಡಿ DOCX/PDF ಅರ್ಜಿ ಕರಡುಗಳು',
-        'ಲೀಗಲ್ ನೋಟಿಸ್ X-Ray ಮತ್ತು ಕರಾರು Red-Flag ಪೂರ್ಣ PDF ವರದಿಗಳು',
-        'BSA Sec. 63 ಸಾಕ್ಷ್ಯಕ್ಕಾಗಿ Court Binder PDF ಪ್ಯಾಕೇಜ್'
-      ]
-    : [
-        'Unlimited, watermark-free, court-ready DOCX/PDF application drafts',
-        'Full PDF reports for Legal Notice X-Ray and Contract Red-Flag checks',
-        'Court Binder PDF package for BSA Sec. 63 evidence'
+        'Watermark-free Court-Ready DOCX/PDF Drafts',
+        'Full Notice X-Ray & Contract Red-Flag PDF Reports',
+        'Complete BSA Sec. 63 Binder & Vault Summary PDF'
       ];
 
   return (
     <FullScreenSpokeView
       lang={lang}
-      title={isKn ? 'ನ್ಯಾಯ ದೇವತೆ Pro — ₹99' : 'Nyaya Devate Pro — ₹99'}
+      title={isKn ? `ನ್ಯಾಯ ದೇವತೆ Pro — ₹${ANNUAL_PLAN_INR}` : `Nyaya Devate Pro — ₹${ANNUAL_PLAN_INR}`}
       onBack={onBack}
       className="pro-pass-view"
     >
-      <div className="space-y-5">
-        <section className="surface-panel p-4 sm:p-6 space-y-2">
-          <h2 className="text-lg sm:text-xl font-bold text-gold-300">
-            {isKn ? 'ಉಚಿತವೇನು, Pro ನಲ್ಲಿ ಏನು ಸಿಗುತ್ತದೆ?' : 'What is free, and what Pro adds'}
-          </h2>
-          <p className="text-sm text-slateMuted leading-relaxed">
-            {isKn
-              ? 'ಮುಖ್ಯ ಕಾನೂನು ಅರಿವು ಉಚಿತ. Pro ಪಾಸ್ ವಾರ್ಷಿಕ ₹99ರ ಒಮ್ಮೆ ಪಾವತಿಯ ಸಾಫ್ಟ್‌ವೇರ್ ಸೌಲಭ್ಯ.'
-              : 'Core legal awareness is free. Pro is an optional ₹99 annual software pass with a one-time payment.'}
-          </p>
-        </section>
-
-        <div className="grid sm:grid-cols-2 gap-3">
-          <section className="rounded-2xl bg-navy-900 border border-emerald-500/35 p-4 sm:p-5 space-y-3">
-            <div>
-              <h3 className="font-bold text-emerald-300">
-                {isKn ? 'ಉಚಿತ (₹0 — ಲಾಗಿನ್ ಬೇಡ)' : 'Free (₹0 — no login required)'}
-              </h3>
+      <div className="max-w-lg mx-auto py-1 sm:py-3">
+        <section className="surface-panel p-4 sm:p-6 space-y-4 min-w-0">
+          {/* Crisp Price Header */}
+          <div className="text-center space-y-2">
+            <div className="inline-flex items-baseline justify-center gap-1.5">
+              <span className="text-4xl sm:text-5xl font-extrabold tracking-tight text-gold-300 leading-none">
+                ₹{ANNUAL_PLAN_INR}
+              </span>
+              <span className="text-xs sm:text-sm font-semibold text-slateMuted">
+                {isKn ? '/ 1 ವರ್ಷ' : '/ 1 Year'}
+              </span>
             </div>
-            <ul className="space-y-2 text-sm text-ivory/90 leading-relaxed">
-              {freeFeatures.map((feature) => <li key={feature}>• {feature}</li>)}
-            </ul>
-          </section>
 
-          <section className="rounded-2xl bg-gold-500/10 border border-gold-400/45 p-4 sm:p-5 space-y-3">
-            <h3 className="font-bold text-gold-300">
-              {isKn ? 'ನ್ಯಾಯ ದೇವತೆ Pro (₹99/ವರ್ಷ)' : 'Nyaya Devate Pro (₹99/year)'}
-            </h3>
-            <ul className="space-y-2 text-sm text-ivory/90 leading-relaxed">
-              {proFeatures.map((feature) => <li key={feature}>• {feature}</li>)}
-            </ul>
-          </section>
-        </div>
+            <div className="flex justify-center">
+              <span className="inline-flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/15 border border-gold-400/40 text-gold-200 text-[11px] sm:text-xs font-bold leading-snug text-pretty">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>
+                  {isKn
+                    ? 'ಒಮ್ಮೆ ಮಾತ್ರ • 1 ವರ್ಷದ Pro • ಎಲ್ಲಾ ಡಿವೈಸ್‌ಗಳಲ್ಲಿ ಬಳಸಿ • Auto-Debit ಇಲ್ಲ'
+                    : 'One-time • 1-Year Pro • Use on All Devices • No Auto-Debit'}
+                </span>
+              </span>
+            </div>
+          </div>
 
-        <CollapsibleSectionProvider>
-          <SubscriptionBillingPanel lang={lang} defaultOpen />
-        </CollapsibleSectionProvider>
+          {/* Maximum 3 Concise Benefits */}
+          {!hasProPass && (
+            <ul className="space-y-2 rounded-2xl bg-navy-950/65 border border-ivory/10 p-3.5">
+              {benefits.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-2.5 text-xs sm:text-sm text-ivory/95 leading-snug"
+                >
+                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <span className="min-w-0 break-words">{item}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {/* Ultra-Clean UPI-First Checkout / Active Pro Status Card / Collapsed Restore */}
+          <RazorpayCheckoutBox
+            lang={lang}
+            serverVerified={hasProPass}
+            receipt={receipt}
+            onVerifiedPass={(verified) => setReceipt(verified)}
+            onAutoReturn={onBack}
+            showInlineRestore
+          />
+        </section>
       </div>
     </FullScreenSpokeView>
   );
