@@ -1,38 +1,30 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import {
+  Folder,
+  FolderPlus,
   Lock,
-  Unlock,
-  ShieldAlert,
-  Download,
-  Upload,
-  KeyRound,
-  LogOut,
-  Plus,
-  Printer,
-  FileCheck2,
-  Trash2,
-  Clock,
+  Pin,
   Search,
-  Layers,
-  Hash,
-  FileText,
-  X,
-  Fingerprint
+  Settings,
+  Upload,
+  X
 } from 'lucide-react';
-import { BRAND, BRAND_ASSETS, type Lang } from '../i18n/config';
+import type { Lang } from '../i18n/config';
 import { useNyayaHistoryValue } from '../hooks/useNyayaHistoryValue';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility';
 import { FullScreenSpokeView } from '../components/FullScreenSpokeView';
+import { clearVaultPinLockout, VaultPinLock } from '../components/VaultPinLock';
 import { recordVaultVersionTransition, buildRestoredVaultPayload } from './caseVersioning';
 import { CaseVersionPanel } from './CaseVersionPanel';
 import {
-  createVaultBundle,
   createPassphraseProtectedBackup,
-  rewrapPassphrase,
+  createPinVaultBundle,
+  rewrapBundleWithPin,
   sha256Hex,
   unlockWithPassphrase,
   unlockWithPin,
   unlockWithVaultKey,
-  unlockWithRecoveryKey,
   updateVaultData,
   validateVaultBundle,
   wrapVaultKeyWithPin,
@@ -42,32 +34,32 @@ import {
   type VaultPayload
 } from './crypto';
 import {
+  clearAllVaultFileRecords,
   deleteStoredVault,
   deleteStoredVaultBiometric,
   deleteStoredVaultPin,
+  deleteVaultFileRecord,
+  deleteVaultFilesForFolder,
+  loadAllVaultFileRecords,
   loadStoredVault,
   loadStoredVaultBiometric,
   loadStoredVaultPin,
   markVaultBackedUp,
   saveStoredVault,
   saveStoredVaultBiometric,
-  saveStoredVaultPin
+  saveStoredVaultPin,
+  saveVaultFileRecord,
+  type StoredVaultPinRecord
 } from './db';
-import type { StoredVaultPinRecord } from './db';
 import {
   createBiometricUnlockRecord,
   isPlatformAuthenticatorAvailable,
   unlockWithBiometricRecord
 } from './biometric';
-import { clearVaultPinLockout, VaultPinLock } from '../components/VaultPinLock';
 import {
   asVaultCaseV3,
-  collectAllVaultTags,
   collectVaultAlerts,
-  computeEvidenceReadiness,
-  filterVaultCases,
   getCaseDeadlines,
-  getCaseEvidenceV3,
   getCaseTags,
   toggleCaseTag,
   type CaseDeadline,
@@ -83,90 +75,91 @@ import {
   VaultAlertsBanner,
   VisualTimelineSection
 } from './VaultV3Panels';
+import {
+  createNewFolderRecord,
+  FOLDER_COLORS,
+  getFolderColorMeta,
+  getFolderCounts,
+  getFolderFiles,
+  getFolderNotes,
+  getFolderTemplates,
+  hasUnsavedBackupChanges,
+  normalizeFolder,
+  searchFolders,
+  STARTER_FOLDER_CHIPS,
+  type FolderColor,
+  type VaultFolder,
+  type VaultFolderNote,
+  type VaultFolderTemplate
+} from './folderModel';
+import { processAndEncryptVaultFile } from './fileMedia';
+import { VaultSettingsDrawer } from './VaultSettingsDrawer';
+import { FolderDetailView } from './FolderDetailView';
 
 interface VaultViewProps {
   lang: Lang;
 }
 
-type PrintTarget =
-  | { kind: 'recovery'; words: string[] }
-  | { kind: 'handoff'; caseItem: VaultCase }
-  | null;
-
 const IDLE_LOCK_MS = 3 * 60 * 1000;
 const BACKGROUND_LOCK_MS = 15 * 1000;
 
 export function VaultView({ lang }: VaultViewProps) {
+  const isKn = lang === 'kn';
+
   const [loading, setLoading] = useState(true);
   const [bundle, setBundle] = useState<VaultBundle | null>(null);
   const [storedPin, setStoredPin] = useState<StoredVaultPinRecord | null>(null);
   const [biometricEnabled, setBiometricEnabled] = useState(false);
   const [biometricAvailable, setBiometricAvailable] = useState(false);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
-  const [persisted, setPersisted] = useState<boolean | null>(null);
 
   const [mvk, setMvk] = useState<string | null>(null);
   const [payload, setPayload] = useState<VaultPayload | null>(null);
-  const [selectedCaseId, setSelectedCaseId, backToCases] = useNyayaHistoryValue<string>(
+  const [selectedFolderId, setSelectedFolderId, backToFolders] = useNyayaHistoryValue<string>(
     'vaultCaseId',
     null
   );
 
-  const [passphrase, setPassphrase] = useState('');
-  const [confirmPassphrase, setConfirmPassphrase] = useState('');
-  const [recoveryMode, setRecoveryMode] = useState(false);
-  const [recoveryInput, setRecoveryInput] = useState('');
-  const [newRecoveryPass, setNewRecoveryPass] = useState('');
-  const [freshRecoveryWords, setFreshRecoveryWords] = useState<string[] | null>(null);
-  const [pendingPinSetup, setPendingPinSetup] = useState<{
-    mvk: string;
-    payload: VaultPayload;
-    recoveryWords: string[];
-  } | null>(null);
-  const [pinSetupOpen, setPinSetupOpen] = useState(false);
-  const [usePassphraseUnlock, setUsePassphraseUnlock] = useState(false);
-  const [showBackupOptions, setShowBackupOptions] = useState(false);
-  const [backupPassphrase, setBackupPassphrase] = useState('');
+  // Unlock fallback only for imported legacy passphrase backups
+  const [useLegacyPassword, setUseLegacyPassword] = useState(false);
+  const [legacyPassword, setLegacyPassword] = useState('');
+
+  // Settings drawer, Change PIN modal, Compare panel & Backup nudge
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [changePinOpen, setChangePinOpen] = useState(false);
+  const [showCompare, setShowCompare] = useState(false);
+  const [backupNudgeDismissed, setBackupNudgeDismissed] = useState(false);
   const [biometricBusy, setBiometricBusy] = useState(false);
+
+  // Universal Search
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Create / Rename Folder Modal
+  const [folderModal, setFolderModal] = useState<{
+    mode: 'create' | 'rename';
+    folderId?: string;
+    name: string;
+    color: FolderColor;
+  } | null>(null);
+  const folderModalRef = useRef<HTMLDivElement>(null);
+
+  // Advanced timeline inputs inside optional Case Tools
+  const [advEventDate, setAdvEventDate] = useState('');
+  const [advEventDesc, setAdvEventDesc] = useState('');
+  const [advEventTag, setAdvEventTag] = useState<SourceTag>('USER_STATEMENT');
+
+  // Print target (Folder Summary PDF)
+  const [printFolder, setPrintFolder] = useState<VaultCase | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [printTarget, setPrintTarget] = useState<PrintTarget>(null);
-
-  // Vault v3 Filter & Compare UI state
-  const [searchQuery, setSearchQuery] = useState('');
-  const [activeTagFilter, setActiveTagFilter] = useState<string | 'ALL'>('ALL');
-  const [showCompare, setShowCompare] = useState(false);
-
-  // New Case Form
-  const [caseTitle, setCaseTitle] = useState('');
-  const [caseCategory, setCaseCategory] = useState('Consumer / ಗ್ರಾಹಕ');
-  const [caseForum, setCaseForum] = useState('');
-  const [caseNumberInput, setCaseNumberInput] = useState('');
-  const [caseDate, setCaseDate] = useState('');
-  const [caseSummary, setCaseSummary] = useState('');
-
-  // Editable Key Notes for Selected Case
-  const [notesDraft, setNotesDraft] = useState('');
-
-  // New Timeline Form
-  const [eventDate, setEventDate] = useState('');
-  const [eventDesc, setEventDesc] = useState('');
-  const [eventTag, setEventTag] = useState<SourceTag>('USER_STATEMENT');
-
-  // New Evidence Form (with optional local SHA-256 BSA Sec. 63 hash)
-  const [evLabel, setEvLabel] = useState('');
-  const [evHasOriginal, setEvHasOriginal] = useState(true);
-  const [evBsaReady, setEvBsaReady] = useState(false);
-  const [evHashHex, setEvHashHex] = useState('');
-  const [evHashFileName, setEvHashFileName] = useState('');
-  const [hashingFile, setHashingFile] = useState(false);
 
   const idleTimerRef = useRef<number | null>(null);
   const visibilityTimerRef = useRef<number | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
-  const hashFileRef = useRef<HTMLInputElement | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+
+  useDialogAccessibility(Boolean(folderModal), folderModalRef, () => setFolderModal(null));
 
   useEffect(() => {
     let active = true;
@@ -185,12 +178,10 @@ export function VaultView({ lang }: VaultViewProps) {
           setBiometricEnabled(Boolean(biometric));
           setBiometricAvailable(biometricSupport);
         }
-        if (navigator.storage?.persisted) {
-          const isPersisted = await navigator.storage.persisted();
-          if (active) setPersisted(isPersisted);
-        }
       } catch {
-        if (active) setError(lang === 'kn' ? 'ಸ್ಥಳೀಯ ಸ್ಟೋರೇಜ್ ಓದಲಾಗಲಿಲ್ಲ.' : 'Could not read local storage.');
+        if (active) {
+          setError(isKn ? 'ಸ್ಥಳೀಯ ಸ್ಟೋರೇಜ್ ಓದಲಾಗಲಿಲ್ಲ.' : 'Could not read local storage.');
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -198,28 +189,16 @@ export function VaultView({ lang }: VaultViewProps) {
     return () => {
       active = false;
     };
-  }, [lang]);
+  }, [isKn]);
 
-  useEffect(() => {
-    if (pendingPinSetup || (storedPin && !mvk)) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-  }, [pendingPinSetup, storedPin, mvk]);
-
-  // Sync key notes draft whenever selected case changes
-  useEffect(() => {
-    const curr = payload?.cases.find((c) => c.id === selectedCaseId);
-    setNotesDraft(curr ? asVaultCaseV3(curr).keyNotes ?? '' : '');
-  }, [selectedCaseId, payload]);
-
-  // Lock after three minutes idle or after fifteen seconds in the background.
+  // Auto-lock after 3 minutes idle or 15 seconds in background
   useEffect(() => {
     if (!mvk) return;
     const resetTimer = () => {
       if (idleTimerRef.current) window.clearTimeout(idleTimerRef.current);
       idleTimerRef.current = window.setTimeout(() => {
         clearUnlockedVault(
-          lang === 'kn'
+          isKn
             ? '3 ನಿಮಿಷ ನಿಷ್ಕ್ರಿಯವಾಗಿದ್ದರಿಂದ ವಾಲ್ಟ್ ಸ್ವಯಂ ಲಾಕ್ ಆಗಿದೆ.'
             : 'Vault auto-locked after 3 minutes of inactivity.'
         );
@@ -230,9 +209,9 @@ export function VaultView({ lang }: VaultViewProps) {
         if (visibilityTimerRef.current) window.clearTimeout(visibilityTimerRef.current);
         visibilityTimerRef.current = window.setTimeout(() => {
           clearUnlockedVault(
-            lang === 'kn'
-              ? '15 ಸೆಕೆಂಡ್‌ಗಿಂತ ಹೆಚ್ಚು ಆಪ್‌ನಿಂದ ದೂರವಿದ್ದರಿಂದ ವಾಲ್ಟ್ ಲಾಕ್ ಆಗಿದೆ.'
-              : 'Vault locked after the app stayed in the background for over 15 seconds.'
+            isKn
+              ? '15 ಸೆಕೆಂಡ್‌ಗಿಂತ ಹೆಚ್ಚು ದೂರವಿದ್ದರಿಂದ ವಾಲ್ಟ್ ಲಾಕ್ ಆಗಿದೆ.'
+              : 'Vault locked after staying in the background for over 15 seconds.'
           );
         }, BACKGROUND_LOCK_MS);
       } else if (visibilityTimerRef.current) {
@@ -250,160 +229,150 @@ export function VaultView({ lang }: VaultViewProps) {
       events.forEach((ev) => window.removeEventListener(ev, resetTimer));
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
-  }, [mvk, lang]);
+  }, [mvk, isKn]);
+
+  function showNotice(message: string) {
+    setError(null);
+    setNotice(message);
+  }
+
+  function showError(message: string) {
+    setNotice(null);
+    setError(message);
+  }
 
   function clearUnlockedVault(message: string) {
     setMvk(null);
     setPayload(null);
-    setFreshRecoveryWords(null);
-    setPendingPinSetup(null);
-    setPinSetupOpen(false);
-    setUsePassphraseUnlock(false);
-    setPassphrase('');
-    setConfirmPassphrase('');
-    setRecoveryInput('');
-    setNewRecoveryPass('');
-    setRecoveryMode(false);
-    setSelectedCaseId(null);
-    setNotesDraft('');
-    setCaseTitle('');
-    setCaseForum('');
-    setCaseNumberInput('');
-    setCaseSummary('');
-    setCaseCategory('Consumer / ಗ್ರಾಹಕ');
-    setCaseDate('');
-    setEventDate('');
-    setEventDesc('');
-    setEventTag('USER_STATEMENT');
-    setEvLabel('');
-    setEvHasOriginal(true);
-    setEvBsaReady(false);
-    setEvHashHex('');
-    setEvHashFileName('');
-    setBackupPassphrase('');
-    setShowBackupOptions(false);
-    setPrintTarget(null);
+    setSelectedFolderId(null);
+    setSettingsOpen(false);
+    setChangePinOpen(false);
     setShowCompare(false);
+    setFolderModal(null);
+    setUseLegacyPassword(false);
+    setLegacyPassword('');
     setSearchQuery('');
-    setActiveTagFilter('ALL');
-    setHashingFile(false);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    if (hashFileRef.current) hashFileRef.current.value = '';
+    setPrintFolder(null);
+    if (importInputRef.current) importInputRef.current.value = '';
     setError(null);
     setNotice(message);
   }
 
   function handleQuickExit() {
-    clearUnlockedVault(lang === 'kn' ? 'ವಾಲ್ಟ್ ಲಾಕ್ ಮಾಡಲಾಗಿದೆ.' : 'Vault locked.');
+    clearUnlockedVault(isKn ? 'ವಾಲ್ಟ್ ಲಾಕ್ ಮಾಡಲಾಗಿದೆ.' : 'Vault locked.');
     window.location.replace('https://www.google.com');
   }
 
   function handleLockVault() {
-    clearUnlockedVault(lang === 'kn' ? 'ವಾಲ್ಟ್ ಸುರಕ್ಷಿತವಾಗಿ ಲಾಕ್ ಆಗಿದೆ.' : 'Vault locked securely.');
+    clearUnlockedVault(isKn ? 'ವಾಲ್ಟ್ ಸುರಕ್ಷಿತವಾಗಿ ಲಾಕ್ ಆಗಿದೆ.' : 'Vault locked securely.');
   }
 
   async function requestPersistence() {
-    if (navigator.storage?.persist) {
-      const granted = await navigator.storage.persist();
-      setPersisted(granted);
-    }
-  }
-
-  function triggerPrint(target: PrintTarget) {
-    setPrintTarget(target);
-    window.setTimeout(() => {
-      window.print();
-    }, 150);
-  }
-
-  async function handleSetupVault(e: FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setNotice(null);
-    if (passphrase.trim().length < 8) {
-      setError(lang === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಬೇಕು.' : 'Passphrase must be at least 8 characters.');
-      return;
-    }
-    if (passphrase !== confirmPassphrase) {
-      setError(lang === 'kn' ? 'ಎರಡೂ ಪಾಸ್‌ವರ್ಡ್‌ಗಳು ಹೊಂದಾಣಿಕೆಯಾಗುತ್ತಿಲ್ಲ.' : 'Passphrases do not match.');
-      return;
-    }
-    setBusy(true);
     try {
-      const created = await createVaultBundle(passphrase);
-      await saveStoredVault(created.bundle, null);
-      await requestPersistence();
-      setBundle(created.bundle);
-      setPendingPinSetup({
-        mvk: created.mvk,
-        payload: { schemaVersion: '1.0', cases: [] },
-        recoveryWords: created.recoveryWords
-      });
-      setPassphrase('');
-      setConfirmPassphrase('');
+      if (navigator.storage?.persist) {
+        await navigator.storage.persist();
+      }
     } catch {
-      setError(lang === 'kn' ? 'ವಾಲ್ಟ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Failed to create encrypted vault.');
-    } finally {
-      setBusy(false);
+      // Ignore storage persistence denial gracefully
     }
   }
 
-  async function handleSetupPin(pin: string) {
-    const keyToWrap = pendingPinSetup?.mvk ?? mvk;
-    if (!keyToWrap) throw new Error('The vault must be unlocked before configuring a PIN.');
-    const wrap = await wrapVaultKeyWithPin(keyToWrap, pin);
-    await saveStoredVaultPin(wrap);
-    const record = await loadStoredVaultPin();
-    if (!record) throw new Error('The local PIN record could not be read after saving.');
-    setStoredPin(record);
-    if (pendingPinSetup) {
-      setMvk(pendingPinSetup.mvk);
-      setPayload(pendingPinSetup.payload);
-      setFreshRecoveryWords(pendingPinSetup.recoveryWords);
-      setPendingPinSetup(null);
-      setSelectedCaseId(null);
-    }
-    setPinSetupOpen(false);
-    setNotice(
-      lang === 'kn'
-        ? 'ಸ್ಥಳೀಯ 4-ಅಂಕಿಯ PIN ಸಿದ್ಧವಾಗಿದೆ. ನಿಮ್ಮ .nyayavault ಬ್ಯಾಕಪ್‌ಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಇಡಿ.'
-        : 'Your local 4-digit PIN is ready. Keep your .nyayavault backups safe.'
+  // First-time Vault creation directly via 4-Digit PIN
+  async function handleCreateVaultWithPin(pin: string) {
+    setError(null);
+    const created = await createPinVaultBundle(pin);
+    await saveStoredVault(created.bundle, null);
+    await saveStoredVaultPin(created.pinWrap);
+    await requestPersistence();
+    const savedPin = await loadStoredVaultPin();
+    setBundle(created.bundle);
+    setStoredPin(savedPin ?? null);
+    setMvk(created.mvk);
+    setPayload({ schemaVersion: '1.0', cases: [] });
+    setSelectedFolderId(null);
+    showNotice(
+      isKn
+        ? 'ನಿಮ್ಮ ಖಾಸಗಿ ವಾಲ್ಟ್ ಸಿದ್ಧವಾಗಿದೆ! ಮೊದಲ ಫೋಲ್ಡರ್ ರಚಿಸಿ.'
+        : 'Your private vault is ready! Create your first folder.'
     );
   }
 
+  // Change 4-Digit PIN inside Settings
+  async function handleChangePin(newPin: string) {
+    if (!bundle || !mvk) throw new Error('Vault must be unlocked.');
+    const rewrapped = await rewrapBundleWithPin(bundle, mvk, newPin);
+    await saveStoredVault(rewrapped.bundle);
+    await saveStoredVaultPin(rewrapped.pinWrap);
+    const savedPin = await loadStoredVaultPin();
+    setBundle(rewrapped.bundle);
+    setStoredPin(savedPin ?? null);
+    setChangePinOpen(false);
+    showNotice(isKn ? 'ಹೊಸ 4-ಅಂಕಿಯ PIN ಉಳಿಸಲಾಗಿದೆ.' : 'Your 4-digit PIN has been updated.');
+  }
+
+  // Unlock with 4-Digit PIN (works for local storedPin AND freshly imported PIN backups)
   async function handleUnlockWithPin(pin: string) {
-    if (!bundle || !storedPin) throw new Error('No local PIN is configured.');
-    const unlocked = await unlockWithPin(bundle, storedPin.wrap, pin);
+    if (!bundle) throw new Error('No vault found.');
+    if (storedPin) {
+      const unlocked = await unlockWithPin(bundle, storedPin.wrap, pin);
+      setMvk(unlocked.mvk);
+      setPayload(unlocked.payload);
+      setSelectedFolderId(null);
+      setUseLegacyPassword(false);
+      setNotice(null);
+      return;
+    }
+    // Imported PIN-protected backup: unlock passphraseWrap using the 4-digit PIN & store local PIN
+    const unlocked = await unlockWithPassphrase(bundle, pin);
+    const pinWrap = await wrapVaultKeyWithPin(unlocked.mvk, pin);
+    await saveStoredVaultPin(pinWrap);
+    const savedPin = await loadStoredVaultPin();
+    setStoredPin(savedPin ?? null);
     setMvk(unlocked.mvk);
     setPayload(unlocked.payload);
-    setSelectedCaseId(null);
-    setUsePassphraseUnlock(false);
+    setSelectedFolderId(null);
+    setUseLegacyPassword(false);
     setNotice(null);
   }
 
+  // Unlock with WebAuthn Fingerprint / Face Unlock
   async function handleUnlockWithBiometric() {
-    if (!bundle || !biometricEnabled) throw new Error('Biometric unlock is not configured.');
+    if (!bundle || !biometricEnabled) throw new Error('Biometric unlock is not enabled.');
     const record = await loadStoredVaultBiometric();
-    if (!record) throw new Error('Biometric unlock is not configured.');
+    if (!record) throw new Error('Biometric record not found.');
     const key = await unlockWithBiometricRecord(record);
     const unlocked = await unlockWithVaultKey(bundle, key);
     setMvk(unlocked.mvk);
     setPayload(unlocked.payload);
-    setSelectedCaseId(null);
-    setUsePassphraseUnlock(false);
+    setSelectedFolderId(null);
+    setUseLegacyPassword(false);
     setNotice(null);
   }
 
-  async function handleBiometricFallbackUnlock() {
-    setBusy(true);
+  // Legacy passphrase unlock (for older imported .nyayavault backups only)
+  async function handleLegacyPasswordUnlock(e: FormEvent) {
+    e.preventDefault();
+    if (!bundle) return;
     setError(null);
+    setBusy(true);
     try {
-      await handleUnlockWithBiometric();
+      const unlocked = await unlockWithPassphrase(bundle, legacyPassword);
+      setMvk(unlocked.mvk);
+      setPayload(unlocked.payload);
+      setSelectedFolderId(null);
+      setLegacyPassword('');
+      setUseLegacyPassword(false);
+      if (!storedPin) {
+        setChangePinOpen(true);
+        showNotice(
+          isKn
+            ? 'ಬ್ಯಾಕಪ್ ತೆರೆಯಲಾಗಿದೆ! ದೈನಂದಿನ ಬಳಕೆಗಾಗಿ 4-ಅಂಕಿಯ PIN ಹೊಂದಿಸಿ.'
+            : 'Backup unlocked! Set a 4-digit PIN for quick daily access.'
+        );
+      }
     } catch {
-      setError(
-        lang === 'kn'
-          ? 'ಬಯೋಮೆಟ್ರಿಕ್ ಪರಿಶೀಲನೆ ಪೂರ್ಣಗೊಳ್ಳಲಿಲ್ಲ. ಪಾಸ್‌ಫ್ರೇಸ್ ಬಳಸಿ.'
-          : 'Biometric verification did not complete. Use your passphrase.'
+      showError(
+        isKn ? 'ತಪ್ಪಾದ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್. ದಯವಿಟ್ಟು ಮರುಪ್ರಯತ್ನಿಸಿ.' : 'Incorrect backup password. Please retry.'
       );
     } finally {
       setBusy(false);
@@ -418,163 +387,386 @@ export function VaultView({ lang }: VaultViewProps) {
       if (biometricEnabled) {
         await deleteStoredVaultBiometric();
         setBiometricEnabled(false);
-        setNotice(
-          lang === 'kn' ? 'ಬಯೋಮೆಟ್ರಿಕ್ ಅನ್‌ಲಾಕ್ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ.' : 'Biometric unlock disabled.'
+        showNotice(
+          isKn ? 'ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ ಅನ್‌ಲಾಕ್ ಆಫ್ ಮಾಡಲಾಗಿದೆ.' : 'Biometric unlock turned off.'
         );
       } else {
         if (!mvk || !biometricAvailable) {
-          throw new Error('Unlock the vault and use a supported platform authenticator first.');
+          throw new Error('Platform authenticator unavailable.');
         }
         const record = await createBiometricUnlockRecord(mvk);
         await saveStoredVaultBiometric(record);
         const saved = await loadStoredVaultBiometric();
-        if (!saved) throw new Error('The biometric credential could not be saved locally.');
+        if (!saved) throw new Error('Could not save biometric credential.');
         setBiometricEnabled(true);
-        setNotice(
-          lang === 'kn'
-            ? 'ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / Face Unlock ಈ ಸಾಧನದಲ್ಲಿ ಸಿದ್ಧವಾಗಿದೆ.'
-            : 'Biometric unlock is ready on this device.'
+        showNotice(
+          isKn
+            ? 'ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / Face Unlock ಸಕ್ರಿಯವಾಗಿದೆ!'
+            : 'Fingerprint / Face Unlock is now active!'
         );
       }
     } catch {
-      setError(
-        lang === 'kn'
-          ? 'ಈ ಸಾಧನದಲ್ಲಿ ಬಯೋಮೆಟ್ರಿಕ್ ಅನ್‌ಲಾಕ್ ಹೊಂದಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. PIN ಇನ್ನೂ ಲಭ್ಯವಿದೆ.'
-          : 'Could not configure biometric unlock on this device. Your PIN remains available.'
+      showError(
+        isKn
+          ? 'ಈ ಸಾಧನದಲ್ಲಿ ಬಯೋಮೆಟ್ರಿಕ್ ಹೊಂದಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. 4-ಅಂಕಿಯ PIN ಸಕ್ರಿಯವಾಗಿದೆ.'
+          : 'Could not enable biometric unlock on this device. Your 4-digit PIN remains active.'
       );
     } finally {
       setBiometricBusy(false);
     }
   }
 
-  async function handleUnlockVault(e: FormEvent) {
-    e.preventDefault();
-    if (!bundle) return;
-    setError(null);
-    setNotice(null);
-    setBusy(true);
-    try {
-      const unlocked = await unlockWithPassphrase(bundle, passphrase);
-      setMvk(unlocked.mvk);
-      setPayload(unlocked.payload);
-      setSelectedCaseId(null);
-      setPassphrase('');
-      setUsePassphraseUnlock(false);
-      setRecoveryMode(false);
-    } catch {
-      setError(
-        lang === 'kn'
-          ? 'ತಪ್ಪಾದ ಪಾಸ್‌ವರ್ಡ್. ದಯವಿಟ್ಟು ಮರುಪ್ರಯತ್ನಿಸಿ ಅಥವಾ 24-ಪದಗಳ Recovery Key ಬಳಸಿ.'
-          : 'Incorrect passphrase. Please retry or use your 24-word Recovery Key.'
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleRecoveryReset(e: FormEvent) {
-    e.preventDefault();
-    if (!bundle) return;
-    setError(null);
-    setNotice(null);
-    if (newRecoveryPass.trim().length < 8) {
-      setError(lang === 'kn' ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 8 ಅಕ್ಷರಗಳಿರಬೇಕು.' : 'New passphrase must be at least 8 characters.');
-      return;
-    }
-    setBusy(true);
-    try {
-      const unlocked = await unlockWithRecoveryKey(bundle, recoveryInput);
-      const updated = await rewrapPassphrase(bundle, unlocked.mvk, newRecoveryPass);
-      await saveStoredVault(updated);
-      setBundle(updated);
-      setMvk(unlocked.mvk);
-      setPayload(unlocked.payload);
-      setSelectedCaseId(null);
-      setRecoveryMode(false);
-      setUsePassphraseUnlock(false);
-      setRecoveryInput('');
-      setNewRecoveryPass('');
-      setNotice(
-        lang === 'kn'
-          ? 'Recovery Key ಮೂಲಕ ಪಾಸ್‌ವರ್ಡ್ ಯಶಸ್ವಿಯಾಗಿ ಬದಲಾಯಿಸಲಾಗಿದೆ!'
-          : 'Passphrase successfully reset using your Recovery Key!'
-      );
-    } catch {
-      setError(
-        lang === 'kn'
-          ? '24-ಪದಗಳ Recovery Key ತಪ್ಪಾಗಿದೆ. ಪದಗಳನ್ನು ಸ್ಪಷ್ಟವಾಗಿ ಪರಿಶೀಲಿಸಿ.'
-          : 'Invalid 24-word Recovery Key. Please check spelling and word order.'
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleRestoreCaseVersion(caseId: string, versionNumber: number) {
-    if (!payload) return;
-    const restored = buildRestoredVaultPayload(payload, caseId, versionNumber);
-    if (!restored) return;
-    await persistPayload(restored.nextPayload, restored.reason);
-    setNotice(
-      lang === 'kn'
-        ? `ಪ್ರಕರಣವನ್ನು ಆವೃತ್ತಿ v${versionNumber} ಗೆ ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ (ಹೊಸ ಆವೃತ್ತಿ v${restored.newVersion}).`
-        : `Case restored to v${versionNumber} (saved as new version v${restored.newVersion}).`
-    );
-  }
-
   async function persistPayload(
     nextPayload: VaultPayload,
     reasonOverride?: { kn: string; en: string }
   ) {
-    nextPayload = recordVaultVersionTransition(payload, nextPayload, reasonOverride);
+    const versioned = recordVaultVersionTransition(payload, nextPayload, reasonOverride);
     if (!bundle || !mvk) return;
-    const nextBundle = await updateVaultData(bundle, mvk, nextPayload);
+    const nextBundle = await updateVaultData(bundle, mvk, versioned);
     await saveStoredVault(nextBundle);
     setBundle(nextBundle);
-    setPayload(nextPayload);
+    setPayload(versioned);
+    setBackupNudgeDismissed(false);
   }
 
-  async function handleAddCase(e: FormEvent) {
+  // Folder CRUD
+  async function handleFolderModalSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!payload || !caseTitle.trim()) return;
-    const now = new Date().toISOString();
-    const newCase: VaultCaseV3 = {
-      id: `case_${Date.now()}`,
-      title: caseTitle.trim(),
-      category: caseCategory,
-      forum: caseForum.trim() || (lang === 'kn' ? 'ನಿರ್ಧರಿಸಬೇಕಿದೆ' : 'To be determined'),
-      caseNumber: caseNumberInput.trim() || undefined,
-      incidentDate: caseDate,
-      summary: caseSummary.trim(),
-      keyNotes: '',
-      tags: [],
-      deadlines: [],
-      timeline: [],
-      evidence: [],
-      createdAt: now,
-      updatedAt: now
-    };
-    const nextPayload: VaultPayload = {
-      ...payload,
-      cases: [newCase, ...payload.cases]
-    };
-    await persistPayload(nextPayload);
-    setSelectedCaseId(newCase.id);
-    setCaseTitle('');
-    setCaseForum('');
-    setCaseNumberInput('');
-    setCaseDate('');
-    setCaseSummary('');
-    setNotice(lang === 'kn' ? 'ಹೊಸ ಕೇಸ್ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿ ಸೇವ್ ಆಗಿದೆ.' : 'New case encrypted and saved locally.');
+    if (!payload || !folderModal || !folderModal.name.trim()) return;
+    setBusy(true);
+    try {
+      const now = new Date().toISOString();
+      if (folderModal.mode === 'create') {
+        const created = createNewFolderRecord(folderModal.name.trim(), folderModal.color, now);
+        await persistPayload(
+          { ...payload, cases: [created, ...payload.cases] },
+          { kn: 'ಹೊಸ ಫೋಲ್ಡರ್ ರಚಿಸಲಾಗಿದೆ', en: 'Folder created' }
+        );
+        setFolderModal(null);
+        setSelectedFolderId(created.id);
+      } else if (folderModal.folderId) {
+        const nextCases = payload.cases.map((c) => {
+          if (c.id !== folderModal.folderId) return c;
+          const f = normalizeFolder(c);
+          return {
+            ...f,
+            title: folderModal.name.trim(),
+            color: folderModal.color,
+            updatedAt: now
+          };
+        });
+        await persistPayload(
+          { ...payload, cases: nextCases },
+          { kn: 'ಫೋಲ್ಡರ್ ಹೆಸರು / ಬಣ್ಣ ಬದಲಿಸಲಾಗಿದೆ', en: 'Folder renamed' }
+        );
+        setFolderModal(null);
+      }
+    } finally {
+      setBusy(false);
+    }
   }
 
-  async function handleAddTimeline(e: FormEvent) {
-    e.preventDefault();
-    if (!payload || !selectedCaseId || !eventDesc.trim()) return;
+  async function handleTogglePin(folderId: string) {
+    if (!payload) return;
     const now = new Date().toISOString();
     const nextCases = payload.cases.map((c) => {
-      if (c.id !== selectedCaseId) return c;
-      const nextVer = c.timeline.length + 1;
+      if (c.id !== folderId) return c;
+      const f = normalizeFolder(c);
+      return { ...f, pinned: !f.pinned, updatedAt: now };
+    });
+    await persistPayload(
+      { ...payload, cases: nextCases },
+      { kn: 'ಫೋಲ್ಡರ್ ಪಿನ್ ನವೀಕರಿಸಲಾಗಿದೆ', en: 'Folder pin updated' }
+    );
+  }
+
+  async function handleDeleteFolder(folderId: string) {
+    if (!payload) return;
+    await deleteVaultFilesForFolder(folderId);
+    const nextCases = payload.cases.filter((c) => c.id !== folderId);
+    await persistPayload({ ...payload, cases: nextCases });
+    if (selectedFolderId === folderId) {
+      backToFolders();
+    }
+    showNotice(isKn ? 'ಫೋಲ್ಡರ್ ಅಳಿಸಲಾಗಿದೆ.' : 'Folder deleted.');
+  }
+
+  // Inside Folder: Encrypted File & Photo Locker
+  async function handleAddFolderFile(folderId: string, file: File) {
+    if (!payload || !mvk) return;
+    setError(null);
+    try {
+      // Compute BSA Sec. 63 SHA-256 fingerprint locally on original bytes
+      const originalHash = await sha256Hex(await file.arrayBuffer());
+      const { meta, record } = await processAndEncryptVaultFile(file, mvk, folderId);
+      const finalMeta = { ...meta, sha256: originalHash };
+      await saveVaultFileRecord(record);
+
+      const now = new Date().toISOString();
+      const evidenceEntry: EvidenceItemV3 = {
+        id: finalMeta.id,
+        label: finalMeta.name,
+        hasOriginal: true,
+        bsa63Ready: true,
+        sha256: finalMeta.sha256,
+        fileName: finalMeta.name,
+        hashComputedAt: finalMeta.hashComputedAt
+      };
+
+      const nextCases = payload.cases.map((c) => {
+        if (c.id !== folderId) return c;
+        const f = normalizeFolder(c);
+        return {
+          ...f,
+          updatedAt: now,
+          files: [finalMeta, ...getFolderFiles(f)],
+          evidence: [...f.evidence, evidenceEntry]
+        };
+      });
+
+      await persistPayload(
+        { ...payload, cases: nextCases },
+        { kn: `ಫೈಲ್ ಉಳಿಸಲಾಗಿದೆ: ${finalMeta.name}`, en: `Saved file: ${finalMeta.name}` }
+      );
+      showNotice(
+        isKn
+          ? `“${finalMeta.name}” ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿ ಉಳಿಸಲಾಗಿದೆ (SHA-256 ಸಿದ್ಧ).`
+          : `Encrypted & saved "${finalMeta.name}" (SHA-256 ready).`
+      );
+    } catch (err) {
+      const code = err instanceof Error ? err.message : '';
+      if (code === 'UNSUPPORTED_TYPE') {
+        showError(
+          isKn
+            ? 'ದಯವಿಟ್ಟು JPG, PNG, WebP ಫೋಟೋ ಅಥವಾ PDF ಫೈಲ್ ಮಾತ್ರ ಆರಿಸಿ.'
+            : 'Please pick a JPG, PNG, WebP image or PDF file.'
+        );
+      } else if (code === 'PDF_TOO_LARGE') {
+        showError(
+          isKn
+            ? 'PDF ಫೈಲ್ 10 MB ಗಿಂತ ಚಿಕ್ಕದಾಗಿರಬೇಕು.'
+            : 'PDF file must be under 10 MB for fast offline storage.'
+        );
+      } else {
+        showError(
+          isKn ? 'ಫೈಲ್ ಉಳಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.' : 'Could not save file. Please retry.'
+        );
+      }
+    }
+  }
+
+  async function handleDeleteFolderFile(folderId: string, fileId: string) {
+    if (!payload) return;
+    await deleteVaultFileRecord(fileId);
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const f = normalizeFolder(c);
+      return {
+        ...f,
+        updatedAt: now,
+        files: getFolderFiles(f).filter((fl) => fl.id !== fileId),
+        evidence: f.evidence.filter((ev) => ev.id !== fileId)
+      };
+    });
+    await persistPayload(
+      { ...payload, cases: nextCases },
+      { kn: 'ಫೈಲ್ ಅಳಿಸಲಾಗಿದೆ', en: 'File deleted' }
+    );
+  }
+
+  // Inside Folder: Notes & Reminders
+  async function handleSaveFolderNote(
+    folderId: string,
+    input: { id?: string; title?: string; content: string; dueDate?: string }
+  ) {
+    if (!payload) return;
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const f = normalizeFolder(c);
+      const existing = getFolderNotes(f);
+      let nextNotes: VaultFolderNote[];
+      if (input.id) {
+        nextNotes = existing.map((n) =>
+          n.id === input.id
+            ? { ...n, title: input.title, content: input.content, dueDate: input.dueDate, updatedAt: now }
+            : n
+        );
+      } else {
+        nextNotes = [
+          {
+            id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            title: input.title,
+            content: input.content,
+            dueDate: input.dueDate,
+            createdAt: now,
+            updatedAt: now
+          },
+          ...existing
+        ];
+      }
+      return { ...f, updatedAt: now, notes: nextNotes };
+    });
+    await persistPayload(
+      { ...payload, cases: nextCases },
+      { kn: 'ಟಿಪ್ಪಣಿ ಉಳಿಸಲಾಗಿದೆ', en: 'Note saved' }
+    );
+  }
+
+  async function handleDeleteFolderNote(folderId: string, noteId: string) {
+    if (!payload) return;
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const f = normalizeFolder(c);
+      return { ...f, updatedAt: now, notes: getFolderNotes(f).filter((n) => n.id !== noteId) };
+    });
+    await persistPayload({ ...payload, cases: nextCases }, { kn: 'ಟಿಪ್ಪಣಿ ಅಳಿಸಲಾಗಿದೆ', en: 'Note deleted' });
+  }
+
+  // Inside Folder: Templates
+  async function handleSaveFolderTemplate(
+    folderId: string,
+    input: { id?: string; title: string; body: string }
+  ) {
+    if (!payload) return;
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const f = normalizeFolder(c);
+      const existing = getFolderTemplates(f);
+      let nextTemplates: VaultFolderTemplate[];
+      if (input.id) {
+        nextTemplates = existing.map((t) =>
+          t.id === input.id ? { ...t, title: input.title, body: input.body, updatedAt: now } : t
+        );
+      } else {
+        nextTemplates = [
+          {
+            id: `tpl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            title: input.title,
+            body: input.body,
+            createdAt: now,
+            updatedAt: now
+          },
+          ...existing
+        ];
+      }
+      return { ...f, updatedAt: now, templates: nextTemplates };
+    });
+    await persistPayload(
+      { ...payload, cases: nextCases },
+      { kn: 'ಟೆಂಪ್ಲೇಟ್ ಉಳಿಸಲಾಗಿದೆ', en: 'Template saved' }
+    );
+  }
+
+  async function handleDeleteFolderTemplate(folderId: string, tplId: string) {
+    if (!payload) return;
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const f = normalizeFolder(c);
+      return { ...f, updatedAt: now, templates: getFolderTemplates(f).filter((t) => t.id !== tplId) };
+    });
+    await persistPayload(
+      { ...payload, cases: nextCases },
+      { kn: 'ಟೆಂಪ್ಲೇಟ್ ಅಳಿಸಲಾಗಿದೆ', en: 'Template deleted' }
+    );
+  }
+
+  // Inside Folder: Optional Case / Contact Details
+  async function handleSaveCaseMeta(
+    folderId: string,
+    meta: {
+      caseNumber: string;
+      forum: string;
+      opponentName: string;
+      advocateName: string;
+      advocatePhone: string;
+    }
+  ) {
+    if (!payload) return;
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const f = normalizeFolder(c);
+      return {
+        ...f,
+        caseNumber: meta.caseNumber || undefined,
+        forum: meta.forum,
+        opponentName: meta.opponentName || undefined,
+        advocateName: meta.advocateName || undefined,
+        advocatePhone: meta.advocatePhone || undefined,
+        updatedAt: now
+      };
+    });
+    await persistPayload(
+      { ...payload, cases: nextCases },
+      { kn: 'ಕೇಸ್ / ಸಂಪರ್ಕ ವಿವರ ಉಳಿಸಲಾಗಿದೆ', en: 'Case / contact details saved' }
+    );
+    showNotice(isKn ? 'ಕೇಸ್ / ಸಂಪರ್ಕ ವಿವರ ಉಳಿಸಲಾಗಿದೆ.' : 'Case / contact details saved.');
+  }
+
+  // Legacy / Advanced Case Tools handlers (Tags, Deadlines, Timeline, Version Restore)
+  async function handleToggleTag(folderId: string, tag: string) {
+    if (!payload) return;
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const v3 = asVaultCaseV3(c);
+      const updated: VaultCaseV3 = { ...v3, updatedAt: now, tags: toggleCaseTag(v3.tags, tag) };
+      return updated;
+    });
+    await persistPayload({ ...payload, cases: nextCases }, { kn: 'ಟ್ಯಾಗ್ ನವೀಕರಿಸಲಾಗಿದೆ', en: 'Tags updated' });
+  }
+
+  async function handleAddDeadline(folderId: string, label: string, dueDate: string, kind: CaseDeadlineKind) {
+    if (!payload) return;
+    const now = new Date().toISOString();
+    const nextDl: CaseDeadline = { id: `dl_${Date.now()}`, label, dueDate, kind, completed: false };
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const v3 = asVaultCaseV3(c);
+      return { ...v3, updatedAt: now, deadlines: [...getCaseDeadlines(c), nextDl] };
+    });
+    await persistPayload({ ...payload, cases: nextCases }, { kn: 'ಗಡುವು ಸೇರಿಸಲಾಗಿದೆ', en: 'Deadline added' });
+  }
+
+  async function handleToggleDeadlineComplete(folderId: string, deadlineId: string) {
+    if (!payload) return;
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const v3 = asVaultCaseV3(c);
+      return {
+        ...v3,
+        updatedAt: now,
+        deadlines: getCaseDeadlines(c).map((d) =>
+          d.id === deadlineId ? { ...d, completed: !d.completed } : d
+        )
+      };
+    });
+    await persistPayload({ ...payload, cases: nextCases });
+  }
+
+  async function handleDeleteDeadline(folderId: string, deadlineId: string) {
+    if (!payload) return;
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
+      const v3 = asVaultCaseV3(c);
+      return { ...v3, updatedAt: now, deadlines: getCaseDeadlines(c).filter((d) => d.id !== deadlineId) };
+    });
+    await persistPayload({ ...payload, cases: nextCases });
+  }
+
+  async function handleAddTimeline(folderId: string, e: FormEvent) {
+    e.preventDefault();
+    if (!payload || !advEventDesc.trim()) return;
+    const now = new Date().toISOString();
+    const nextCases = payload.cases.map((c) => {
+      if (c.id !== folderId) return c;
       return {
         ...c,
         updatedAt: now,
@@ -582,239 +774,97 @@ export function VaultView({ lang }: VaultViewProps) {
           ...c.timeline,
           {
             id: `ev_${Date.now()}`,
-            eventDate: eventDate || now.slice(0, 10),
-            description: eventDesc.trim(),
-            sourceTag: eventTag,
-            version: nextVer,
+            eventDate: advEventDate || now.slice(0, 10),
+            description: advEventDesc.trim(),
+            sourceTag: advEventTag,
+            version: c.timeline.length + 1,
             createdAt: now
           }
         ].sort((a, b) => a.eventDate.localeCompare(b.eventDate))
       };
     });
     await persistPayload({ ...payload, cases: nextCases });
-    setEventDate('');
-    setEventDesc('');
+    setAdvEventDate('');
+    setAdvEventDesc('');
   }
 
-  async function handleComputeLocalHash(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setHashingFile(true);
-    try {
-      const buf = await file.arrayBuffer();
-      const digest = await sha256Hex(buf);
-      setEvHashHex(digest);
-      setEvHashFileName(file.name);
-      if (!evLabel.trim()) {
-        setEvLabel(file.name);
-      }
-      setEvBsaReady(true);
-    } catch {
-      setError(lang === 'kn' ? 'SHA-256 ಹ್ಯಾಶ್ ಲೆಕ್ಕಹಾಕಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.' : 'Could not compute SHA-256 hash.');
-    } finally {
-      setHashingFile(false);
-      if (hashFileRef.current) hashFileRef.current.value = '';
-    }
-  }
-
-  async function handleAddEvidence(e: FormEvent) {
-    e.preventDefault();
-    if (!payload || !selectedCaseId || !evLabel.trim()) return;
-    const now = new Date().toISOString();
-    const cleanHash = evHashHex.trim();
-    const newItem: EvidenceItemV3 = {
-      id: `doc_${Date.now()}`,
-      label: evLabel.trim(),
-      hasOriginal: evHasOriginal,
-      bsa63Ready: evBsaReady,
-      ...(cleanHash
-        ? {
-            sha256: cleanHash,
-            ...(evHashFileName ? { fileName: evHashFileName } : {}),
-            hashComputedAt: now
-          }
-        : {})
-    };
-    const nextCases = payload.cases.map((c) => {
-      if (c.id !== selectedCaseId) return c;
-      return {
-        ...c,
-        updatedAt: now,
-        evidence: [...c.evidence, newItem]
-      };
-    });
-    await persistPayload({ ...payload, cases: nextCases });
-    setEvLabel('');
-    setEvHasOriginal(true);
-    setEvBsaReady(false);
-    setEvHashHex('');
-    setEvHashFileName('');
-  }
-
-  async function handleToggleTag(tag: string) {
-    if (!payload || !selectedCaseId) return;
-    const now = new Date().toISOString();
-    const nextCases = payload.cases.map((c) => {
-      if (c.id !== selectedCaseId) return c;
-      const v3 = asVaultCaseV3(c);
-      const updated: VaultCaseV3 = {
-        ...v3,
-        updatedAt: now,
-        tags: toggleCaseTag(v3.tags, tag)
-      };
-      return updated;
-    });
-    await persistPayload(
-      { ...payload, cases: nextCases },
-      { kn: 'ಕೇಸ್ ಟ್ಯಾಗ್‌ಗಳನ್ನು ನವೀಕರಿಸಲಾಗಿದೆ', en: 'Case tags updated' }
-    );
-  }
-
-  async function handleAddDeadline(label: string, dueDate: string, kind: CaseDeadlineKind) {
-    if (!payload || !selectedCaseId) return;
-    const now = new Date().toISOString();
-    const nextDl: CaseDeadline = {
-      id: `dl_${Date.now()}`,
-      label,
-      dueDate,
-      kind,
-      completed: false
-    };
-    const nextCases = payload.cases.map((c) => {
-      if (c.id !== selectedCaseId) return c;
-      const v3 = asVaultCaseV3(c);
-      const updated: VaultCaseV3 = {
-        ...v3,
-        updatedAt: now,
-        deadlines: [...getCaseDeadlines(c), nextDl]
-      };
-      return updated;
-    });
-    await persistPayload(
-      { ...payload, cases: nextCases },
-      { kn: 'ಕಾಲಮಿತಿ / ವಿಚಾರಣೆ ಗಡುವು ಸೇರಿಸಲಾಗಿದೆ', en: 'Limitation / hearing deadline added' }
-    );
-  }
-
-  async function handleToggleDeadlineComplete(deadlineId: string) {
-    if (!payload || !selectedCaseId) return;
-    const now = new Date().toISOString();
-    const nextCases = payload.cases.map((c) => {
-      if (c.id !== selectedCaseId) return c;
-      const v3 = asVaultCaseV3(c);
-      const updated: VaultCaseV3 = {
-        ...v3,
-        updatedAt: now,
-        deadlines: getCaseDeadlines(c).map((d) =>
-          d.id === deadlineId ? { ...d, completed: !d.completed } : d
-        )
-      };
-      return updated;
-    });
-    await persistPayload(
-      { ...payload, cases: nextCases },
-      { kn: 'ಗಡುವು ಸ್ಥಿತಿ ನವೀಕರಿಸಲಾಗಿದೆ', en: 'Deadline status updated' }
-    );
-  }
-
-  async function handleDeleteDeadline(deadlineId: string) {
-    if (!payload || !selectedCaseId) return;
-    const now = new Date().toISOString();
-    const nextCases = payload.cases.map((c) => {
-      if (c.id !== selectedCaseId) return c;
-      const v3 = asVaultCaseV3(c);
-      const updated: VaultCaseV3 = {
-        ...v3,
-        updatedAt: now,
-        deadlines: getCaseDeadlines(c).filter((d) => d.id !== deadlineId)
-      };
-      return updated;
-    });
-    await persistPayload(
-      { ...payload, cases: nextCases },
-      { kn: 'ಗಡುವು ತೆಗೆಯಲಾಗಿದೆ', en: 'Deadline removed' }
-    );
-  }
-
-  async function handleSaveKeyNotes() {
-    if (!payload || !selectedCaseId) return;
-    const now = new Date().toISOString();
-    const nextCases = payload.cases.map((c) => {
-      if (c.id !== selectedCaseId) return c;
-      const v3 = asVaultCaseV3(c);
-      const updated: VaultCaseV3 = {
-        ...v3,
-        updatedAt: now,
-        keyNotes: notesDraft.trim()
-      };
-      return updated;
-    });
-    await persistPayload(
-      { ...payload, cases: nextCases },
-      { kn: 'ವಕೀಲರ ಪ್ರಮುಖ ಟಿಪ್ಪಣಿ ಸೇವ್ ಮಾಡಲಾಗಿದೆ', en: 'Advocate key notes saved' }
-    );
-    setNotice(lang === 'kn' ? 'ಪ್ರಮುಖ ಟಿಪ್ಪಣಿಗಳು ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗಿ ಸೇವ್ ಆಗಿವೆ.' : 'Key notes encrypted and saved.');
-  }
-
-  async function handleDeleteCase(caseId: string) {
+  async function handleRestoreCaseVersion(caseId: string, versionNumber: number) {
     if (!payload) return;
-    const nextCases = payload.cases.filter((c) => c.id !== caseId);
-    await persistPayload({ ...payload, cases: nextCases });
-    setSelectedCaseId(nextCases[0]?.id ?? null);
+    const restored = buildRestoredVaultPayload(payload, caseId, versionNumber);
+    if (!restored) return;
+    await persistPayload(restored.nextPayload, restored.reason);
+    showNotice(
+      isKn
+        ? `ಆವೃತ್ತಿ v${versionNumber} ಮರುಸ್ಥಾಪಿಸಲಾಗಿದೆ.`
+        : `Restored to version v${versionNumber}.`
+    );
   }
 
-  async function handleExportBackup() {
+  // Encrypted .nyayavault Backup Export (includes encrypted file attachments!)
+  async function handleExportBackup(customPassphrase?: string) {
     if (!bundle) return;
     setError(null);
     setBusy(true);
     try {
-      let exportBundle = bundle;
-      if (backupPassphrase.trim()) {
-        if (backupPassphrase.trim().length < 6) {
+      let exportBundle: VaultBundle = { ...bundle };
+      if (customPassphrase && customPassphrase.trim()) {
+        if (customPassphrase.trim().length < 6) {
           throw new Error(
-            lang === 'kn'
-              ? 'ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.'
-              : 'Backup passphrase must be at least 6 characters.'
+            isKn
+              ? 'ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಬೇಕು.'
+              : 'Backup password must be at least 6 characters.'
           );
         }
         if (!mvk) {
           throw new Error(
-            lang === 'kn'
-              ? 'ಹೊಸ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್ ಬಳಸಲು ಮೊದಲು ವಾಲ್ಟ್ ತೆರೆಯಿರಿ.'
-              : 'Unlock the vault to use a separate backup passphrase.'
+            isKn ? 'ಮೊದಲು ವಾಲ್ಟ್ ತೆರೆಯಿರಿ.' : 'Unlock the vault first.'
           );
         }
-        exportBundle = await createPassphraseProtectedBackup(bundle, mvk, backupPassphrase);
+        exportBundle = await createPassphraseProtectedBackup(bundle, mvk, customPassphrase);
       }
+
+      const storedFiles = await loadAllVaultFileRecords();
+      if (storedFiles.length > 0) {
+        const attachments: Record<string, (typeof storedFiles)[number]['envelope']> = {};
+        for (const rec of storedFiles) {
+          attachments[rec.id] = rec.envelope;
+        }
+        exportBundle = { ...exportBundle, attachments };
+      }
+
       const blob = new Blob([JSON.stringify(exportBundle, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `nyaya-devate-backup-${new Date().toISOString().slice(0, 10)}.nyayavault`;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
       const ts = await markVaultBackedUp();
       setLastBackupAt(ts);
-      setBackupPassphrase('');
-      setShowBackupOptions(false);
-      setNotice(
-        lang === 'kn'
-          ? 'ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆದ .nyayavault ಬ್ಯಾಕಪ್ ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ!'
-          : 'Encrypted .nyayavault backup file downloaded!'
+      setBackupNudgeDismissed(true);
+      setSettingsOpen(false);
+      showNotice(
+        isKn
+          ? '.nyayavault ಬ್ಯಾಕಪ್ ಫೈಲ್ ಡೌನ್‌ಲೋಡ್ ಆಗಿದೆ!'
+          : 'Encrypted .nyayavault backup downloaded!'
       );
     } catch (cause) {
-      setError(
+      showError(
         cause instanceof Error
           ? cause.message
-          : lang === 'kn'
-            ? 'ಬ್ಯಾಕಪ್ ರಚಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
-            : 'Could not create the backup.'
+          : isKn
+            ? 'ಬ್ಯಾಕಪ್ ಸೇವ್ ಮಾಡಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ.'
+            : 'Could not create backup.'
       );
     } finally {
       setBusy(false);
     }
   }
 
+  // Import .nyayavault Backup (supports both new PIN backups & older legacy case backups!)
   async function handleImportBackup(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -826,85 +876,119 @@ export function VaultView({ lang }: VaultViewProps) {
       if (!validateVaultBundle(parsed)) {
         throw new Error('Invalid format');
       }
+
       await deleteStoredVaultPin();
       await deleteStoredVaultBiometric();
-      await saveStoredVault(parsed, new Date().toISOString());
+      await clearAllVaultFileRecords();
+
+      // Restore any encrypted attachments bundled in the backup
+      if (parsed.attachments) {
+        const now = new Date().toISOString();
+        for (const [id, envelope] of Object.entries(parsed.attachments)) {
+          await saveVaultFileRecord({
+            id,
+            folderId: 'imported',
+            envelope,
+            createdAt: now
+          });
+        }
+      }
+
+      const cleanBundle: VaultBundle = {
+        schema: parsed.schema,
+        passphraseWrap: parsed.passphraseWrap,
+        recoveryWrap: parsed.recoveryWrap,
+        dataEnvelope: parsed.dataEnvelope,
+        updatedAt: parsed.updatedAt
+      };
+      await saveStoredVault(cleanBundle, new Date().toISOString());
       clearVaultPinLockout();
-      setBundle(parsed);
+
+      setBundle(cleanBundle);
       setStoredPin(null);
       setBiometricEnabled(false);
       setMvk(null);
       setPayload(null);
-      setPendingPinSetup(null);
-      setPassphrase('');
-      setRecoveryInput('');
-      setUsePassphraseUnlock(false);
-      setPinSetupOpen(false);
-      setNotice(
-        lang === 'kn'
-          ? '.nyayavault ಬ್ಯಾಕಪ್ ಆಮದು ಆಗಿದೆ! ಈಗ ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ ತೆರೆಯಿರಿ.'
-          : '.nyayavault backup imported! Enter your passphrase to unlock.'
+      setSelectedFolderId(null);
+      setUseLegacyPassword(false);
+      setLegacyPassword('');
+      setChangePinOpen(false);
+      setLastBackupAt(new Date().toISOString());
+      showNotice(
+        isKn
+          ? '.nyayavault ಬ್ಯಾಕಪ್ ಆಮದು ಆಗಿದೆ! ನಿಮ್ಮ 4-ಅಂಕಿಯ PIN (ಅಥವಾ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್) ಹಾಕಿ ತೆರೆಯಿರಿ.'
+          : '.nyayavault backup imported! Enter your 4-digit PIN (or backup password) to unlock.'
       );
     } catch {
-      setError(
-        lang === 'kn'
-          ? 'ಈ ಫೈಲ್ ಮಾನ್ಯವಾದ .nyayavault ಬ್ಯಾಕಪ್ ಅಲ್ಲ.'
-          : 'This file is not a valid .nyayavault backup.'
+      showError(
+        isKn ? 'ಈ ಫೈಲ್ ಮಾನ್ಯವಾದ .nyayavault ಬ್ಯಾಕಪ್ ಅಲ್ಲ.' : 'This file is not a valid .nyayavault backup.'
       );
     } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (importInputRef.current) importInputRef.current.value = '';
     }
   }
 
   async function handleWipeLocalVault() {
     const ok = window.confirm(
-      lang === 'kn'
-        ? 'ಎಚ್ಚರಿಕೆ: ಈ ಸಾಧನದಲ್ಲಿರುವ ವಾಲ್ಟ್ ಸಂಪೂರ್ಣ ಅಳಿಸಿಹೋಗುತ್ತದೆ. ಮೊದಲು .nyayavault ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿಕೊಂಡಿದ್ದೀರಾ?'
-        : 'WARNING: This permanently deletes the local vault on this device. Have you downloaded your .nyayavault backup?'
+      isKn
+        ? 'ಎಚ್ಚರಿಕೆ: ಈ ಸಾಧನದಲ್ಲಿರುವ ವಾಲ್ಟ್ ಮತ್ತು ಎಲ್ಲಾ ಫೋಲ್ಡರ್‌ಗಳು ಅಳಿಸಿಹೋಗುತ್ತವೆ. ಮೊದಲು .nyayavault ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿಕೊಂಡಿದ್ದೀರಾ?'
+        : 'WARNING: This permanently deletes the local vault and all folders on this device. Have you downloaded your .nyayavault backup?'
     );
     if (!ok) return;
     await deleteStoredVault();
     await deleteStoredVaultPin();
     await deleteStoredVaultBiometric();
+    await clearAllVaultFileRecords();
     clearVaultPinLockout();
     setBundle(null);
     setStoredPin(null);
     setBiometricEnabled(false);
     setMvk(null);
     setPayload(null);
-    setFreshRecoveryWords(null);
-    setPendingPinSetup(null);
+    setSelectedFolderId(null);
     setLastBackupAt(null);
+    setBackupNudgeDismissed(false);
+    showNotice(isKn ? 'ಸ್ಥಳೀಯ ವಾಲ್ಟ್ ಅಳಿಸಲಾಗಿದೆ.' : 'Local vault cleared.');
+  }
+
+  function triggerFolderPrint(folder: VaultCase) {
+    setPrintFolder(folder);
+    window.setTimeout(() => {
+      window.print();
+    }, 150);
   }
 
   const allCases = payload?.cases ?? [];
-  const filteredCases = filterVaultCases(allCases, searchQuery, activeTagFilter);
-  const allVaultTags = collectAllVaultTags(allCases);
+  const searchResults = searchFolders(allCases, searchQuery);
   const vaultAlerts = collectVaultAlerts(allCases);
-  const selectedCase = allCases.find((c) => c.id === selectedCaseId) ?? null;
-  const selectedCaseV3 = selectedCase ? asVaultCaseV3(selectedCase) : null;
-  const selectedEvidenceV3 = selectedCase ? getCaseEvidenceV3(selectedCase) : [];
-  const selectedReadiness = selectedCase ? computeEvidenceReadiness(selectedCase) : null;
+  const selectedRaw = allCases.find((c) => c.id === selectedFolderId) ?? null;
+  const selectedFolder: VaultFolder | null = selectedRaw ? normalizeFolder(selectedRaw) : null;
+  const isUnlocked = Boolean(bundle && mvk && payload);
+
+  const showBackupNudge =
+    isUnlocked &&
+    !backupNudgeDismissed &&
+    hasUnsavedBackupChanges(bundle?.updatedAt, lastBackupAt, allCases.length);
 
   const tagLabel = (tag: SourceTag) => {
-    if (tag === 'USER_STATEMENT') return lang === 'kn' ? 'ಬಳಕೆದಾರರ ಹೇಳಿಕೆ' : 'User Statement';
-    if (tag === 'DOCUMENT_FACT') return lang === 'kn' ? 'ದಾಖಲೆ-ಆಧಾರಿತ ಸತ್ಯ' : 'Document-Backed Fact';
-    return lang === 'kn' ? 'ಸಿಸ್ಟಮ್ ನೋಟ್' : 'System Note';
+    if (tag === 'USER_STATEMENT') return isKn ? 'ಬಳಕೆದಾರರ ಹೇಳಿಕೆ' : 'User Statement';
+    if (tag === 'DOCUMENT_FACT') return isKn ? 'ದಾಖಲೆ-ಆಧಾರಿತ ಸತ್ಯ' : 'Document-Backed Fact';
+    return isKn ? 'ಸಿಸ್ಟಮ್ ನೋಟ್' : 'System Note';
   };
 
   if (loading) {
     return (
-      <div className="p-8 text-center text-gold-300">
-        {lang === 'kn' ? 'ಸ್ಥಳೀಯ ವಾಲ್ಟ್ ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ...' : 'Checking local encrypted vault...'}
+      <div className="p-8 text-center text-sm text-gold-300">
+        {isKn ? 'ಖಾಸಗಿ ವಾಲ್ಟ್ ತೆರೆಯುತ್ತಿದೆ...' : 'Loading private vault...'}
       </div>
     );
   }
 
   return (
-    <div className="min-w-0 max-w-full space-y-6 overflow-x-clip">
-      {/* Hidden Input for .nyayavault Import */}
+    <div className="min-w-0 max-w-full space-y-4 overflow-x-clip">
+      {/* Hidden Input for .nyayavault Backup Import */}
       <input
-        ref={fileInputRef}
+        ref={importInputRef}
         type="file"
         accept=".nyayavault,.json"
         onClick={(e) => {
@@ -913,1089 +997,687 @@ export function VaultView({ lang }: VaultViewProps) {
         onChange={handleImportBackup}
         className="hidden"
       />
-      {/* Hidden Input for Local SHA-256 BSA Sec. 63 Hash */}
-      <input
-        ref={hashFileRef}
-        type="file"
-        onClick={(e) => {
-          e.currentTarget.value = '';
-        }}
-        onChange={handleComputeLocalHash}
-        className="hidden"
-      />
 
-      {/* Top Vault Security Control Bar */}
-      <div className={`no-print surface-panel min-w-0 max-w-full border-emerald-500/30 flex flex-wrap items-center justify-between gap-3 ${bundle && !mvk ? 'p-2.5 sm:p-5 gap-2' : 'p-4 sm:p-5'}`}>
-        <div className={`flex min-w-0 items-center gap-2 sm:gap-3 ${bundle && !mvk ? 'flex-none' : 'flex-1'}`}>
-          <div className={`${bundle && !mvk ? 'h-8 w-8' : 'h-10 w-10'} shrink-0 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-300`}>
-            {mvk ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
-          </div>
-          <div className="min-w-0">
-            <h2 className={`break-words font-bold text-gold-400 ${bundle && !mvk ? 'text-xs leading-snug' : 'text-base md:text-lg'}`}>
-              {bundle && !mvk
-                ? '.nyayavault'
-                : `.nyayavault — ${
-                    lang === 'kn' ? 'ಖಾಸಗಿ ಎನ್‌ಕ್ರಿಪ್ಟೆಡ್ ಕೇಸ್ ವಾಲ್ಟ್' : 'Private Encrypted Case Vault'
-                  }`}
-            </h2>
-            <p className={`text-xs text-emerald-300/90 ${bundle && !mvk ? 'hidden' : ''}`}>
-              {lang === 'kn'
-                ? 'AES-256-GCM • Case Summary PDF • ದೃಶ್ಯ ಟೈಮ್‌ಲೈನ್ • BSA 63 SHA-256 • 100% ಸ್ಥಳೀಯ'
-                : 'AES-256-GCM • Case Summary PDF • Visual Timeline • BSA 63 SHA-256 • 100% Local'}
-            </p>
-          </div>
+      {/* ====================================================================
+          ZERO-CLUTTER SINGLE-LINE TOP BAR
+          Left: Green active-lock dot + ನನ್ನ ಖಾಸಗಿ ವಾಲ್ಟ್ + compact count pill
+          Right: ONLY TWO buttons — Settings & Lock (strictly ONE lock icon)
+         ==================================================================== */}
+      <div className="no-print surface-panel min-w-0 max-w-full px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            aria-hidden="true"
+            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+              isUnlocked
+                ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]'
+                : 'bg-amber-400'
+            }`}
+          />
+          <h2 className="text-sm sm:text-base font-bold text-ivory truncate">
+            {isKn ? 'ನನ್ನ ಖಾಸಗಿ ವಾಲ್ಟ್' : 'My Private Vault'}
+          </h2>
+          {isUnlocked && (
+            <span className="px-2 py-0.5 rounded-full bg-gold-500/15 border border-gold-400/35 text-[11px] font-bold text-gold-300 shrink-0">
+              {allCases.length}
+            </span>
+          )}
         </div>
 
-        <div className={`flex max-w-full flex-wrap items-center ${bundle && !mvk ? 'gap-1' : 'gap-2'}`}>
-          {mvk && allCases.length >= 2 && (
-            <button
-              type="button"
-              onClick={() => setShowCompare((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold-500/15 border border-gold-400/45 text-xs text-gold-200 hover:bg-gold-500/25"
-            >
-              <Layers className="w-3.5 h-3.5" />
-              {lang === 'kn' ? 'ಕೇಸ್ ಹೋಲಿಕೆ' : 'Compare Cases'}
-            </button>
-          )}
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => fileInputRef.current?.click()}
-            aria-label={lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಆಮದು' : 'Import .nyayavault'}
-            title={lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಆಮದು' : 'Import .nyayavault'}
-            className={`inline-flex items-center rounded-lg bg-navy-800 border border-gold-500/40 text-xs text-gold-300 hover:bg-navy-700 ${bundle && !mvk ? 'min-h-8 min-w-8 justify-center p-1.5' : 'gap-1.5 px-3 py-1.5'}`}
+            onClick={() => setSettingsOpen(true)}
+            aria-label={isKn ? 'ವಾಲ್ಟ್ ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Vault settings'}
+            title={isKn ? 'ಸೆಟ್ಟಿಂಗ್‌ಗಳು' : 'Settings'}
+            className="min-h-10 min-w-10 inline-flex items-center justify-center rounded-xl bg-navy-800 border border-ivory/15 text-ivory hover:border-gold-400/50 transition"
           >
-            <Upload className="w-3.5 h-3.5" />
-            <span className={bundle && !mvk ? 'sr-only' : ''}>
-              {lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಆಮದು' : 'Import .nyayavault'}
-            </span>
+            <Settings className="w-4 h-4" />
           </button>
-          {bundle && (
-            <button
-              type="button"
-              onClick={() => {
-                setShowBackupOptions((shown) => !shown);
-                setBackupPassphrase('');
-                setError(null);
-              }}
-              aria-label={lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್' : 'Export Backup'}
-              title={lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್' : 'Export Backup'}
-              className={`inline-flex items-center rounded-lg bg-emerald-900/60 border border-emerald-500/50 text-xs text-emerald-200 hover:bg-emerald-800/60 ${bundle && !mvk ? 'min-h-8 min-w-8 justify-center p-1.5' : 'gap-1.5 px-3 py-1.5'}`}
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span className={bundle && !mvk ? 'sr-only' : ''}>
-                {lang === 'kn' ? 'ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್' : 'Export Backup'}
-              </span>
-            </button>
-          )}
-          {mvk && !storedPin && (
-            <button
-              type="button"
-              onClick={() => setPinSetupOpen(true)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gold-400/45 bg-gold-500/15 px-3 py-1.5 text-xs font-semibold text-gold-200 hover:bg-gold-500/25"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              {lang === 'kn' ? 'PIN ಹೊಂದಿಸಿ' : 'Set up PIN'}
-            </button>
-          )}
-          {mvk && biometricAvailable && (
-            <button
-              type="button"
-              onClick={() => void handleToggleBiometric()}
-              disabled={biometricBusy}
-              aria-pressed={biometricEnabled}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 ${
-                biometricEnabled
-                  ? 'border-emerald-400/45 bg-emerald-500/15 text-emerald-200'
-                  : 'border-ivory/20 bg-navy-800 text-ivory hover:border-emerald-400/45'
-              }`}
-            >
-              <Fingerprint className="h-3.5 w-3.5" />
-              {lang === 'kn' ? 'ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ / Face Unlock' : 'Biometric Unlock'}
-              <span className="text-[10px]">{biometricEnabled ? 'ON' : 'OFF'}</span>
-            </button>
-          )}
-          {mvk && (
+
+          {isUnlocked && (
             <button
               type="button"
               onClick={handleLockVault}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-gold-400/45 bg-navy-800 px-3 py-1.5 text-xs font-bold text-ivory hover:bg-navy-700"
+              className="min-h-10 inline-flex items-center gap-1.5 rounded-xl bg-navy-800 border border-gold-400/45 px-3 text-xs font-bold text-ivory hover:bg-navy-700 transition"
             >
-              <Lock className="w-3.5 h-3.5" />
-              {lang === 'kn' ? '🔒 ಲಾಕ್' : 'Lock'}
+              <Lock className="w-3.5 h-3.5 text-gold-300" />
+              <span>{isKn ? 'ಲಾಕ್' : 'Lock'}</span>
             </button>
           )}
-          <button
-            type="button"
-            onClick={handleQuickExit}
-            aria-label={lang === 'kn' ? 'ತ್ವರಿತ ನಿರ್ಗಮನ' : 'Quick Exit'}
-            title={lang === 'kn' ? 'ತ್ವರಿತ ನಿರ್ಗಮನ' : 'Quick Exit'}
-            className={`inline-flex items-center rounded-lg bg-red-900/70 border border-red-500/60 text-xs font-semibold text-red-100 hover:bg-red-800 ${bundle && !mvk ? 'min-h-8 min-w-8 justify-center p-1.5' : 'gap-1.5 px-3 py-1.5'}`}
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className={bundle && !mvk ? 'sr-only' : ''}>
-              {lang === 'kn' ? 'ತ್ವರಿತ ನಿರ್ಗಮನ' : 'Quick Exit'}
-            </span>
-          </button>
         </div>
       </div>
 
-      {showBackupOptions && bundle && (
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void handleExportBackup();
-          }}
-          className="no-print surface-panel min-w-0 max-w-full border-emerald-500/25 p-4 sm:p-5 space-y-3"
-        >
-          <div className="space-y-1">
-            <label htmlFor="vault-backup-passphrase" className="block text-xs font-semibold text-ivory">
-              {lang === 'kn' ? 'ಐಚ್ಛಿಕ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್' : 'Optional backup passphrase'}
-            </label>
-            <p className="text-[11px] leading-relaxed text-slateMuted">
-              {lang === 'kn'
-                ? 'ಖಾಲಿ ಬಿಡಿ: ಪ್ರಸ್ತುತ ವಾಲ್ಟ್ ಪಾಸ್‌ಫ್ರೇಸ್ ಉಳಿಯುತ್ತದೆ. ಬೇರೆ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್ ಕನಿಷ್ಠ 6 ಅಕ್ಷರಗಳಿರಲಿ; ಹೆಚ್ಚು ಉದ್ದವಾದದ್ದು ಇನ್ನಷ್ಟು ಬಲವಾದದ್ದು.'
-                : 'Leave blank to keep your current vault passphrase. A separate backup passphrase needs 6+ characters; longer is stronger.'}
-            </p>
+      {/* SMART 1-LINE DISMISSIBLE BACKUP NUDGE (ZERO warning when empty!) */}
+      {showBackupNudge && (
+        <div className="no-print rounded-xl bg-amber-950/35 border border-amber-500/35 px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="w-2 h-2 rounded-full bg-amber-400 shrink-0" />
+            <span className="text-amber-200 font-medium truncate">
+              {isKn ? 'ಬ್ಯಾಕಪ್ ಬಾಕಿ ಇದೆ' : 'Backup pending'}
+            </span>
           </div>
-          <input
-            id="vault-backup-passphrase"
-            type="password"
-            autoComplete="new-password"
-            value={backupPassphrase}
-            onChange={(event) => setBackupPassphrase(event.target.value)}
-            disabled={!mvk}
-            placeholder={
-              !mvk
-                ? lang === 'kn'
-                  ? 'ಬೇರೆ ಪಾಸ್‌ಫ್ರೇಸ್‌ಗೆ ವಾಲ್ಟ್ ತೆರೆಯಿರಿ'
-                  : 'Unlock to use a separate passphrase'
-                : lang === 'kn'
-                  ? '6+ ಅಕ್ಷರಗಳ ಬಲವಾದ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ಫ್ರೇಸ್'
-                  : 'Strong backup passphrase (6+ characters)'
-            }
-            className="surface-input"
-          />
-          <div className="flex flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
-              type="submit"
+              type="button"
               disabled={busy}
-              className="min-h-11 rounded-xl bg-emerald-500/20 px-4 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-500/30 disabled:opacity-50"
+              onClick={() => void handleExportBackup()}
+              className="min-h-8 rounded-lg bg-amber-500/25 border border-amber-400/50 px-3 py-1 text-[11px] font-bold text-amber-100 hover:bg-amber-500/35 disabled:opacity-50"
             >
-              {busy
-                ? lang === 'kn'
-                  ? 'ಎನ್‌ಕ್ರಿಪ್ಟ್ ಆಗುತ್ತಿದೆ...'
-                  : 'Encrypting...'
-                : lang === 'kn'
-                  ? 'ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿದ ಬ್ಯಾಕಪ್ ಡೌನ್‌ಲೋಡ್'
-                  : 'Download encrypted backup'}
+              {isKn ? 'ಸೇವ್' : 'Save'}
             </button>
             <button
               type="button"
-              onClick={() => setShowBackupOptions(false)}
-              className="min-h-11 rounded-xl border border-ivory/15 px-4 py-2 text-xs text-ivory/80 hover:bg-navy-800"
+              onClick={() => setBackupNudgeDismissed(true)}
+              aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Dismiss'}
+              className="min-h-8 min-w-8 inline-flex items-center justify-center rounded-lg text-amber-200/75 hover:text-amber-100"
             >
-              {lang === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+              <X className="w-3.5 h-3.5" />
             </button>
           </div>
-        </form>
-      )}
-
-      {/* Safari / Eviction Persistence Warning */}
-      {mvk && (
-      <div className="no-print rounded-xl bg-amber-950/35 border border-amber-500/30 px-4 py-3 text-xs text-amber-200/95 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-start gap-2">
-          <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-          <p>
-            {lang === 'kn'
-              ? 'ಬ್ಯಾಕಪ್ ಎಚ್ಚರಿಕೆ: ನಿಮ್ಮ ದಾಖಲೆಗಳು 100% ಈ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ. ಫೋನ್/ಲ್ಯಾಪ್‌ಟಾಪ್ ಬದಲಿಸಿದರೆ, ಬ್ರೌಸರ್ ಡೇಟಾ/ಕ್ಯಾಶ್ ಅಳಿಸಿದರೆ ಅಥವಾ Safari 7 ದಿನ ನಿಷ್ಕ್ರಿಯವಾಗಿದ್ದರೆ ದಾಖಲೆಗಳು ಹೋಗಬಹುದು — ಪ್ರತಿ ಪ್ರಮುಖ ಬದಲಾವಣೆಯ ನಂತರ ಮೇಲಿನ ಬ್ಯಾಕಪ್ ಫೈಲ್ ಸೇವ್ (.nyayavault Export) ಬಟನ್ ಒತ್ತಿ ಸುರಕ್ಷಿತವಾಗಿ ಉಳಿಸಿಟ್ಟುಕೊಳ್ಳಿ.'
-              : 'Backup Reminder: Your records stay 100% on this device. Changing your phone/device, clearing browser cache/data, or 7 days of Safari inactivity can erase local data — click Export Backup (.nyayavault) above after every major update.'}
-          </p>
         </div>
-        <span className="text-[11px] text-amber-300/90 whitespace-nowrap">
-          {lastBackupAt
-            ? `${lang === 'kn' ? 'ಕೊನೆಯ ಬ್ಯಾಕಪ್:' : 'Last backup:'} ${lastBackupAt.slice(0, 10)}`
-            : lang === 'kn'
-              ? 'ಇನ್ನೂ ಬ್ಯಾಕಪ್ ಮಾಡಿಲ್ಲ'
-              : 'No backup downloaded yet'}
-          {persisted !== null ? ` • Persistent: ${persisted ? 'Yes' : 'Browser Managed'}` : ''}
-        </span>
-      </div>
       )}
 
+      {/* Compact Error / Notice Alerts */}
       {error && (
-        <div className="no-print rounded-xl bg-red-950/60 border border-red-500/50 px-4 py-3 text-sm text-red-200">
-          {error}
+        <div className="no-print rounded-xl bg-red-950/60 border border-red-500/50 px-3.5 py-2.5 text-xs text-red-200 flex items-center justify-between gap-2">
+          <span>{error}</span>
+          <button type="button" onClick={() => setError(null)} className="text-red-300 shrink-0">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
       {notice && (
-        (mvk || !storedPin || usePassphraseUnlock) &&
-        <div className="no-print rounded-xl bg-emerald-950/60 border border-emerald-500/50 px-4 py-3 text-sm text-emerald-200">
-          {notice}
-        </div>
-      )}
-
-      {/* LOCAL LIMITATION & HEARING ALERTS ACROSS ALL CASES */}
-      {mvk && payload && (
-        <VaultAlertsBanner
-          lang={lang}
-          alerts={vaultAlerts}
-          onSelectCase={(id) => setSelectedCaseId(id)}
-        />
-      )}
-
-      {/* MULTI-CASE COMPARISON PANEL */}
-      {mvk && payload && showCompare && allCases.length >= 2 && (
-        <MultiCaseComparePanel
-          lang={lang}
-          cases={allCases}
-          onSelectCase={(id) => setSelectedCaseId(id)}
-          onClose={() => setShowCompare(false)}
-        />
-      )}
-
-      {/* STATE 1: NO VAULT YET -> BALANCED 2-COLUMN SETUP */}
-      {!bundle && (
-        <div className="no-print grid lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-6 surface-panel border-emerald-500/25 p-6 sm:p-7 flex flex-col justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-semibold">
-                <Lock className="w-3.5 h-3.5" />
-                {lang === 'kn' ? 'ಶೂನ್ಯ-ಜ್ಞಾನ (Zero-Knowledge) ಭದ್ರತೆ' : 'Zero-Knowledge Architecture'}
-              </div>
-              <h3 className="text-lg sm:text-xl font-bold text-ivory leading-snug pt-1">
-                {lang === 'kn'
-                  ? 'ನಿಮ್ಮ ಕೇಸ್ ವಿವರಗಳು ನಿಮ್ಮ ಸಾಧನದಿಂದ ಹೊರಗೆ ಹೋಗುವುದಿಲ್ಲ'
-                  : 'Your Case Records Stay Strictly on Your Device'}
-              </h3>
-              <p className="text-xs sm:text-sm text-slateMuted leading-relaxed">
-                {lang === 'kn'
-                  ? 'ಕೇಸ್ ಟಿಪ್ಪಣಿಗಳು, ದೃಶ್ಯ ಟೈಮ್‌ಲೈನ್, ಗಡುವುಗಳು ಮತ್ತು BSA Sec. 63 ಸಾಕ್ಷ್ಯ ಪಟ್ಟಿಗಳನ್ನು ಬ್ರೌಸರ್‌ನ ಒಳಗೇ ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ ಸಂಗ್ರಹಿಸುವ ಖಾಸಗಿ ಜಾಗ.'
-                  : 'A private workspace that encrypts your case timelines, deadlines, notes, and BSA Sec. 63 evidence index locally inside your browser.'}
-              </p>
-            </div>
-
-            <div className="grid sm:grid-cols-2 gap-3.5">
-              <div className="surface-card p-3.5 space-y-1.5 h-full">
-                <Lock className="w-4 h-4 text-emerald-300" />
-                <h4 className="text-xs font-bold text-ivory">
-                  {lang === 'kn' ? 'AES-256-GCM ಎನ್‌ಕ್ರಿಪ್ಷನ್' : 'AES-256-GCM Encryption'}
-                </h4>
-                <p className="text-[11px] text-slateMuted leading-relaxed">
-                  {lang === 'kn'
-                    ? 'ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದಲೇ ಕೀ ರಚನೆಯಾಗುತ್ತದೆ; ಸರ್ವರ್‌ಗೆ ಅಪ್‌ಲೋಡ್ ಆಗುವುದಿಲ್ಲ.'
-                    : 'Keys are derived locally from your passphrase; nothing is uploaded.'}
-                </p>
-              </div>
-
-              <div className="surface-card p-3.5 space-y-1.5 h-full">
-                <KeyRound className="w-4 h-4 text-gold-300" />
-                <h4 className="text-xs font-bold text-ivory">
-                  {lang === 'kn' ? '24-ಪದಗಳ Recovery Key' : '24-Word Recovery Key'}
-                </h4>
-                <p className="text-[11px] text-slateMuted leading-relaxed">
-                  {lang === 'kn'
-                    ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತರೆ ತೆರೆಯಲು ಮುದ್ರಿಸಿ ಇಟ್ಟುಕೊಳ್ಳುವ ತುರ್ತು ಕೀ.'
-                    : 'Printable emergency key to recover access if you forget your passphrase.'}
-                </p>
-              </div>
-
-              <div className="surface-card p-3.5 space-y-1.5 h-full">
-                <FileCheck2 className="w-4 h-4 text-sky-300" />
-                <h4 className="text-xs font-bold text-ivory">
-                  {lang === 'kn' ? 'Case Summary PDF & SHA-256' : 'Case Summary PDF & SHA-256'}
-                </h4>
-                <p className="text-[11px] text-slateMuted leading-relaxed">
-                  {lang === 'kn'
-                    ? 'ವಕೀಲರಿಗೆ ಕೊಡಲು ಸ್ವಚ್ಛ A4 ಕೇಸ್ ಸಾರಾಂಶ PDF ಮತ್ತು BSA 63 ಹ್ಯಾಶ್ ಸೂಚ್ಯಂಕ.'
-                    : 'Clean A4 advocate handoff PDF bundle with BSA Sec. 63 hash index.'}
-                </p>
-              </div>
-
-              <div className="surface-card p-3.5 space-y-1.5 h-full">
-                <Clock className="w-4 h-4 text-amber-300" />
-                <h4 className="text-xs font-bold text-ivory">
-                  {lang === 'kn' ? 'ಆಟೋ-ಲಾಕ್ & Quick Exit' : 'Auto-Lock & Quick Exit'}
-                </h4>
-                <p className="text-[11px] text-slateMuted leading-relaxed">
-                  {lang === 'kn'
-                    ? '3 ನಿಮಿಷ ನಿಷ್ಕ್ರಿಯವಾಗಿದ್ದರೆ ಅಥವಾ ಆಪ್‌ನಿಂದ 15 ಸೆಕೆಂಡ್‌ಗಿಂತ ಹೆಚ್ಚು ದೂರವಿದ್ದರೆ ಲಾಕ್ ಆಗುತ್ತದೆ.'
-                    : 'Locks after 3 minutes idle or 15 seconds away from the app.'}
-                </p>
-              </div>
-            </div>
-
-            <p className="text-[11px] text-slateMuted border-t border-gold-500/15 pt-3 leading-relaxed">
-              {lang === 'kn'
-                ? 'ಸೂಚನೆ: ಇದು ಶೂನ್ಯ-ಜ್ಞಾನ ವಾಲ್ಟ್ ಆಗಿರುವುದರಿಂದ, ಪಾಸ್‌ವರ್ಡ್ ಮತ್ತು 24-ಪದಗಳ Recovery Key ಎರಡನ್ನೂ ಕಳೆದುಕೊಂಡರೆ ಡೇಟಾ ಮರುಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ.'
-                : 'Note: Because this is zero-knowledge, lost data cannot be recovered if both your passphrase and 24-word Recovery Key are lost.'}
-            </p>
-          </div>
-
-          <form
-            onSubmit={handleSetupVault}
-            className="lg:col-span-6 surface-panel p-6 sm:p-7 flex flex-col justify-between gap-5"
-          >
-            <div className="space-y-2">
-              <h3 className="text-lg sm:text-xl font-bold text-gold-300">
-                {lang === 'kn' ? 'ಹೊಸ ಎನ್‌ಕ್ರಿಪ್ಟೆಡ್ ವಾಲ್ಟ್ ರಚಿಸಿ' : 'Create Your Private Encrypted Vault'}
-              </h3>
-              <p className="text-xs sm:text-sm text-slateMuted leading-relaxed">
-                {lang === 'kn'
-                  ? 'ನಿಮ್ಮ ಪಾಸ್‌ವರ್ಡ್ ನಮ್ಮ ಬಳಿ ಸೇವ್ ಆಗುವುದಿಲ್ಲ. ವಾಲ್ಟ್ ರಚಿಸಿದ ತಕ್ಷಣ ನಿಮಗೆ 24-ಪದಗಳ ತುರ್ತು Recovery Key ಸಿಗುತ್ತದೆ — ಅದನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಮುದ್ರಿಸಿಟ್ಟುಕೊಳ್ಳಿ.'
-                  : 'Your passphrase is never stored on any server. Immediately after creation, you will receive a 24-word Emergency Recovery Key to print and store safely.'}
-              </p>
-            </div>
-
-            <div className="space-y-4 flex-1 flex flex-col justify-center">
-              <div className="space-y-1.5">
-                <label htmlFor="vault-setup-pass" className="block text-xs font-semibold text-ivory/90">
-                  {lang === 'kn' ? 'ಹೊಸ ವಾಲ್ಟ್ ಪಾಸ್‌ವರ್ಡ್' : 'New Vault Passphrase'}
-                </label>
-                <input
-                  id="vault-setup-pass"
-                  type="password"
-                  autoComplete="new-password"
-                  value={passphrase}
-                  onChange={(e) => setPassphrase(e.target.value)}
-                  placeholder={lang === 'kn' ? 'ಬಲವಾದ ಪಾಸ್‌ವರ್ಡ್ (ಕನಿಷ್ಠ 8 ಅಕ್ಷರ)' : 'Strong passphrase (min 8 characters)'}
-                  className="surface-input"
-                  required
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label htmlFor="vault-setup-confirm" className="block text-xs font-semibold text-ivory/90">
-                  {lang === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ದೃಢಪಡಿಸಿ' : 'Confirm Passphrase'}
-                </label>
-                <input
-                  id="vault-setup-confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  value={confirmPassphrase}
-                  onChange={(e) => setConfirmPassphrase(e.target.value)}
-                  placeholder={lang === 'kn' ? 'ಅದೇ ಪಾಸ್‌ವರ್ಡ್ ಅನ್ನು ಮತ್ತೊಮ್ಮೆ ನಮೂದಿಸಿ' : 'Re-enter the same passphrase'}
-                  className="surface-input"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="space-y-3 pt-1">
-              <button
-                type="submit"
-                disabled={busy}
-                className="w-full py-3 rounded-xl bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-sm shadow-lg shadow-gold-500/15 transition disabled:opacity-50"
-              >
-                {busy
-                  ? lang === 'kn'
-                    ? 'AES-256 ಕೀ ರಚಿಸಲಾಗುತ್ತಿದೆ...'
-                    : 'Deriving AES-256 Key...'
-                  : lang === 'kn'
-                    ? 'ಎನ್‌ಕ್ರಿಪ್ಟೆಡ್ ವಾಲ್ಟ್ ರಚಿಸಿ'
-                    : 'Create Encrypted Vault'}
-              </button>
-              <p className="text-[11px] text-center text-slateMuted">
-                {lang === 'kn'
-                  ? 'ಈಗಾಗಲೇ .nyayavault ಬ್ಯಾಕಪ್ ಇದ್ದರೆ ಮೇಲಿನ "ಬ್ಯಾಕಪ್ ಆಮದು" ಬಟನ್ ಬಳಸಿ.'
-                  : 'Already have a .nyayavault backup? Use "Import .nyayavault" above.'}
-              </p>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {pendingPinSetup && bundle && (
-        <VaultPinLock mode="setup" lang={lang} onSetupPin={handleSetupPin} />
-      )}
-
-      {mvk && pinSetupOpen && (
-        <div className="no-print flex min-w-0 max-w-full flex-col items-center">
-          <VaultPinLock
-            mode="setup"
-            lang={lang}
-            onSetupPin={handleSetupPin}
-          />
-          <button
-            type="button"
-            onClick={() => setPinSetupOpen(false)}
-            className="mx-auto mt-2 block min-h-10 px-4 text-xs text-slateMuted hover:text-ivory"
-          >
-            {lang === 'kn' ? 'ರದ್ದು' : 'Cancel'}
+        <div className="no-print rounded-xl bg-emerald-950/60 border border-emerald-500/50 px-3.5 py-2.5 text-xs text-emerald-200 flex items-center justify-between gap-2">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="text-emerald-300 shrink-0">
+            <X className="w-3.5 h-3.5" />
           </button>
         </div>
       )}
 
-      {/* STATE 2: VAULT EXISTS & LOCKED */}
-      {bundle && !mvk && !pendingPinSetup && (
-        storedPin && !usePassphraseUnlock && !recoveryMode ? (
+      {/* ====================================================================
+          STATE 1: FIRST-TIME SETUP (DIRECT 4-DIGIT PIN ONLY)
+         ==================================================================== */}
+      {!bundle && (
+        <div className="no-print max-w-md mx-auto space-y-3">
+          <VaultPinLock
+            mode="setup"
+            lang={lang}
+            headingOverride={isKn ? 'ಖಾಸಗಿ ವಾಲ್ಟ್ PIN ರಚಿಸಿ' : 'Create Vault 4-Digit PIN'}
+            subtitleOverride={
+              isKn
+                ? '100% ಆಫ್‌ಲೈನ್ • ನಿಮ್ಮ ಫೋಲ್ಡರ್‌ಗಳು ಈ ಫೋನ್‌ನಲ್ಲೇ ಸುರಕ್ಷಿತವಾಗಿರುತ್ತವೆ.'
+                : '100% offline • Your folders stay private on this device.'
+            }
+            onSetupPin={handleCreateVaultWithPin}
+          />
+          <button
+            type="button"
+            onClick={() => importInputRef.current?.click()}
+            className="w-full min-h-11 inline-flex items-center justify-center gap-2 rounded-xl border border-gold-500/30 bg-navy-900/70 px-4 py-2 text-xs font-semibold text-gold-300 hover:border-gold-400/60 transition"
+          >
+            <Upload className="w-3.5 h-3.5" />
+            {isKn
+              ? 'ಈಗಾಗಲೇ .nyayavault ಬ್ಯಾಕಪ್ ಇದೆಯೇ? ಆಮದು ಮಾಡಿ'
+              : 'Already have a .nyayavault backup? Import'}
+          </button>
+        </div>
+      )}
+
+      {/* ====================================================================
+          STATE 2: VAULT LOCKED (4-DIGIT PIN + MOBILE FINGERPRINT ONLY)
+         ==================================================================== */}
+      {bundle && !mvk && (
+        !useLegacyPassword ? (
           <VaultPinLock
             mode="unlock"
             lang={lang}
             biometricEnabled={Boolean(biometricEnabled && biometricAvailable)}
             onUnlockPin={handleUnlockWithPin}
             onBiometricUnlock={handleUnlockWithBiometric}
-            onUsePassphrase={() => setUsePassphraseUnlock(true)}
+            onUsePassphrase={!storedPin ? () => setUseLegacyPassword(true) : undefined}
+            passphraseButtonLabel={
+              isKn ? 'ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ ತೆರೆಯಿರಿ' : 'Unlock with backup password'
+            }
           />
         ) : (
-        <div className="no-print max-w-2xl mx-auto surface-panel p-6 sm:p-8 space-y-5">
-          {biometricEnabled && biometricAvailable && !usePassphraseUnlock && !recoveryMode && (
-            <button
-              type="button"
-              onClick={() => void handleBiometricFallbackUnlock()}
-              disabled={busy}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-400/45 bg-emerald-500/15 px-3 py-2 text-sm font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
-            >
-              <Fingerprint className="h-5 w-5" />
-              {lang === 'kn' ? 'ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ ಮೂಲಕ ತೆರೆಯಿರಿ' : 'Unlock with biometrics'}
-            </button>
-          )}
-          {!recoveryMode ? (
-            <form onSubmit={handleUnlockVault} className="space-y-4">
-              <h3 className="text-lg font-bold text-gold-400">
-                {lang === 'kn' ? 'ನಿಮ್ಮ ವಾಲ್ಟ್ ತೆರೆಯಿರಿ' : 'Unlock Your Local Vault'}
+          <form
+            onSubmit={handleLegacyPasswordUnlock}
+            className="no-print max-w-sm mx-auto surface-panel p-5 space-y-4"
+          >
+            <div className="space-y-1">
+              <h3 className="text-base font-bold text-gold-300">
+                {isKn ? 'ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ' : 'Enter Backup Password'}
               </h3>
-              <input
-                type="password"
-                value={passphrase}
-                onChange={(e) => setPassphrase(e.target.value)}
-                placeholder={lang === 'kn' ? 'ನಿಮ್ಮ ವಾಲ್ಟ್ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ' : 'Enter your vault passphrase'}
-                className="w-full rounded-lg bg-navy-950 border border-gold-500/30 px-3.5 py-2.5 text-sm text-ivory"
-                required
-              />
+              <p className="text-xs text-slateMuted">
+                {isKn
+                  ? 'ಆಮದು ಮಾಡಿದ .nyayavault ಫೈಲ್ ತೆರೆಯಲು ನಿಮ್ಮ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಹಾಕಿ.'
+                  : 'Enter the password used when this .nyayavault backup was exported.'}
+              </p>
+            </div>
+            <input
+              type="password"
+              value={legacyPassword}
+              onChange={(e) => setLegacyPassword(e.target.value)}
+              placeholder={isKn ? 'ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್' : 'Backup password'}
+              className="surface-input"
+              required
+            />
+            <div className="flex gap-2">
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full py-2.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-sm transition disabled:opacity-50"
+                className="btn-gold-luxury flex-1 rounded-xl py-2.5 text-xs disabled:opacity-50"
               >
                 {busy
-                  ? lang === 'kn'
-                    ? 'ಡೀಕ್ರಿಪ್ಟ್ ಆಗುತ್ತಿದೆ...'
-                    : 'Decrypting...'
-                  : lang === 'kn'
-                    ? 'ವಾಲ್ಟ್ ತೆರೆಯಿರಿ'
-                    : 'Unlock Vault'}
+                  ? isKn
+                    ? 'ತೆರೆಯುತ್ತಿದೆ...'
+                    : 'Unlocking...'
+                  : isKn
+                    ? 'ತೆರೆಯಿರಿ'
+                    : 'Unlock'}
               </button>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
-                {storedPin && usePassphraseUnlock && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setUsePassphraseUnlock(false);
-                      setPassphrase('');
-                    }}
-                    className="text-emerald-300 hover:underline"
-                  >
-                    {lang === 'kn' ? 'PIN ಬಳಸಿ ತೆರೆಯಿರಿ' : 'Use PIN instead'}
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setRecoveryMode(true)}
-                  className="inline-flex items-center gap-1 text-gold-300 hover:underline"
-                >
-                  <KeyRound className="w-3.5 h-3.5" />
-                  {lang === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರೆತಿದ್ದೀರಾ? Recovery Key ಬಳಸಿ' : 'Forgot passphrase? Use Recovery Key'}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleWipeLocalVault}
-                  className="text-red-400 hover:underline"
-                >
-                  {lang === 'kn' ? 'ಸ್ಥಳೀಯ ವಾಲ್ಟ್ ಅಳಿಸಿ' : 'Reset Local Vault'}
-                </button>
-              </div>
-            </form>
-          ) : (
-            <form onSubmit={handleRecoveryReset} className="space-y-4">
-              <h3 className="text-lg font-bold text-gold-400">
-                {lang === 'kn' ? '24-ಪದಗಳ Recovery Key ಮೂಲಕ ಮರುಪಡೆಯಿರಿ' : 'Recover Vault via 24-Word Recovery Key'}
-              </h3>
-              <textarea
-                rows={3}
-                value={recoveryInput}
-                onChange={(e) => setRecoveryInput(e.target.value)}
-                placeholder={lang === 'kn' ? 'ನಿಮ್ಮ 24 ಪದಗಳನ್ನು ಕ್ರಮವಾಗಿ ನಮೂದಿಸಿ...' : 'Enter your 24 recovery words in order...'}
-                className="w-full rounded-lg bg-navy-950 border border-gold-500/30 px-3.5 py-2.5 text-sm text-ivory"
-                required
-              />
-              <input
-                type="password"
-                value={newRecoveryPass}
-                onChange={(e) => setNewRecoveryPass(e.target.value)}
-                placeholder={lang === 'kn' ? 'ಹೊಸ ಪಾಸ್‌ವರ್ಡ್ (ಕನಿಷ್ಠ 8 ಅಕ್ಷರ)' : 'New passphrase (min 8 chars)'}
-                className="w-full rounded-lg bg-navy-950 border border-gold-500/30 px-3.5 py-2.5 text-sm text-ivory"
-                required
-              />
-              <div className="flex gap-2">
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="flex-1 py-2.5 rounded-lg bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-sm"
-                >
-                  {lang === 'kn' ? 'ಪಾಸ್‌ವರ್ಡ್ ಮರುಹೊಂದಿಸಿ' : 'Reset Passphrase & Unlock'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRecoveryMode(false)}
-                  className="px-4 py-2.5 rounded-lg bg-navy-800 text-ivory text-sm"
-                >
-                  {lang === 'kn' ? 'ರದ್ದು' : 'Cancel'}
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUseLegacyPassword(false);
+                  setLegacyPassword('');
+                }}
+                className="min-h-11 rounded-xl border border-ivory/15 px-4 text-xs text-slateMuted hover:text-ivory"
+              >
+                {isKn ? 'PIN ಬಳಸಿ' : 'Use PIN'}
+              </button>
+            </div>
+          </form>
         )
       )}
 
-      {/* FRESH 24-WORD RECOVERY KIT BANNER */}
-      {freshRecoveryWords && (
-        <div className="no-print rounded-2xl bg-amber-950/50 border-2 border-gold-500 p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-base font-bold text-gold-300 flex items-center gap-2">
-              <KeyRound className="w-5 h-5" />
-              {lang === 'kn'
-                ? 'ನಿಮ್ಮ 24-ಪದಗಳ ತುರ್ತು Recovery Key (ಒಮ್ಮೆ ಮಾತ್ರ ಕಾಣುತ್ತದೆ!)'
-                : 'Your 24-Word Emergency Recovery Key (Shown Once!)'}
-            </h3>
-            <div className="flex gap-2">
+      {/* CHANGE 4-DIGIT PIN MODAL */}
+      {isUnlocked &&
+        changePinOpen &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={isKn ? '4-ಅಂಕಿಯ PIN ಬದಲಿಸಿ' : 'Change 4-Digit PIN'}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setChangePinOpen(false);
+            }}
+            className="no-print fixed inset-0 z-[10025] flex items-center justify-center bg-navy-950/80 backdrop-blur-sm p-4"
+          >
+            <div className="w-full max-w-sm space-y-2">
+              <VaultPinLock
+                mode="setup"
+                lang={lang}
+                headingOverride={isKn ? 'ಹೊಸ 4-ಅಂಕಿಯ PIN ಹೊಂದಿಸಿ' : 'Set New 4-Digit PIN'}
+                subtitleOverride={
+                  isKn
+                    ? 'ನಿಮ್ಮ ಹೊಸ 4 ಅಂಕಿಗಳನ್ನು ನಮೂದಿಸಿ.'
+                    : 'Enter your new 4-digit PIN.'
+                }
+                onSetupPin={handleChangePin}
+              />
               <button
                 type="button"
-                onClick={() => triggerPrint({ kind: 'recovery', words: freshRecoveryWords })}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold-500 text-navy-950 text-xs font-bold"
+                onClick={() => setChangePinOpen(false)}
+                className="w-full min-h-10 rounded-xl bg-navy-900/90 border border-ivory/15 text-xs font-semibold text-ivory"
               >
-                <Printer className="w-3.5 h-3.5" />
-                {lang === 'kn' ? 'Recovery Kit PDF ಮುದ್ರಿಸಿ' : 'Print Recovery Kit PDF'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setFreshRecoveryWords(null)}
-                className="px-3 py-1.5 rounded-lg bg-navy-800 text-xs text-ivory"
-              >
-                {lang === 'kn' ? 'ನಾನು ಬರೆದಿಟ್ಟುಕೊಂಡಿದ್ದೇನೆ' : 'I Saved It Safely'}
+                {isKn ? 'ರದ್ದು' : 'Cancel'}
               </button>
             </div>
-          </div>
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2">
-            {freshRecoveryWords.map((w, i) => (
-              <div
-                key={`${w}-${i}`}
-                className="rounded-lg bg-navy-950 border border-gold-500/30 px-2.5 py-1.5 text-xs font-mono text-gold-200"
-              >
-                <span className="text-ivory/50 mr-1">{i + 1}.</span>
-                {w}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body
+        )}
 
-      {/* STATE 3: UNLOCKED VAULT WORKSPACE */}
-      {bundle && mvk && payload && (
-        <div className="no-print grid lg:grid-cols-12 gap-6">
-          {/* Left Column: Search + Tag Filter + Case List + Create Case */}
-          <div className={`${selectedCase ? 'lg:col-span-4' : 'lg:col-span-12'} space-y-4`}>
-            <div className="rounded-2xl bg-navy-900 border border-gold-500/25 p-4 space-y-3">
-              <div className="flex items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-gold-400">
-                  {lang === 'kn' ? 'ನಿಮ್ಮ ಕೇಸ್‌ಗಳು' : 'Your Encrypted Cases'} ({filteredCases.length}/{allCases.length})
-                </h3>
+      {/* ====================================================================
+          STATE 3: UNLOCKED VAULT HOME — CUSTOM FOLDERS, SEARCH & PINNING
+         ==================================================================== */}
+      {isUnlocked && payload && (
+        <div className="no-print space-y-4">
+          {/* Local Deadline Alerts (renders null when no active alerts) */}
+          <VaultAlertsBanner
+            lang={lang}
+            alerts={vaultAlerts}
+            onSelectCase={(id) => setSelectedFolderId(id)}
+          />
+
+          {/* Optional Multi-Folder Comparison Panel (opened from Settings) */}
+          {showCompare && allCases.length >= 2 && (
+            <MultiCaseComparePanel
+              lang={lang}
+              cases={allCases}
+              onSelectCase={(id) => setSelectedFolderId(id)}
+              onClose={() => setShowCompare(false)}
+            />
+          )}
+
+          {/* CALM EMPTY STATE (0 FOLDERS) */}
+          {allCases.length === 0 ? (
+            <div className="surface-panel p-6 sm:p-8 text-center space-y-5">
+              <div className="mx-auto w-14 h-14 rounded-2xl bg-gold-500/15 border border-gold-400/35 flex items-center justify-center text-gold-300">
+                <Folder className="w-7 h-7" />
               </div>
 
-              {/* Search Input */}
-              {allCases.length > 0 && (
-                <div className="relative">
-                  <Search className="w-3.5 h-3.5 text-gold-400 absolute left-2.5 top-2.5 pointer-events-none" />
+              <div className="space-y-1.5 max-w-md mx-auto">
+                <p className="text-sm font-semibold text-ivory leading-relaxed">
+                  {isKn
+                    ? 'ನಿಮ್ಮ ದಾಖಲೆಗಳು, ಫೋಟೋಗಳು ಮತ್ತು ಟೆಂಪ್ಲೇಟ್‌ಗಳನ್ನು ಫೋಲ್ಡರ್‌ಗಳಲ್ಲಿ ಸುರಕ್ಷಿತವಾಗಿ ಜೋಡಿಸಿ'
+                    : 'Organize your documents, photos, and templates safely inside private folders'}
+                </p>
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFolderModal({ mode: 'create', name: '', color: 'gold' })
+                  }
+                  className="btn-gold-luxury inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3 text-sm"
+                >
+                  <FolderPlus className="w-4 h-4" />
+                  {isKn ? '+ ಹೊಸ ಫೋಲ್ಡರ್' : '+ New Folder'}
+                </button>
+              </div>
+
+              {/* 1-Tap Starter Chips (simply pre-fill the folder name!) */}
+              <div className="pt-2 space-y-2">
+                <p className="text-[11px] text-slateMuted">
+                  {isKn ? 'ಅಥವಾ 1-ಟ್ಯಾಪ್ ಆರಂಭಿಕ ಫೋಲ್ಡರ್ ಆರಿಸಿ:' : 'Or start quickly with 1 tap:'}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  {STARTER_FOLDER_CHIPS.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      onClick={() =>
+                        setFolderModal({
+                          mode: 'create',
+                          name: isKn ? chip.kn : chip.en,
+                          color: chip.color
+                        })
+                      }
+                      className="min-h-10 rounded-full border border-gold-500/30 bg-navy-800/80 px-3.5 py-1.5 text-xs font-semibold text-ivory hover:border-gold-400 hover:text-gold-300 transition"
+                    >
+                      + {isKn ? chip.kn : chip.en}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <>
+              {/* ABOVE-THE-FOLD ACTION ROW: + New Folder + Universal Search */}
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setFolderModal({ mode: 'create', name: '', color: 'gold' })
+                  }
+                  className="btn-gold-luxury sm:w-auto w-full inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-xs sm:text-sm shrink-0"
+                >
+                  <FolderPlus className="w-4 h-4" />
+                  {isKn ? '+ ಹೊಸ ಫೋಲ್ಡರ್' : '+ New Folder'}
+                </button>
+
+                <div className="relative flex-1 min-w-0">
+                  <Search className="w-4 h-4 text-gold-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder={lang === 'kn' ? 'ಕೇಸ್, ಟ್ಯಾಗ್, ಸಾಕ್ಷ್ಯ ಹುಡುಕಿ...' : 'Search case, tag, document...'}
-                    className="w-full rounded-lg bg-navy-950 border border-ivory/15 pl-8 pr-7 py-1.5 text-xs text-ivory"
+                    placeholder={
+                      isKn
+                        ? 'ಫೋಲ್ಡರ್, ಫೈಲ್, ಟಿಪ್ಪಣಿ, ಟೆಂಪ್ಲೇಟ್ ಹುಡುಕಿ...'
+                        : 'Search folders, files, notes, templates...'
+                    }
+                    className="surface-input pl-10 pr-9 text-xs sm:text-sm"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="absolute right-2 top-2 text-slateMuted hover:text-ivory"
+                      aria-label={isKn ? 'ಹುಡುಕಾಟ ತೆರವುಗೊಳಿಸಿ' : 'Clear search'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slateMuted hover:text-ivory"
                     >
-                      <X className="w-3.5 h-3.5" />
+                      <X className="w-4 h-4" />
                     </button>
                   )}
                 </div>
-              )}
+              </div>
 
-              {/* Tag Filter Bar */}
-              {allVaultTags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTagFilter('ALL')}
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                      activeTagFilter === 'ALL'
-                        ? 'bg-gold-500 text-navy-950 border-gold-300'
-                        : 'bg-navy-950 text-slateMuted border-ivory/15'
-                    }`}
-                  >
-                    {lang === 'kn' ? 'ಎಲ್ಲಾ' : 'All'}
-                  </button>
-                  {allVaultTags.map(({ tag, count }) => (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => setActiveTagFilter(activeTagFilter === tag ? 'ALL' : tag)}
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${
-                        activeTagFilter === tag
-                          ? 'bg-gold-500 text-navy-950 border-gold-300'
-                          : 'bg-navy-950 text-gold-200/80 border-gold-500/25'
-                      }`}
-                    >
-                      #{tag} ({count})
-                    </button>
-                  ))}
+              {/* FOLDER GRID: 2-Column Mobile / 3-Column Desktop */}
+              {searchResults.length === 0 ? (
+                <div className="surface-panel p-6 text-center text-xs text-slateMuted">
+                  {isKn
+                    ? `“${searchQuery}” ಗೆ ಹೊಂದುವ ಯಾವುದೇ ಫೋಲ್ಡರ್ ಅಥವಾ ಫೈಲ್ ಸಿಗಲಿಲ್ಲ.`
+                    : `No folder, file, note, or template matched "${searchQuery}".`}
                 </div>
-              )}
-
-              {filteredCases.length === 0 ? (
-                <p className="text-xs text-ivory/65">
-                  {allCases.length === 0
-                    ? lang === 'kn'
-                      ? 'ಇನ್ನೂ ಯಾವುದೇ ಕೇಸ್ ಸೇರಿಸಿಲ್ಲ. ಕೆಳಗಿನ ಫಾರ್ಮ್ ಮೂಲಕ ಮೊದಲ ಕೇಸ್ ರಚಿಸಿ.'
-                      : 'No cases yet. Create your first private case below.'
-                    : lang === 'kn'
-                      ? 'ಈ ಹುಡುಕಾಟ/ಟ್ಯಾಗ್‌ಗೆ ಹೊಂದುವ ಕೇಸ್ ಸಿಗಲಿಲ್ಲ.'
-                      : 'No cases match your search or tag filter.'}
-                </p>
               ) : (
-                <div className="space-y-2">
-                  {filteredCases.map((c) => {
-                    const cTags = getCaseTags(c);
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                  {searchResults.map(({ folder, matchHint }) => {
+                    const colorMeta = getFolderColorMeta(folder.color);
+                    const counts = getFolderCounts(folder);
+                    const updatedDate = (folder.updatedAt || folder.createdAt || '').slice(0, 10);
+
                     return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setSelectedCaseId(c.id)}
-                        className={`w-full text-left rounded-xl p-3 border transition space-y-1 ${
-                          selectedCaseId === c.id
-                            ? 'bg-navy-800 border-gold-500 text-ivory'
-                            : 'bg-navy-950/60 border-ivory/10 text-ivory/80 hover:border-gold-500/40'
-                        }`}
+                      <div
+                        key={folder.id}
+                        className={`petal-card relative flex flex-col justify-between p-3.5 sm:p-4 min-w-0 border ${colorMeta.borderAccentClass}`}
                       >
-                        <div className="font-semibold text-sm truncate">{c.title}</div>
-                        <div className="text-[11px] text-gold-300/80">
-                          {c.category} • {c.timeline.length} {lang === 'kn' ? 'ಘಟನೆ' : 'events'} • {c.evidence.length}{' '}
-                          {lang === 'kn' ? 'ಸಾಕ್ಷ್ಯ' : 'docs'}
+                        <div className="flex items-start justify-between gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedFolderId(folder.id)}
+                            className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${colorMeta.iconBgClass} ${colorMeta.iconTextClass}`}
+                            aria-label={folder.title}
+                          >
+                            <Folder className="w-5 h-5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleTogglePin(folder.id);
+                            }}
+                            aria-pressed={Boolean(folder.pinned)}
+                            aria-label={
+                              folder.pinned
+                                ? isKn
+                                  ? 'ಪಿನ್ ತೆಗೆಯಿರಿ'
+                                  : 'Unpin folder'
+                                : isKn
+                                  ? 'ಪಿನ್ ಮಾಡಿ'
+                                  : 'Pin folder'
+                            }
+                            className={`min-h-9 min-w-9 -mt-1 -mr-1 inline-flex items-center justify-center rounded-lg transition ${
+                              folder.pinned
+                                ? 'text-gold-300 bg-gold-500/15'
+                                : 'text-slateMuted/70 hover:text-gold-300 hover:bg-navy-800/60'
+                            }`}
+                          >
+                            <Pin className={`w-3.5 h-3.5 ${folder.pinned ? 'fill-current' : ''}`} />
+                          </button>
                         </div>
-                        {cTags.length > 0 && (
-                          <div className="flex flex-wrap gap-1 pt-0.5">
-                            {cTags.slice(0, 3).map((t) => (
-                              <span
-                                key={t}
-                                className="text-[10px] px-1.5 py-0.5 rounded bg-gold-500/15 text-gold-200"
-                              >
-                                #{t}
-                              </span>
-                            ))}
+
+                        <button
+                          type="button"
+                          onClick={() => setSelectedFolderId(folder.id)}
+                          className="mt-3 text-left space-y-1.5 min-w-0 flex-1 flex flex-col justify-between"
+                        >
+                          <div className="space-y-1 min-w-0">
+                            <h3 className="text-xs sm:text-sm font-bold text-ivory leading-snug line-clamp-2 break-words">
+                              {folder.title}
+                            </h3>
+                            {matchHint && (
+                              <div className="text-[10px] text-emerald-300 truncate font-medium">
+                                {matchHint}
+                              </div>
+                            )}
                           </div>
-                        )}
-                      </button>
+
+                          <div className="pt-2 space-y-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10.5px] text-slateMuted">
+                              <span>📎 {counts.files}</span>
+                              <span>📝 {counts.notes}</span>
+                              <span>📄 {counts.templates}</span>
+                            </div>
+                            <div className="text-[10px] text-slateMuted/80 font-mono">
+                              {updatedDate}
+                            </div>
+                          </div>
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
               )}
-            </div>
+            </>
+          )}
 
-            <form
-              onSubmit={handleAddCase}
-              className="rounded-2xl bg-navy-900 border border-gold-500/25 p-4 space-y-3"
-            >
-              <h3 className="text-sm font-bold text-gold-400 flex items-center gap-1.5">
-                <Plus className="w-4 h-4" />
-                {lang === 'kn' ? 'ಹೊಸ ಕೇಸ್ ಸೇರಿಸಿ' : 'Add New Private Case'}
-              </h3>
-              <input
-                type="text"
-                value={caseTitle}
-                onChange={(e) => setCaseTitle(e.target.value)}
-                placeholder={lang === 'kn' ? 'ಕೇಸ್ ಶೀರ್ಷಿಕೆ (ಉದಾ: ಬಾಡಿಗೆ ಅಡ್ವಾನ್ಸ್ ವಿವಾದ)' : 'Case title (e.g., Rental Deposit Dispute)'}
-                className="w-full rounded-lg bg-navy-950 border border-ivory/15 px-3 py-2 text-xs text-ivory"
-                required
-              />
-              <select
-                value={caseCategory}
-                onChange={(e) => setCaseCategory(e.target.value)}
-                className="w-full rounded-lg bg-navy-950 border border-ivory/15 px-3 py-2 text-xs text-ivory"
-              >
-                <option>Consumer / ಗ್ರಾಹಕ</option>
-                <option>Police / BNSS / ಪೊಲೀಸ್</option>
-                <option>RTI / ಮಾಹಿತಿ ಹಕ್ಕು</option>
-                <option>Rental / ಬಾಡಿಗೆ</option>
-                <option>Property / ಆಸ್ತಿ</option>
-                <option>Cyber Fraud / ಸೈಬರ್ ವಂಚನೆ</option>
-                <option>Cheque Bounce / ಚೆಕ್ ಬೌನ್ಸ್</option>
-                <option>Family / ಕೌಟುಂಬಿಕ</option>
-                <option>Labour / ಕಾರ್ಮಿಕ</option>
-              </select>
-              <input
-                type="text"
-                value={caseForum}
-                onChange={(e) => setCaseForum(e.target.value)}
-                placeholder={lang === 'kn' ? 'ಸಂಬಂಧಿತ ಫೋರಂ / ಠಾಣೆ (ಐಚ್ಛಿಕ)' : 'Forum / Police Station (optional)'}
-                className="w-full rounded-lg bg-navy-950 border border-ivory/15 px-3 py-2 text-xs text-ivory"
-              />
-              <input
-                type="text"
-                value={caseNumberInput}
-                onChange={(e) => setCaseNumberInput(e.target.value)}
-                placeholder={lang === 'kn' ? 'FIR / Case / CNR ಸಂಖ್ಯೆ (ಐಚ್ಛಿಕ)' : 'FIR / Case / CNR No. (optional)'}
-                className="w-full rounded-lg bg-navy-950 border border-ivory/15 px-3 py-2 text-xs text-ivory"
-              />
-              <input
-                type="date"
-                value={caseDate}
-                onChange={(e) => setCaseDate(e.target.value)}
-                className="w-full rounded-lg bg-navy-950 border border-ivory/15 px-3 py-2 text-xs text-ivory"
-              />
-              <textarea
-                rows={2}
-                value={caseSummary}
-                onChange={(e) => setCaseSummary(e.target.value)}
-                placeholder={lang === 'kn' ? 'ಸಂಕ್ಷಿಪ್ತ ವಿವರ...' : 'Brief summary...'}
-                className="w-full rounded-lg bg-navy-950 border border-ivory/15 px-3 py-2 text-xs text-ivory"
-              />
-              <button
-                type="submit"
-                className="w-full py-2 rounded-lg bg-gold-500 hover:bg-gold-400 text-navy-950 font-bold text-xs"
-              >
-                {lang === 'kn' ? 'ಎನ್‌ಕ್ರಿಪ್ಟ್ ಮಾಡಿ ಸೇವ್ ಮಾಡಿ' : 'Encrypt & Save Case'}
-              </button>
-            </form>
-          </div>
-
-          {/* Selected Case Workspace */}
-          {selectedCase && selectedCaseV3 && (
+          {/* INSIDE ANY FOLDER (FULL-SCREEN SPOKE WITH SINGLE-SCROLL LOCK) */}
+          {selectedFolder && mvk && (
             <FullScreenSpokeView
-            lang={lang}
-              title={selectedCase.title}
-              onBack={backToCases}
-              className="no-print"
+              lang={lang}
+              title={selectedFolder.title}
+              onBack={backToFolders}
+              showBack={false}
             >
-              <div className="w-full max-w-full min-w-0 rounded-2xl bg-navy-900 border border-gold-500/30 p-4 sm:p-6 space-y-6">
-                {/* Case Header + 1-Click Case Summary PDF */}
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 border-b border-ivory/10 pb-4">
-                  <div className="w-full flex-1 min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs px-2 py-0.5 rounded bg-gold-500/15 text-gold-300">
-                        {selectedCase.category}
-                      </span>
-                      {selectedCaseV3.caseNumber && (
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-navy-950 border border-ivory/15 text-ivory/80">
-                          {selectedCaseV3.caseNumber}
-                        </span>
-                      )}
-                      {selectedReadiness && (
-                        <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-emerald-200 font-semibold">
-                          {lang === 'kn' ? 'ಸಾಕ್ಷ್ಯ ಸಿದ್ಧತೆ:' : 'Readiness:'} {selectedReadiness.readinessPercent}%
-                        </span>
-                      )}
-                    </div>
-                    <h3 className="text-xl font-bold text-ivory leading-[1.65] break-words">{selectedCase.title}</h3>
-                    <p className="text-xs text-ivory/70">
-                      {lang === 'kn' ? 'ಫೋರಂ:' : 'Forum:'} {selectedCase.forum}
-                      {selectedCase.incidentDate
-                        ? ` • ${lang === 'kn' ? 'ಘಟನೆ ದಿನಾಂಕ:' : 'Incident:'} ${selectedCase.incidentDate}`
-                        : ''}
-                    </p>
-                  </div>
-                  <div className="self-start shrink-0 flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => triggerPrint({ kind: 'handoff', caseItem: selectedCase })}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-gold-500 hover:bg-gold-400 text-navy-950 text-xs font-bold shadow-md shadow-gold-500/15"
-                    >
-                      <Printer className="w-4 h-4" />
-                      {lang === 'kn' ? 'Case Summary PDF (A4)' : 'Case Summary PDF Bundle'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteCase(selectedCase.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-2 rounded-lg bg-red-950/70 border border-red-500/40 text-xs text-red-300"
-                      title={lang === 'kn' ? 'ಕೇಸ್ ಅಳಿಸಿ' : 'Delete case'}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-
-                {selectedCase.summary && (
-                  <p className="text-sm text-ivory/85 bg-navy-950/60 rounded-xl p-3.5 border border-ivory/10">
-                    {selectedCase.summary}
-                  </p>
-                )}
-
-                {/* Case Tags Editor */}
-                <CaseTagsEditor
-                  lang={lang}
-                  tags={getCaseTags(selectedCase)}
-                  onToggleTag={handleToggleTag}
-                />
-
-                {/* Key Notes for Advocate */}
-                <div className="rounded-xl bg-navy-950/60 border border-ivory/10 p-3.5 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <label className="text-xs font-bold text-gold-300 flex items-center gap-1.5">
-                      <FileText className="w-3.5 h-3.5" />
-                      {lang === 'kn' ? 'ವಕೀಲರಿಗೆ ಪ್ರಮುಖ ಟಿಪ್ಪಣಿಗಳು / ಪ್ರಶ್ನೆಗಳು (PDF ನಲ್ಲಿ ಬರುತ್ತದೆ)' : 'Key Notes / Questions for Advocate (Included in PDF)'}
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleSaveKeyNotes}
-                      className="px-2.5 py-1 rounded-lg bg-gold-500/20 border border-gold-500/45 text-[11px] font-semibold text-gold-200 hover:bg-gold-500/30"
-                    >
-                      {lang === 'kn' ? 'ಟಿಪ್ಪಣಿ ಸೇವ್ ಮಾಡಿ' : 'Save Notes'}
-                    </button>
-                  </div>
-                  <textarea
-                    rows={2}
-                    value={notesDraft}
-                    onChange={(e) => setNotesDraft(e.target.value)}
-                    placeholder={
-                      lang === 'kn'
-                        ? 'ಉದಾ: ಕೇಳಬೇಕಾದ ಪರಿಹಾರ, ಸಾಕ್ಷಿಗಳ ಹೆಸರು, ವಕೀಲರೊಂದಿಗೆ ಚರ್ಚಿಸಬೇಕಾದ ಪ್ರಮುಖ ಅಂಶಗಳು...'
-                        : 'e.g., Relief sought, witness contacts, key questions for your advocate...'
-                    }
-                    className="w-full rounded-lg bg-navy-900 border border-ivory/15 px-3 py-2 text-xs text-ivory"
-                  />
-                </div>
-
-                {/* Local Limitation & Hearing Deadlines */}
-                <CaseDeadlinesManager
-                  lang={lang}
-                  deadlines={getCaseDeadlines(selectedCase)}
-                  onAddDeadline={handleAddDeadline}
-                  onToggleComplete={handleToggleDeadlineComplete}
-                  onDeleteDeadline={handleDeleteDeadline}
-                />
-
-                {/* Versioned Chronology + Visual Timeline */}
-                <div className="space-y-3 pt-2 border-t border-ivory/10">
-                  <h4 className="text-sm font-bold text-gold-400 flex items-center gap-1.5">
-                    <Clock className="w-4 h-4" />
-                    {lang === 'kn' ? 'ಘಟನೆಗಳ ದೃಶ್ಯ ಟೈಮ್‌ಲೈನ್ (Visual Chronology)' : 'Visual Case Chronology'}
-                  </h4>
-                  <form onSubmit={handleAddTimeline} className="grid sm:grid-cols-12 gap-2">
-                    <input
-                      type="date"
-                      value={eventDate}
-                      onChange={(e) => setEventDate(e.target.value)}
-                      className="sm:col-span-3 rounded-lg bg-navy-950 border border-ivory/15 px-2.5 py-2 text-xs text-ivory"
-                      required
-                    />
-                    <select
-                      value={eventTag}
-                      onChange={(e) => setEventTag(e.target.value as SourceTag)}
-                      className="sm:col-span-3 rounded-lg bg-navy-950 border border-ivory/15 px-2.5 py-2 text-xs text-ivory"
-                    >
-                      <option value="USER_STATEMENT">{lang === 'kn' ? 'ಬಳಕೆದಾರರ ಹೇಳಿಕೆ' : 'User Statement'}</option>
-                      <option value="DOCUMENT_FACT">{lang === 'kn' ? 'ದಾಖಲೆ-ಆಧಾರಿತ ಸತ್ಯ' : 'Document Fact'}</option>
-                      <option value="SYSTEM_NOTE">{lang === 'kn' ? 'ಸಿಸ್ಟಮ್ ನೋಟ್' : 'System Note'}</option>
-                    </select>
-                    <input
-                      type="text"
-                      value={eventDesc}
-                      onChange={(e) => setEventDesc(e.target.value)}
-                      placeholder={lang === 'kn' ? 'ಆ ದಿನ ಏನಾಯಿತು?' : 'What happened on this date?'}
-                      className="sm:col-span-4 rounded-lg bg-navy-950 border border-ivory/15 px-2.5 py-2 text-xs text-ivory"
-                      required
-                    />
-                    <button
-                      type="submit"
-                      className="sm:col-span-2 rounded-lg bg-gold-500/20 border border-gold-500/50 text-gold-300 text-xs font-semibold hover:bg-gold-500/30"
-                    >
-                      + {lang === 'kn' ? 'ಸೇರಿಸಿ' : 'Add'}
-                    </button>
-                  </form>
-
-                  <VisualTimelineSection lang={lang} caseItem={selectedCase} tagLabel={tagLabel} />
-                </div>
-
-                {/* Evidence Checklist + Local BSA Sec. 63 SHA-256 Hash */}
-                <div className="space-y-3 pt-2 border-t border-ivory/10">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="text-sm font-bold text-gold-400 flex items-center gap-1.5">
-                      <FileCheck2 className="w-4 h-4" />
-                      {lang === 'kn' ? 'ಸಾಕ್ಷ್ಯ ಮತ್ತು ದಾಖಲೆಗಳ ಪಟ್ಟಿ (BSA Sec. 63 ಹ್ಯಾಶ್ ಸಹಿತ)' : 'Evidence & Document Index (With BSA Sec. 63 SHA-256)'}
-                    </h4>
-                    <button
-                      type="button"
-                      onClick={() => hashFileRef.current?.click()}
-                      disabled={hashingFile}
-                      title={
-                        lang === 'kn'
-                          ? 'ನಿಮ್ಮ ಸಾಧನದಿಂದ ಫೈಲ್ ಆರಿಸಿದರೆ ಅದು ಅಪ್‌ಲೋಡ್ ಆಗದೆ ಸ್ಥಳೀಯವಾಗಿ SHA-256 ಕೋಡ್ ಮಾತ್ರ ಲೆಕ್ಕಹಾಕುತ್ತದೆ'
-                          : 'Picks a local file strictly to calculate its SHA-256 hash in browser RAM—never uploaded or saved'
-                      }
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/25"
-                    >
-                      <Hash className="w-3 h-3" />
-                      {hashingFile
-                        ? lang === 'kn'
-                          ? 'ಹ್ಯಾಶ್ ಲೆಕ್ಕಾಚಾರ...'
-                          : 'Hashing...'
-                        : lang === 'kn'
-                          ? 'ಫೈಲ್ ಆರಿಸಿ ಹ್ಯಾಶ್ ಪಡೆಯಿರಿ (ಅಪ್‌ಲೋಡ್ ಆಗದು)'
-                          : 'Pick File for SHA-256 (Local Only)'}
-                    </button>
-                  </div>
-
-                  <div className="rounded-lg bg-navy-950/60 border border-ivory/10 p-2.5 space-y-1.5">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={evHashHex}
-                        onChange={(e) => {
-                          setEvHashHex(e.target.value);
-                          setEvHashFileName('');
-                        }}
-                        placeholder={
-                          lang === 'kn'
-                            ? 'ಐಚ್ಛಿಕ: 64-ಅಕ್ಷರದ SHA-256 ಹ್ಯಾಶ್ ಇಲ್ಲಿ ಪೇಸ್ಟ್ ಮಾಡಿ ಅಥವಾ ಮೇಲಿನ ಬಟನ್‌ನಿಂದ ಫೈಲ್ ಆರಿಸಿ...'
-                            : 'Optional: Paste 64-char SHA-256 hash here or click Pick File above...'
-                        }
-                        className="flex-1 rounded-md bg-navy-900 border border-ivory/15 px-2.5 py-1.5 text-[11px] font-mono text-emerald-200"
-                      />
-                      {evHashHex && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEvHashHex('');
-                            setEvHashFileName('');
-                          }}
-                          className="p-1.5 rounded-md bg-navy-800 text-slateMuted hover:text-ivory shrink-0"
-                          aria-label={lang === 'kn' ? 'ಹ್ಯಾಶ್ ಅಳಿಸಿ' : 'Clear hash'}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                    <p className="text-[10px] text-slateMuted leading-relaxed">
-                      {evHashFileName
-                        ? lang === 'kn'
-                          ? `ಸ್ಥಳೀಯವಾಗಿ ಲೆಕ್ಕಹಾಕಿದ ಫೈಲ್: ${evHashFileName} (ಫೈಲ್ ಅಪ್‌ಲೋಡ್ ಆಗಿಲ್ಲ — ಕೇವಲ ಹ್ಯಾಶ್ ಕೋಡ್ ಮಾತ್ರ ಸೇವ್ ಆಗುತ್ತದೆ).`
-                          : `Computed locally from: ${evHashFileName} (file was never uploaded — only the hash string is saved).`
-                        : lang === 'kn'
-                          ? 'ಸೂಚನೆ: ಫೈಲ್ ಆರಿಸಿದರೆ ಅದು ಎಲ್ಲಿಗೂ ಅಪ್‌ಲೋಡ್ ಅಥವಾ ಸೇವ್ ಆಗುವುದಿಲ್ಲ — BSA Sec. 63 ಡಿಜಿಟಲ್ ಫಿಂಗರ್‌ಪ್ರಿಂಟ್ (SHA-256) ಲೆಕ್ಕಹಾಕಲು ಮಾತ್ರ ಬಳಸಲಾಗುತ್ತದೆ.'
-                          : 'Note: Picking a file never uploads or stores the file — it only computes the BSA Sec. 63 SHA-256 digital fingerprint locally.'}
-                    </p>
-                  </div>
-
-                  <form onSubmit={handleAddEvidence} className="flex flex-wrap gap-2 items-center">
-                    <input
-                      type="text"
-                      value={evLabel}
-                      onChange={(e) => setEvLabel(e.target.value)}
-                      placeholder={lang === 'kn' ? 'ದಾಖಲೆ ಹೆಸರು (ಉದಾ: ಬಾಡಿಗೆ ಒಪ್ಪಂದ, UPI ರಸೀದಿ)' : 'Document label (e.g., Rent Agreement, UPI Receipt)'}
-                      className="flex-1 min-w-[200px] rounded-lg bg-navy-950 border border-ivory/15 px-3 py-2 text-xs text-ivory"
-                      required
-                    />
-                    <label className="inline-flex items-center gap-1.5 text-xs text-ivory/80">
-                      <input
-                        type="checkbox"
-                        checked={evHasOriginal}
-                        onChange={(e) => setEvHasOriginal(e.target.checked)}
-                      />
-                      {lang === 'kn' ? 'ಮೂಲ ಪ್ರತಿ ಇದೆ' : 'Original Available'}
-                    </label>
-                    <label className="inline-flex items-center gap-1.5 text-xs text-ivory/80">
-                      <input
-                        type="checkbox"
-                        checked={evBsaReady}
-                        onChange={(e) => setEvBsaReady(e.target.checked)}
-                      />
-                      BSA Sec. 63
-                    </label>
-                    <button
-                      type="submit"
-                      className="px-3.5 py-2 rounded-lg bg-gold-500/20 border border-gold-500/50 text-gold-300 text-xs font-semibold"
-                    >
-                      + {lang === 'kn' ? 'ಸೇರಿಸಿ' : 'Add'}
-                    </button>
-                  </form>
-
-                  <div className="space-y-2">
-                    {selectedEvidenceV3.map((ev, idx) => (
-                      <div
-                        key={ev.id}
-                        className="rounded-xl bg-navy-950/70 border border-ivory/10 px-3.5 py-2.5 space-y-1 text-xs"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span>
-                            <strong className="text-gold-400 mr-2">Annexure {idx + 1}:</strong>
-                            {ev.label}
-                          </span>
-                          <div className="flex gap-2 text-[11px]">
-                            <span className={ev.hasOriginal ? 'text-emerald-300' : 'text-amber-300'}>
-                              {ev.hasOriginal ? 'Original: Yes' : 'Copy Only'}
-                            </span>
-                            <span className={ev.bsa63Ready ? 'text-emerald-300' : 'text-ivory/50'}>
-                              • BSA Sec. 63: {ev.bsa63Ready ? 'Ready' : 'Pending'}
-                            </span>
-                          </div>
-                        </div>
-                        {ev.sha256 && (
-                          <div className="text-[10px] font-mono text-emerald-300/85 break-all">
-                            SHA-256: {ev.sha256}
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <CaseVersionPanel
+              <FolderDetailView
                 lang={lang}
-                payload={payload}
-                caseId={selectedCase.id}
+                folder={selectedFolder}
+                mvk={mvk}
                 busy={busy}
-                onRestoreVersion={handleRestoreCaseVersion}
+                tagLabel={tagLabel}
+                onBack={backToFolders}
+                onTogglePin={() => void handleTogglePin(selectedFolder.id)}
+                onOpenRename={() =>
+                  setFolderModal({
+                    mode: 'rename',
+                    folderId: selectedFolder.id,
+                    name: selectedFolder.title,
+                    color: selectedFolder.color ?? 'gold'
+                  })
+                }
+                onPrintSummary={() => triggerFolderPrint(selectedFolder)}
+                onDeleteFolder={() => void handleDeleteFolder(selectedFolder.id)}
+                onAddFile={(file) => handleAddFolderFile(selectedFolder.id, file)}
+                onDeleteFile={(fileId) => handleDeleteFolderFile(selectedFolder.id, fileId)}
+                onSaveNote={(note) => handleSaveFolderNote(selectedFolder.id, note)}
+                onDeleteNote={(noteId) => handleDeleteFolderNote(selectedFolder.id, noteId)}
+                onSaveTemplate={(tpl) => handleSaveFolderTemplate(selectedFolder.id, tpl)}
+                onDeleteTemplate={(tplId) => handleDeleteFolderTemplate(selectedFolder.id, tplId)}
+                onSaveCaseMeta={(meta) => handleSaveCaseMeta(selectedFolder.id, meta)}
+                onNotify={showNotice}
+                onError={showError}
+                renderAdvancedTools={() => (
+                  <>
+                    <CaseTagsEditor
+                      lang={lang}
+                      tags={getCaseTags(selectedFolder)}
+                      onToggleTag={(t) => void handleToggleTag(selectedFolder.id, t)}
+                    />
+                    <CaseDeadlinesManager
+                      lang={lang}
+                      deadlines={getCaseDeadlines(selectedFolder)}
+                      onAddDeadline={(l, d, k) => void handleAddDeadline(selectedFolder.id, l, d, k)}
+                      onToggleComplete={(id) => void handleToggleDeadlineComplete(selectedFolder.id, id)}
+                      onDeleteDeadline={(id) => void handleDeleteDeadline(selectedFolder.id, id)}
+                    />
+                    <div className="space-y-3 pt-2 border-t border-ivory/10">
+                      <form
+                        onSubmit={(e) => void handleAddTimeline(selectedFolder.id, e)}
+                        className="grid sm:grid-cols-12 gap-2"
+                      >
+                        <input
+                          type="date"
+                          value={advEventDate}
+                          onChange={(e) => setAdvEventDate(e.target.value)}
+                          className="sm:col-span-3 rounded-lg bg-navy-950 border border-ivory/15 px-2.5 py-2 text-xs text-ivory"
+                          required
+                        />
+                        <select
+                          value={advEventTag}
+                          onChange={(e) => setAdvEventTag(e.target.value as SourceTag)}
+                          className="sm:col-span-3 rounded-lg bg-navy-950 border border-ivory/15 px-2.5 py-2 text-xs text-ivory"
+                        >
+                          <option value="USER_STATEMENT">{isKn ? 'ಬಳಕೆದಾರರ ಹೇಳಿಕೆ' : 'User Statement'}</option>
+                          <option value="DOCUMENT_FACT">{isKn ? 'ದಾಖಲೆ-ಆಧಾರಿತ ಸತ್ಯ' : 'Document Fact'}</option>
+                          <option value="SYSTEM_NOTE">{isKn ? 'ಸಿಸ್ಟಮ್ ನೋಟ್' : 'System Note'}</option>
+                        </select>
+                        <input
+                          type="text"
+                          value={advEventDesc}
+                          onChange={(e) => setAdvEventDesc(e.target.value)}
+                          placeholder={isKn ? 'ಘಟನೆ ವಿವರ...' : 'Event description...'}
+                          className="sm:col-span-4 rounded-lg bg-navy-950 border border-ivory/15 px-2.5 py-2 text-xs text-ivory"
+                          required
+                        />
+                        <button
+                          type="submit"
+                          className="sm:col-span-2 rounded-lg bg-gold-500/20 border border-gold-500/50 text-gold-300 text-xs font-semibold"
+                        >
+                          + {isKn ? 'ಸೇರಿಸಿ' : 'Add'}
+                        </button>
+                      </form>
+                      <VisualTimelineSection lang={lang} caseItem={selectedFolder} tagLabel={tagLabel} />
+                    </div>
+                    <CaseVersionPanel
+                      lang={lang}
+                      payload={payload}
+                      caseId={selectedFolder.id}
+                      busy={busy}
+                      onRestoreVersion={handleRestoreCaseVersion}
+                    />
+                  </>
+                )}
               />
             </FullScreenSpokeView>
           )}
         </div>
       )}
 
-      {/* PRINT-ONLY OFFICIAL OUTPUT (Recovery Kit PDF / Case Summary & Advocate Handoff PDF) */}
-      {printTarget && (
-        <div className="hidden print:block p-6 text-black bg-white space-y-5">
-          {printTarget.kind === 'recovery' ? (
-            <>
-              <div className="flex items-center gap-4 border-b-2 border-black pb-4">
-                <img src={BRAND_ASSETS.officialSeal} alt="Official Seal" className="w-16 h-16 rounded-full" />
-                <div>
-                  <h1 className="text-xl font-bold">
-                    {BRAND.knName} | {BRAND.enName}
-                  </h1>
-                  <p className="text-xs">
-                    EMERGENCY 24-WORD VAULT RECOVERY KIT — STORE OFFLINE SAFELY
-                  </p>
+      {/* ====================================================================
+          QUICK CREATE / RENAME FOLDER MODAL (2-SECOND CREATION)
+          Only asks for ಫೋಲ್ಡರ್ ಹೆಸರು (required) + optional color tag
+         ==================================================================== */}
+      {folderModal &&
+        createPortal(
+          <div
+            ref={folderModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="vault-folder-modal-title"
+            tabIndex={-1}
+            onClick={(e) => {
+              if (e.target === e.currentTarget) setFolderModal(null);
+            }}
+            className="no-print fixed inset-0 z-[10025] flex items-end sm:items-center justify-center bg-navy-950/75 backdrop-blur-sm p-0 sm:p-4"
+          >
+            <form
+              onSubmit={handleFolderModalSubmit}
+              className="surface-panel w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 border-gold-500/35"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h3 id="vault-folder-modal-title" className="text-base font-bold text-gold-300">
+                  {folderModal.mode === 'create'
+                    ? isKn
+                      ? 'ಹೊಸ ಫೋಲ್ಡರ್'
+                      : 'New Folder'
+                    : isKn
+                      ? 'ಫೋಲ್ಡರ್ ಹೆಸರು ಬದಲಿಸಿ'
+                      : 'Rename Folder'}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setFolderModal(null)}
+                  aria-label={isKn ? 'ಮುಚ್ಚಿ' : 'Close'}
+                  className="min-h-9 min-w-9 inline-flex items-center justify-center rounded-xl bg-navy-800 text-slateMuted hover:text-ivory"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="space-y-1.5">
+                <label htmlFor="vault-folder-name-input" className="block text-xs font-semibold text-ivory">
+                  {isKn ? 'ಫೋಲ್ಡರ್ ಹೆಸರು' : 'Folder Name'}
+                </label>
+                <input
+                  id="vault-folder-name-input"
+                  type="text"
+                  autoFocus
+                  value={folderModal.name}
+                  onChange={(e) =>
+                    setFolderModal((prev) => (prev ? { ...prev, name: e.target.value } : null))
+                  }
+                  placeholder={isKn ? 'ಉದಾ: ಮನೆ ಬಾಡಿಗೆ, ಆಸ್ತಿ ದಾಖಲೆ...' : 'e.g., Home Rent, Property Docs...'}
+                  className="surface-input"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="block text-xs font-semibold text-slateMuted">
+                  {isKn ? 'ಬಣ್ಣ (ಐಚ್ಛಿಕ)' : 'Color Tag (Optional)'}
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  {FOLDER_COLORS.map((c) => {
+                    const selected = folderModal.color === c.id;
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() =>
+                          setFolderModal((prev) => (prev ? { ...prev, color: c.id } : null))
+                        }
+                        aria-pressed={selected}
+                        className={`min-h-9 px-3 rounded-full border text-xs font-semibold inline-flex items-center gap-1.5 transition ${
+                          selected
+                            ? 'border-gold-400 bg-gold-500/20 text-ivory'
+                            : 'border-ivory/15 bg-navy-900 text-slateMuted hover:border-gold-400/50'
+                        }`}
+                      >
+                        <span className={`w-2.5 h-2.5 rounded-full ${c.swatchClass}`} />
+                        {isKn ? c.labelKn : c.labelEn}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
-              <div className="space-y-4">
-                <p className="text-sm">
-                  ಈ 24 ಪದಗಳನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ. ಪಾಸ್‌ವರ್ಡ್ ಮರೆತರೆ ನಿಮ್ಮ .nyayavault ವಾಲ್ಟ್ ತೆರೆಯಲು ಇವೇ ಏಕೈಕ ಮಾರ್ಗ.
-                </p>
-                <div className="grid grid-cols-3 gap-2 border border-black p-4">
-                  {printTarget.words.map((w, i) => (
-                    <div key={`${w}-${i}`} className="text-sm font-mono">
-                      <strong>{i + 1}.</strong> {w}
-                    </div>
-                  ))}
-                </div>
+
+              <div className="flex gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={busy || !folderModal.name.trim()}
+                  className="btn-gold-luxury flex-1 rounded-xl py-2.5 text-xs sm:text-sm disabled:opacity-50"
+                >
+                  {folderModal.mode === 'create'
+                    ? isKn
+                      ? 'ರಚಿಸಿ'
+                      : 'Create Folder'
+                    : isKn
+                      ? 'ಉಳಿಸಿ'
+                      : 'Save Changes'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setFolderModal(null)}
+                  className="min-h-11 rounded-xl border border-ivory/15 px-4 text-xs text-slateMuted hover:text-ivory"
+                >
+                  {isKn ? 'ರದ್ದು' : 'Cancel'}
+                </button>
               </div>
-            </>
-          ) : (
-            <CaseSummaryPrintDocument caseItem={printTarget.caseItem} tagLabel={tagLabel} />
-          )}
+            </form>
+          </div>,
+          document.body
+        )}
+
+      {/* SETTINGS DRAWER (Backup Export/Import, Biometric, Change PIN, Quick Exit) */}
+      <VaultSettingsDrawer
+        open={settingsOpen}
+        lang={lang}
+        isUnlocked={isUnlocked}
+        hasBundle={Boolean(bundle)}
+        folderCount={allCases.length}
+        lastBackupAt={lastBackupAt}
+        biometricAvailable={biometricAvailable}
+        biometricEnabled={biometricEnabled}
+        biometricBusy={biometricBusy}
+        busy={busy}
+        onClose={() => setSettingsOpen(false)}
+        onExportBackup={handleExportBackup}
+        onTriggerImport={() => importInputRef.current?.click()}
+        onToggleBiometric={handleToggleBiometric}
+        onOpenChangePin={() => setChangePinOpen(true)}
+        onToggleCompare={() => setShowCompare((v) => !v)}
+        onQuickExit={handleQuickExit}
+        onWipeVault={handleWipeLocalVault}
+      />
+
+      {/* PRINT-ONLY 1-PAGE FOLDER SUMMARY PDF (when triggered outside spoke) */}
+      {printFolder && !selectedFolder && (
+        <div className="hidden print:block p-6 text-black bg-white">
+          <CaseSummaryPrintDocument caseItem={printFolder} tagLabel={tagLabel} />
         </div>
       )}
     </div>

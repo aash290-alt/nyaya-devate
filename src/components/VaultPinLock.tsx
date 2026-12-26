@@ -15,6 +15,8 @@ type VaultPinLockProps =
   | {
       mode: 'setup';
       lang: Lang;
+      headingOverride?: string;
+      subtitleOverride?: string;
       onSetupPin: (pin: string) => Promise<void>;
     }
   | {
@@ -23,7 +25,8 @@ type VaultPinLockProps =
       biometricEnabled: boolean;
       onUnlockPin: (pin: string) => Promise<void>;
       onBiometricUnlock: () => Promise<void>;
-      onUsePassphrase: () => void;
+      onUsePassphrase?: () => void;
+      passphraseButtonLabel?: string;
     };
 
 function readLockout(): PinLockout {
@@ -221,15 +224,27 @@ export function VaultPinLock(props: VaultPinLockProps) {
   const title =
     props.mode === 'setup'
       ? step === 'create'
-        ? isKn
-          ? '4-ಅಂಕಿಯ PIN ರಚಿಸಿ'
-          : 'Create 4-Digit PIN'
+        ? props.headingOverride ?? (isKn ? '4-ಅಂಕಿಯ PIN ರಚಿಸಿ' : 'Create 4-Digit PIN')
         : isKn
           ? 'PIN ದೃಢೀಕರಿಸಿ'
           : 'Confirm PIN'
       : isKn
         ? 'ನಿಮ್ಮ ವಾಲ್ಟ್ ತೆರೆಯಿರಿ'
         : 'Unlock your vault';
+
+  const subtitle =
+    props.mode === 'setup'
+      ? step === 'create'
+        ? props.subtitleOverride ??
+          (isKn
+            ? 'ತ್ವರಿತ ಸ್ಥಳೀಯ ಪ್ರವೇಶಕ್ಕಾಗಿ 4 ಅಂಕಿಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
+            : 'Choose four digits for quick, local access.')
+        : isKn
+          ? 'ಅದೇ 4 ಅಂಕಿಗಳನ್ನು ಮತ್ತೊಮ್ಮೆ ನಮೂದಿಸಿ.'
+          : 'Re-enter the same four digits.'
+      : isKn
+        ? 'ನಿಮ್ಮ PIN ಸಾಧನದಲ್ಲೇ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ.'
+        : 'Your PIN is verified on this device.';
 
   return (
     <section
@@ -243,15 +258,7 @@ export function VaultPinLock(props: VaultPinLockProps) {
           <LockKeyhole className="h-5 w-5" />
         </span>
         <h2 className="text-base font-bold text-gold-300">{title}</h2>
-        <p className="mt-0.5 text-[11px] text-slateMuted">
-          {props.mode === 'setup'
-            ? isKn
-              ? 'ತ್ವರಿತ ಸ್ಥಳೀಯ ಪ್ರವೇಶಕ್ಕಾಗಿ 4 ಅಂಕಿಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ.'
-              : 'Choose four digits for quick, local access.'
-            : isKn
-              ? 'ನಿಮ್ಮ PIN ಸಾಧನದಲ್ಲೇ ಪರಿಶೀಲಿಸಲಾಗುತ್ತದೆ.'
-              : 'Your PIN is verified on this device.'}
-        </p>
+        <p className="mt-0.5 text-[11px] text-slateMuted">{subtitle}</p>
       </div>
 
       <div className="mb-3 flex justify-center gap-3" aria-label={`${digits.length} of 4 digits entered`}>
@@ -335,13 +342,14 @@ export function VaultPinLock(props: VaultPinLockProps) {
         ) : null}
       </div>
 
-      {props.mode === 'unlock' && (
+      {props.mode === 'unlock' && props.onUsePassphrase && (
         <button
           type="button"
           onClick={props.onUsePassphrase}
           className="mt-1 min-h-10 w-full text-xs font-semibold text-gold-300 hover:text-gold-200 hover:underline"
         >
-          {isKn ? 'ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ ತೆರೆಯಿರಿ' : 'Use passphrase instead'}
+          {props.passphraseButtonLabel ??
+            (isKn ? 'ಹಳೆಯ ಬ್ಯಾಕಪ್ ಪಾಸ್‌ವರ್ಡ್ ಬಳಸಿ' : 'Use backup password instead')}
         </button>
       )}
     </section>

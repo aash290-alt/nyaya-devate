@@ -33,6 +33,13 @@ import {
   type CaseDeadlineKind,
   type VaultAlertItem
 } from './vaultV3';
+import {
+  formatBytes,
+  getFolderFiles,
+  getFolderNotes,
+  getFolderTemplates,
+  normalizeFolder
+} from './folderModel';
 
 // 1. LOCAL LIMITATION & HEARING ALERTS BANNER
 export function VaultAlertsBanner({
@@ -547,7 +554,7 @@ export function MultiCaseComparePanel({
   );
 }
 
-// 6. CLEAN A4 CASE SUMMARY & ADVOCATE HANDOFF PDF DOCUMENT (PRINT-ONLY)
+// 6. CLEAN A4 CASE / FOLDER SUMMARY & ADVOCATE HANDOFF PDF DOCUMENT (PRINT-ONLY)
 export function CaseSummaryPrintDocument({
   caseItem,
   tagLabel
@@ -555,25 +562,36 @@ export function CaseSummaryPrintDocument({
   caseItem: VaultCase;
   tagLabel: (tag: SourceTag) => string;
 }) {
+  const folder = normalizeFolder(caseItem);
   const v3 = asVaultCaseV3(caseItem);
   const tags = getCaseTags(caseItem);
   const deadlines = getCaseDeadlines(caseItem);
   const evidenceV3 = getCaseEvidenceV3(caseItem);
+  const files = getFolderFiles(caseItem);
+  const notes = getFolderNotes(caseItem);
+  const templates = getFolderTemplates(caseItem);
   const readiness = computeEvidenceReadiness(caseItem);
   const generatedIst = formatIstTimestamp();
+  const hasCaseMeta = Boolean(
+    v3.caseNumber ||
+      (caseItem.forum && caseItem.forum.trim()) ||
+      folder.opponentName ||
+      folder.advocateName ||
+      folder.advocatePhone
+  );
 
   return (
-    <div className="space-y-5 text-sm text-black">
+    <div className="space-y-4 text-sm text-black">
       {/* Header Banner */}
       <div className="flex items-center justify-between gap-4 border-b-2 border-black pb-3">
         <div className="flex items-center gap-3">
-          <img src={BRAND_ASSETS.officialSeal} alt="Official Seal" className="w-14 h-14 rounded-full" />
+          <img src={BRAND_ASSETS.officialSeal} alt="Official Seal" className="w-12 h-12 rounded-full" />
           <div>
             <h1 className="text-lg font-bold tracking-wide">
               {BRAND.knName} | {BRAND.enName}
             </h1>
             <p className="text-xs font-semibold text-gray-800">
-              CASE SUMMARY &amp; ADVOCATE HANDOFF BUNDLE (.nyayavault)
+              FOLDER SUMMARY &amp; RECORD BUNDLE (.nyayavault)
             </p>
             <p className="text-[11px] text-gray-600">
               Generated Locally (Offline): {generatedIst}
@@ -582,7 +600,7 @@ export function CaseSummaryPrintDocument({
         </div>
         <div className="text-right text-[11px] text-gray-700 space-y-0.5">
           <div>
-            <strong>Case ID:</strong> {caseItem.id}
+            <strong>Updated:</strong> {caseItem.updatedAt.slice(0, 10)}
           </div>
           {v3.caseNumber && (
             <div>
@@ -590,28 +608,38 @@ export function CaseSummaryPrintDocument({
             </div>
           )}
           <div>
-            <strong>Evidence Readiness:</strong> {readiness.readinessPercent}% ({readiness.total} items)
+            <strong>Items:</strong> {files.length} files • {notes.length} notes • {templates.length} templates
           </div>
         </div>
       </div>
 
-      {/* Section 1: Case Metadata Grid */}
+      {/* Section 1: Folder & Optional Case Metadata */}
       <div className="border border-gray-400 p-3 space-y-2">
         <h2 className="text-base font-bold text-black">{caseItem.title}</h2>
-        <div className="grid grid-cols-2 gap-2 text-xs">
-          <div>
-            <strong>Category:</strong> {caseItem.category}
+        {hasCaseMeta && (
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            {v3.caseNumber && (
+              <div>
+                <strong>Case / FIR / CNR No.:</strong> {v3.caseNumber}
+              </div>
+            )}
+            {caseItem.forum && (
+              <div>
+                <strong>Court / Police Station:</strong> {caseItem.forum}
+              </div>
+            )}
+            {folder.opponentName && (
+              <div>
+                <strong>Opponent:</strong> {folder.opponentName}
+              </div>
+            )}
+            {(folder.advocateName || folder.advocatePhone) && (
+              <div>
+                <strong>Advocate:</strong> {[folder.advocateName, folder.advocatePhone].filter(Boolean).join(' • ')}
+              </div>
+            )}
           </div>
-          <div>
-            <strong>Forum / Police Station:</strong> {caseItem.forum}
-          </div>
-          <div>
-            <strong>Incident Date:</strong> {caseItem.incidentDate || 'Not specified'}
-          </div>
-          <div>
-            <strong>Last Updated:</strong> {caseItem.updatedAt.slice(0, 10)}
-          </div>
-        </div>
+        )}
         {tags.length > 0 && (
           <div className="text-xs pt-1 border-t border-gray-300">
             <strong>Tags:</strong> {tags.map((t) => `#${t}`).join('  ')}
@@ -619,28 +647,127 @@ export function CaseSummaryPrintDocument({
         )}
       </div>
 
-      {/* Section 2: Brief Summary & Advocate Key Notes */}
-      {(caseItem.summary || v3.keyNotes) && (
+      {/* Section 2: Notes, Reminders & Key Summary */}
+      {(notes.length > 0 || caseItem.summary || v3.keyNotes) && (
         <div className="space-y-2">
           <h3 className="font-bold border-b border-gray-500 pb-1 text-xs uppercase tracking-wider">
-            1. Case Summary &amp; Key Preparation Notes
+            1. Notes, Diary &amp; Reminders ({notes.length})
           </h3>
           {caseItem.summary && <p className="text-xs leading-relaxed">{caseItem.summary}</p>}
           {v3.keyNotes && (
             <div className="border-l-2 border-black pl-3 py-1 bg-gray-50 text-xs whitespace-pre-line">
-              <strong>Key Notes / Questions for Advocate:</strong>
+              <strong>Key Notes:</strong>
               {'\n'}
               {v3.keyNotes}
             </div>
           )}
+          {notes.length > 0 && (
+            <table className="w-full border-collapse border border-gray-400 mt-1 text-xs">
+              <thead>
+                <tr className="bg-gray-100">
+                  <th className="border border-gray-400 p-1.5 text-left">Date / Due</th>
+                  <th className="border border-gray-400 p-1.5 text-left">Note / Diary Entry</th>
+                </tr>
+              </thead>
+              <tbody>
+                {notes.map((n) => (
+                  <tr key={n.id}>
+                    <td className="border border-gray-400 p-1.5 font-mono whitespace-nowrap">
+                      {n.dueDate || n.createdAt.slice(0, 10)}
+                    </td>
+                    <td className="border border-gray-400 p-1.5 whitespace-pre-line">
+                      {n.title ? <strong>{n.title}: </strong> : null}
+                      {n.content}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       )}
 
-      {/* Section 3: Limitation & Hearing Deadlines */}
+      {/* Section 3: Saved Encrypted Files & Digital Evidence (BSA Sec. 63 SHA-256) */}
+      {(files.length > 0 || evidenceV3.length > 0) && (
+        <div>
+          <h3 className="font-bold border-b border-gray-500 pb-1 text-xs uppercase tracking-wider">
+            2. Saved Files &amp; Digital Evidence Index (BSA, 2023 Sec. 63 SHA-256 Hash)
+          </h3>
+          <table className="w-full border-collapse border border-gray-400 mt-2 text-xs">
+            <thead>
+              <tr className="bg-gray-100">
+                <th className="border border-gray-400 p-1.5 text-left">#</th>
+                <th className="border border-gray-400 p-1.5 text-left">File / Document</th>
+                <th className="border border-gray-400 p-1.5 text-left">Size / Date</th>
+                <th className="border border-gray-400 p-1.5 text-left">SHA-256 Hash (BSA Sec. 63)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {files.map((fl, idx) => (
+                <tr key={fl.id}>
+                  <td className="border border-gray-400 p-1.5 font-semibold whitespace-nowrap">
+                    {idx + 1}
+                  </td>
+                  <td className="border border-gray-400 p-1.5">{fl.name}</td>
+                  <td className="border border-gray-400 p-1.5 whitespace-nowrap">
+                    {formatBytes(fl.originalSize)} • {fl.hashComputedAt.slice(0, 10)}
+                  </td>
+                  <td className="border border-gray-400 p-1.5 font-mono text-[10px] break-all">
+                    {fl.sha256}
+                  </td>
+                </tr>
+              ))}
+              {evidenceV3
+                .filter((ev) => !files.some((fl) => fl.id === ev.id))
+                .map((ev, idx) => (
+                  <tr key={ev.id}>
+                    <td className="border border-gray-400 p-1.5 font-semibold whitespace-nowrap">
+                      A{idx + 1}
+                    </td>
+                    <td className="border border-gray-400 p-1.5">
+                      {ev.label}
+                      {ev.fileName ? ` [${ev.fileName}]` : ''}
+                    </td>
+                    <td className="border border-gray-400 p-1.5 whitespace-nowrap">
+                      {ev.hasOriginal ? 'Original' : 'Copy'} • {ev.bsa63Ready ? 'BSA 63 Ready' : 'Pending'}
+                    </td>
+                    <td className="border border-gray-400 p-1.5 font-mono text-[10px] break-all">
+                      {ev.sha256 || '—'}
+                    </td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
+          {readiness.total > 0 && (
+            <p className="text-[10px] text-gray-600 mt-1">
+              Evidence Readiness: {readiness.readinessPercent}% ({readiness.total} indexed items)
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Section 4: Reusable Templates */}
+      {templates.length > 0 && (
+        <div>
+          <h3 className="font-bold border-b border-gray-500 pb-1 text-xs uppercase tracking-wider">
+            3. Saved Templates &amp; Drafts ({templates.length})
+          </h3>
+          <div className="space-y-2 mt-2">
+            {templates.map((tpl) => (
+              <div key={tpl.id} className="border border-gray-300 p-2 text-xs">
+                <div className="font-bold">{tpl.title}</div>
+                <p className="whitespace-pre-line text-gray-800 mt-0.5">{tpl.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Section 5: Deadlines & Chronology (if present) */}
       {deadlines.length > 0 && (
         <div>
           <h3 className="font-bold border-b border-gray-500 pb-1 text-xs uppercase tracking-wider">
-            2. Limitation, Notice &amp; Hearing Deadlines
+            Limitation &amp; Hearing Deadlines
           </h3>
           <table className="w-full border-collapse border border-gray-400 mt-2 text-xs">
             <thead>
@@ -668,21 +795,18 @@ export function CaseSummaryPrintDocument({
         </div>
       )}
 
-      {/* Section 4: Chronology of Events */}
-      <div>
-        <h3 className="font-bold border-b border-gray-500 pb-1 text-xs uppercase tracking-wider">
-          3. Chronology of Events ({caseItem.timeline.length})
-        </h3>
-        {caseItem.timeline.length === 0 ? (
-          <p className="text-xs text-gray-600 mt-1">No chronology events recorded.</p>
-        ) : (
+      {caseItem.timeline.length > 0 && (
+        <div>
+          <h3 className="font-bold border-b border-gray-500 pb-1 text-xs uppercase tracking-wider">
+            Chronology of Events ({caseItem.timeline.length})
+          </h3>
           <table className="w-full border-collapse border border-gray-400 mt-2 text-xs">
             <thead>
               <tr className="bg-gray-100">
                 <th className="border border-gray-400 p-1.5 text-left w-8">#</th>
                 <th className="border border-gray-400 p-1.5 text-left">Date</th>
                 <th className="border border-gray-400 p-1.5 text-left">Event Description</th>
-                <th className="border border-gray-400 p-1.5 text-left">Source Tag</th>
+                <th className="border border-gray-400 p-1.5 text-left">Source</th>
               </tr>
             </thead>
             <tbody>
@@ -698,48 +822,8 @@ export function CaseSummaryPrintDocument({
               ))}
             </tbody>
           </table>
-        )}
-      </div>
-
-      {/* Section 5: Index of Annexures / Evidence with BSA Sec. 63 SHA-256 Hash */}
-      <div>
-        <h3 className="font-bold border-b border-gray-500 pb-1 text-xs uppercase tracking-wider">
-          4. Index of Annexures &amp; Digital Evidence (BSA, 2023 Sec. 63 Readiness)
-        </h3>
-        {evidenceV3.length === 0 ? (
-          <p className="text-xs text-gray-600 mt-1">No documents indexed yet.</p>
-        ) : (
-          <table className="w-full border-collapse border border-gray-400 mt-2 text-xs">
-            <thead>
-              <tr className="bg-gray-100">
-                <th className="border border-gray-400 p-1.5 text-left">Annexure</th>
-                <th className="border border-gray-400 p-1.5 text-left">Document / Record Description</th>
-                <th className="border border-gray-400 p-1.5 text-left">Original</th>
-                <th className="border border-gray-400 p-1.5 text-left">BSA Sec. 63</th>
-                <th className="border border-gray-400 p-1.5 text-left">SHA-256 Hash (Schedule Part A/B Ref)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {evidenceV3.map((ev, idx) => (
-                <tr key={ev.id}>
-                  <td className="border border-gray-400 p-1.5 font-semibold whitespace-nowrap">
-                    Annexure {idx + 1}
-                  </td>
-                  <td className="border border-gray-400 p-1.5">
-                    {ev.label}
-                    {ev.fileName ? ` [${ev.fileName}]` : ''}
-                  </td>
-                  <td className="border border-gray-400 p-1.5">{ev.hasOriginal ? 'Yes' : 'Copy'}</td>
-                  <td className="border border-gray-400 p-1.5">{ev.bsa63Ready ? 'Ready' : 'Pending'}</td>
-                  <td className="border border-gray-400 p-1.5 font-mono text-[10px] break-all">
-                    {ev.sha256 ? ev.sha256 : '—'}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Footer Legal & Privacy Notice */}
       <div className="border-t border-gray-400 pt-2 text-[10px] text-gray-700 space-y-1">
@@ -748,7 +832,7 @@ export function CaseSummaryPrintDocument({
           <strong>Notice (BCI Rule 36 &amp; DPDP Act, 2023):</strong> {BRAND.disclaimerEn}
         </p>
         <p>
-          This preparation brief was generated 100% locally inside the user&apos;s browser via NYAYA DEVATE (.nyayavault).
+          Generated 100% locally inside the user&apos;s browser via NYAYA DEVATE (.nyayavault).
           Electronic evidence admissibility requires the statutory Certificate under Sec. 63(4) &amp; Schedule (Part A &amp; Part B) of the Bharatiya Sakshya Adhiniyam, 2023.
         </p>
       </div>

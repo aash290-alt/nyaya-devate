@@ -52,12 +52,14 @@ export interface VaultBundle {
   passphraseWrap: EncryptedEnvelope;
   recoveryWrap: EncryptedEnvelope;
   dataEnvelope: EncryptedEnvelope;
+  attachments?: Record<string, EncryptedEnvelope>;
   updatedAt: string;
 }
 
 export const DEFAULT_WRAP_ITERATIONS = 310_000;
 export const DEFAULT_DATA_ITERATIONS = 100_000;
 export const PIN_WRAP_ITERATIONS = 250_000;
+export const FILE_ENVELOPE_ITERATIONS = 10_000;
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -205,6 +207,57 @@ export async function createVaultBundle(
   };
 }
 
+export async function createPinVaultBundle(
+  pin: string,
+  initialPayload: VaultPayload = createEmptyPayload(),
+  pinIterations = PIN_WRAP_ITERATIONS,
+  dataIterations = DEFAULT_DATA_ITERATIONS
+): Promise<{ bundle: VaultBundle; pinWrap: EncryptedEnvelope; mvk: string }> {
+  if (!/^\d{4}$/.test(pin)) {
+    throw new Error('PIN must contain exactly four digits.');
+  }
+  const mvk = generateRandomHex(32);
+  const internalFallbackSecret = generateRandomHex(32);
+
+  const [pinWrap, internalWrap, dataEnvelope] = await Promise.all([
+    encryptJson({ mvk }, pin, pinIterations),
+    encryptJson({ mvk }, internalFallbackSecret, FILE_ENVELOPE_ITERATIONS),
+    encryptJson(initialPayload, mvk, dataIterations)
+  ]);
+
+  return {
+    bundle: {
+      schema: 'nyayavault-v1',
+      passphraseWrap: pinWrap,
+      recoveryWrap: internalWrap,
+      dataEnvelope,
+      updatedAt: new Date().toISOString()
+    },
+    pinWrap,
+    mvk
+  };
+}
+
+export async function rewrapBundleWithPin(
+  bundle: VaultBundle,
+  mvk: string,
+  newPin: string,
+  pinIterations = PIN_WRAP_ITERATIONS
+): Promise<{ bundle: VaultBundle; pinWrap: EncryptedEnvelope }> {
+  if (!/^\d{4}$/.test(newPin)) {
+    throw new Error('PIN must contain exactly four digits.');
+  }
+  const pinWrap = await encryptJson({ mvk }, newPin, pinIterations);
+  return {
+    bundle: {
+      ...bundle,
+      passphraseWrap: pinWrap,
+      updatedAt: new Date().toISOString()
+    },
+    pinWrap
+  };
+}
+
 export async function unlockWithPassphrase(
   bundle: VaultBundle,
   passphrase: string
@@ -315,12 +368,20 @@ function isEnvelope(v: unknown): v is EncryptedEnvelope {
 export function validateVaultBundle(obj: unknown): obj is VaultBundle {
   if (!obj || typeof obj !== 'object') return false;
   const b = obj as Record<string, unknown>;
+  const attachmentsValid =
+    b.attachments === undefined ||
+    (Boolean(b.attachments) &&
+      typeof b.attachments === 'object' &&
+      !Array.isArray(b.attachments) &&
+      Object.values(b.attachments as Record<string, unknown>).every((env) => isEnvelope(env)));
+
   return (
     b.schema === 'nyayavault-v1' &&
     typeof b.updatedAt === 'string' &&
     isEnvelope(b.passphraseWrap) &&
     isEnvelope(b.recoveryWrap) &&
-    isEnvelope(b.dataEnvelope)
+    isEnvelope(b.dataEnvelope) &&
+    attachmentsValid
   );
 }
 

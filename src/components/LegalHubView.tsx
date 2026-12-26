@@ -175,8 +175,8 @@ export function LegalHubView({
                   <Lock className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                   <span>
                     {isKn
-                      ? 'ವಾಲ್ಟ್ AES-256-GCM ಎನ್‌ಕ್ರಿಪ್ಷನ್ ಬಳಸುತ್ತದೆ; Recovery Key ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಇಡುವುದು ನಿಮ್ಮ ಹೊಣೆ.'
-                      : 'The vault uses AES-256-GCM encryption; keep your Recovery Key secure.'}
+                      ? 'ವಾಲ್ಟ್ AES-256-GCM ಎನ್‌ಕ್ರಿಪ್ಷನ್ ಬಳಸುತ್ತದೆ; ನಿಮ್ಮ 4-ಅಂಕಿಯ PIN ಮತ್ತು .nyayavault ಬ್ಯಾಕಪ್ ಅನ್ನು ಸುರಕ್ಷಿತವಾಗಿ ಇಡುವುದು ನಿಮ್ಮ ಹೊಣೆ.'
+                      : 'The vault uses AES-256-GCM encryption; keep your 4-digit PIN and .nyayavault backups secure.'}
                   </span>
                 </li>
                 <li className="surface-card p-4 flex items-start gap-2.5">

@@ -24,10 +24,18 @@ export interface StoredVaultBiometricRecord {
   createdAt: string;
 }
 
+export interface StoredVaultFileRecord {
+  id: string;
+  folderId: string;
+  envelope: EncryptedEnvelope;
+  createdAt: string;
+}
+
 class NyayaVaultDatabase extends Dexie {
   vaults!: Table<StoredVaultRecord, 'primary'>;
   pinLocks!: Table<StoredVaultPinRecord, 'primary'>;
   biometricCredentials!: Table<StoredVaultBiometricRecord, 'primary'>;
+  files!: Table<StoredVaultFileRecord, string>;
 
   constructor() {
     super('nyaya_devate_local_vault');
@@ -38,6 +46,12 @@ class NyayaVaultDatabase extends Dexie {
       vaults: 'id',
       pinLocks: 'id',
       biometricCredentials: 'id'
+    });
+    this.version(3).stores({
+      vaults: 'id',
+      pinLocks: 'id',
+      biometricCredentials: 'id',
+      files: 'id, folderId'
     });
   }
 }
@@ -101,4 +115,32 @@ export async function saveStoredVaultBiometric(
 
 export async function deleteStoredVaultBiometric(): Promise<void> {
   await vaultDb.biometricCredentials.delete('primary');
+}
+
+export async function saveVaultFileRecord(record: StoredVaultFileRecord): Promise<void> {
+  await vaultDb.files.put(record);
+}
+
+export async function loadVaultFileRecord(id: string): Promise<StoredVaultFileRecord | undefined> {
+  return vaultDb.files.get(id);
+}
+
+export async function loadVaultFilesForFolder(folderId: string): Promise<StoredVaultFileRecord[]> {
+  return vaultDb.files.where('folderId').equals(folderId).toArray();
+}
+
+export async function loadAllVaultFileRecords(): Promise<StoredVaultFileRecord[]> {
+  return vaultDb.files.toArray();
+}
+
+export async function deleteVaultFileRecord(id: string): Promise<void> {
+  await vaultDb.files.delete(id);
+}
+
+export async function deleteVaultFilesForFolder(folderId: string): Promise<void> {
+  await vaultDb.files.where('folderId').equals(folderId).delete();
+}
+
+export async function clearAllVaultFileRecords(): Promise<void> {
+  await vaultDb.files.clear();
 }
